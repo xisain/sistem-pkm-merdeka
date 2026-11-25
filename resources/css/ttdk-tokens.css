@@ -1,0 +1,289 @@
+/**
+ * Official Design Tokens — SATUSEHAT Design System (TTDK Kemenkes RI)
+ * Extracted for native Laravel Blade + Tailwind CSS v4 + Alpine.js usage
+ * without requiring @ttdk-design-system/library-{react,vue,svelte}.
+ */
+
+:root {
+    /* Primitive Palette — Blue */
+    --ttdk-color-blue-50: #fafcff;
+    --ttdk-color-blue-100: #ecf3fe;
+    --ttdk-color-blue-200: #dceafe;
+    --ttdk-color-blue-300: #84b4fb;
+    --ttdk-color-blue-400: #4d93fc;
+    --ttdk-color-blue-500: #0968f6;
+    --ttdk-color-blue-600: #0049b8;
+    --ttdk-color-blue-700: #002a69;
+    --ttdk-color-blue-800: #0e192a;
+    --ttdk-color-blue-900: #070e17;
+
+    /* Primitive Palette — Brand Blue */
+    --ttdk-color-brand-blue-100: #ebf3ff;
+    --ttdk-color-brand-blue-200: #cee6fe;
+    --ttdk-color-brand-blue-300: #98cafe;
+    --ttdk-color-brand-blue-400: #60adfe;
+    --ttdk-color-brand-blue-500: #3899fe;
+    --ttdk-color-brand-blue-600: #1e81e8;
+    --ttdk-color-brand-blue-700: #1968bd;
+    --ttdk-color-brand-blue-800: #144e8c;
+    --ttdk-color-brand-blue-900: #0d3255;
+
+    /* Primitive Palette — Brand Green (SATUSEHAT Primary) */
+    --ttdk-color-brand-green-100: #e1fbfa;
+    --ttdk-color-brand-green-200: #b8edea;
+    --ttdk-color-brand-green-300: #80dcd8;
+    --ttdk-color-brand-green-400: #20d6cd;
+    --ttdk-color-brand-green-500: #16b3ac;
+    --ttdk-color-brand-green-600: #128f8a;
+    --ttdk-color-brand-green-700: #0d6b67;
+    --ttdk-color-brand-green-800: #094845;
+    --ttdk-color-brand-green-900: #062f2d;
+
+    /* Primitive Palette — Coral */
+    --ttdk-color-coral-50: #fffbfa;
+    --ttdk-color-coral-100: #fff5eb;
+    --ttdk-color-coral-200: #ffead3;
+    --ttdk-color-coral-300: #ffc382;
+    --ttdk-color-coral-400: #ff8806;
+    --ttdk-color-coral-500: #ec7303;
+    --ttdk-color-coral-600: #c15100;
+    --ttdk-color-coral-700: #562501;
+    --ttdk-color-coral-800: #2f1604;
+    --ttdk-color-coral-900: #170b02;
+
+    /* Primitive Palette — Green */
+    --ttdk-color-green-50: #fafffa;
+    --ttdk-color-green-100: #edfded;
+    --ttdk-color-green-200: #e0fae0;
+    --ttdk-color-green-300: #a6f0a5;
+    --ttdk-color-green-400: #4ce160;
+    --ttdk-color-green-500: #3cc14e;
+    --ttdk-color-green-600: #288034;
+    --ttdk-color-green-700: #1b561a;
+    --ttdk-color-green-800: #0c310d;
+    --ttdk-color-green-900: #021d06;
+
+    /* Primitive Palette — Indigo */
+    --ttdk-color-indigo-50: #fafdff;
+    --ttdk-color-indigo-100: #ebf7ff;
+    --ttdk-color-indigo-200: #d3effe;
+    --ttdk-color-indigo-300: #80d0fd;
+    --ttdk-color-indigo-400: #0aa7ff;
+    --ttdk-color-indigo-500: #0099f0;
+    --ttdk-color-indigo-600: #0364ab;
+    --ttdk-color-indigo-700: #003c66;
+    --ttdk-color-indigo-800: #01243d;
+    --ttdk-color-indigo-900: #02121d;
+
+    /* Primitive Palette — Lime */
+    --ttdk-color-lime-50: #fdfffa;
+    --ttdk-color-lime-100: #f8fded;
+    --ttdk-color-lime-200: #f2fcdf;
+    --ttdk-color-lime-300: #ddf6aa;
+    --ttdk-color-lime-400: #bbed56;
+    --ttdk-color-lime-500: #90c821;
+    --ttdk-color-lime-600: #5b7d17;
+    --ttdk-color-lime-700: #3b5110;
+    --ttdk-color-lime-800: #202d06;
+    --ttdk-color-lime-900: #141d02;
+
+    /* Primitive Palette — Neutral */
+    --ttdk-color-neutral-white: #ffffff;
+    --ttdk-color-neutral-50: #f1f2f3;
+    --ttdk-color-neutral-100: #e4e5e7;
+    --ttdk-color-neutral-200: #cacccf;
+    --ttdk-color-neutral-300: #b1b5b9;
+    --ttdk-color-neutral-400: #969ba2;
+    --ttdk-color-neutral-500: #7b828a;
+    --ttdk-color-neutral-600: #62686f;
+    --ttdk-color-neutral-700: #4a4f53;
+    --ttdk-color-neutral-800: #313336;
+    --ttdk-color-neutral-900: #232323;
+    --ttdk-color-neutral-black: #141313;
+
+    /* Primitive Palette — Orange */
+    --ttdk-color-orange-50: #fffcfa;
+    --ttdk-color-orange-100: #ffefeb;
+    --ttdk-color-orange-200: #ffe1d7;
+    --ttdk-color-orange-300: #ffa78a;
+    --ttdk-color-orange-400: #ff6a38;
+    --ttdk-color-orange-500: #f3511b;
+    --ttdk-color-orange-600: #d03706;
+    --ttdk-color-orange-700: #5e1d08;
+    --ttdk-color-orange-800: #2f0e04;
+    --ttdk-color-orange-900: #1d0802;
+
+    /* Primitive Palette — Red */
+    --ttdk-color-red-50: #fffafa;
+    --ttdk-color-red-100: #fdeded;
+    --ttdk-color-red-200: #ffe0e0;
+    --ttdk-color-red-300: #ffa0a0;
+    --ttdk-color-red-400: #ff5c5c;
+    --ttdk-color-red-500: #f02d2d;
+    --ttdk-color-red-600: #d50b0b;
+    --ttdk-color-red-700: #570303;
+    --ttdk-color-red-800: #2a0303;
+    --ttdk-color-red-900: #1d0202;
+
+    /* Primitive Palette — Turquoise */
+    --ttdk-color-turqoise-50: #effbfb;
+    --ttdk-color-turqoise-100: #d7f4f6;
+    --ttdk-color-turqoise-200: #8edfe5;
+    --ttdk-color-turqoise-300: #44ccd5;
+    --ttdk-color-turqoise-400: #1bbfca;
+    --ttdk-color-turqoise-500: #006f93;
+    --ttdk-color-turqoise-600: #07465a;
+    --ttdk-color-turqoise-700: #07465a;
+    --ttdk-color-turqoise-800: #04252f;
+    --ttdk-color-turqoise-900: #02161d;
+
+    /* Primitive Palette — Yellow */
+    --ttdk-color-yellow-50: #fffefa;
+    --ttdk-color-yellow-100: #fff9eb;
+    --ttdk-color-yellow-200: #fff8d5;
+    --ttdk-color-yellow-300: #ffe58a;
+    --ttdk-color-yellow-400: #ffcc14;
+    --ttdk-color-yellow-500: #eebb04;
+    --ttdk-color-yellow-600: #855f00;
+    --ttdk-color-yellow-700: #553b06;
+    --ttdk-color-yellow-800: #312102;
+    --ttdk-color-yellow-900: #1c1402;
+
+    /* Active Brand Alias (Defaults to Brand Green) */
+    --ttdk-brand-100: var(--ttdk-color-brand-green-100);
+    --ttdk-brand-200: var(--ttdk-color-brand-green-200);
+    --ttdk-brand-300: var(--ttdk-color-brand-green-300);
+    --ttdk-brand-400: var(--ttdk-color-brand-green-400);
+    --ttdk-brand-500: var(--ttdk-color-brand-green-500);
+    --ttdk-brand-600: var(--ttdk-color-brand-green-600);
+    --ttdk-brand-700: var(--ttdk-color-brand-green-700);
+    --ttdk-brand-800: var(--ttdk-color-brand-green-800);
+    --ttdk-brand-900: var(--ttdk-color-brand-green-900);
+    --ttdk-brand-default: var(--ttdk-color-brand-green-500);
+    --ttdk-brand-strong: var(--ttdk-color-brand-green-600);
+    --ttdk-brand-subtle: var(--ttdk-color-brand-green-100);
+    --ttdk-brand-subtle-dark: var(--ttdk-color-brand-green-900);
+
+    /* Semantic Surface & Background Tokens */
+    --ttdk-color-white: var(--ttdk-color-neutral-white);
+    --ttdk-color-black: var(--ttdk-color-neutral-black);
+    --ttdk-bg-page: #f4f5f7;
+    --ttdk-bg-base-primary: var(--ttdk-color-neutral-white);
+    --ttdk-bg-card: var(--ttdk-color-neutral-white);
+    --ttdk-bg-inverse: var(--ttdk-color-neutral-black);
+    --ttdk-bg-overlay: #14131380;
+    --ttdk-bg-secondary-disabled: var(--ttdk-color-neutral-50);
+    --ttdk-bg-status-error: var(--ttdk-color-red-500);
+    --ttdk-bg-status-error-strong: var(--ttdk-color-red-700);
+    --ttdk-bg-status-error-subtle: var(--ttdk-color-red-200);
+    --ttdk-bg-status-info: var(--ttdk-color-blue-500);
+    --ttdk-bg-status-info-strong: var(--ttdk-color-blue-700);
+    --ttdk-bg-status-info-subtle: var(--ttdk-color-blue-200);
+    --ttdk-bg-status-success: var(--ttdk-color-green-500);
+    --ttdk-bg-status-success-strong: var(--ttdk-color-green-700);
+    --ttdk-bg-status-success-subtle: var(--ttdk-color-green-200);
+    --ttdk-bg-status-warning: var(--ttdk-color-yellow-400);
+    --ttdk-bg-status-warning-strong: var(--ttdk-color-yellow-700);
+    --ttdk-bg-status-warning-subtle: var(--ttdk-color-yellow-200);
+    --ttdk-bg-tertiary: var(--ttdk-color-neutral-800);
+
+    /* Semantic Stroke & Border Tokens */
+    --ttdk-stroke-border-focus: var(--ttdk-brand-default);
+    --ttdk-stroke-divider: var(--ttdk-color-neutral-200);
+    --ttdk-stroke-inverse: var(--ttdk-color-neutral-black);
+    --ttdk-stroke-status-error: var(--ttdk-color-red-500);
+    --ttdk-stroke-status-info: var(--ttdk-color-blue-500);
+    --ttdk-stroke-status-success: var(--ttdk-color-green-500);
+    --ttdk-stroke-status-warning: var(--ttdk-color-yellow-400);
+    --ttdk-stroke-strong: var(--ttdk-color-neutral-500);
+    --ttdk-stroke-subtle: var(--ttdk-color-neutral-100);
+
+    /* Semantic Text & Icon Tokens */
+    --ttdk-text-icon-disabled: var(--ttdk-color-neutral-400);
+    --ttdk-text-icon-inverse: var(--ttdk-color-neutral-white);
+    --ttdk-text-icon-primary: var(--ttdk-color-neutral-black);
+    --ttdk-text-icon-secondary: var(--ttdk-color-neutral-600);
+    --ttdk-text-icon-status-error: var(--ttdk-color-red-500);
+    --ttdk-text-icon-status-error-strong: var(--ttdk-color-red-700);
+    --ttdk-text-icon-status-info: var(--ttdk-color-blue-500);
+    --ttdk-text-icon-status-info-strong: var(--ttdk-color-blue-700);
+    --ttdk-text-icon-status-success: var(--ttdk-color-green-500);
+    --ttdk-text-icon-status-success-strong: var(--ttdk-color-green-700);
+    --ttdk-text-icon-status-warning: var(--ttdk-color-coral-400);
+    --ttdk-text-icon-status-warning-strong: var(--ttdk-color-yellow-700);
+
+    /* Spacing Scale */
+    --ttdk-spacing-0: 0px;
+    --ttdk-spacing-2: 2px;
+    --ttdk-spacing-4: 4px;
+    --ttdk-spacing-8: 8px;
+    --ttdk-spacing-12: 12px;
+    --ttdk-spacing-16: 16px;
+    --ttdk-spacing-24: 24px;
+    --ttdk-spacing-32: 32px;
+    --ttdk-spacing-48: 48px;
+    --ttdk-spacing-64: 64px;
+
+    /* Border Radius Scale */
+    --ttdk-radius-none: 0px;
+    --ttdk-radius-xs: 6px;
+    --ttdk-radius-sm: 8px;
+    --ttdk-radius-md: 12px;
+    --ttdk-radius-lg: 16px;
+    --ttdk-radius-xl: 24px;
+    --ttdk-radius-round: 50px;
+    --ttdk-radius-full: 9999px;
+
+    /* Elevation Shadows */
+    --ttdk-shadow-sm: 0px 1px 10px 0px #00000014;
+    --ttdk-shadow-md: 0px 1px 15px 0px #0000001a;
+    --ttdk-shadow-lg: 0px 4px 12px 0px #30313533;
+    --ttdk-shadow-top: 0px 4px 12px 0px #30313533;
+    --ttdk-shadow-bottom: 0px 4px 16px 0px #00000014;
+    --ttdk-shadow-right: 4px 0px 16px 0px #00000014;
+    --ttdk-shadow-left: -4px 0px 16px 0px #00000014;
+
+    /* Typography */
+    --ttdk-font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --ttdk-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --ttdk-font-weight-regular: 400;
+    --ttdk-font-weight-medium: 500;
+    --ttdk-font-weight-semibold: 600;
+    --ttdk-font-weight-bold: 700;
+    --ttdk-font-weight-extrabold: 800;
+}
+
+/* Optional Brand Variant: <html data-brand="primary-blue"> */
+[data-brand='primary-blue'] {
+    --ttdk-brand-100: var(--ttdk-color-brand-blue-100);
+    --ttdk-brand-200: var(--ttdk-color-brand-blue-200);
+    --ttdk-brand-300: var(--ttdk-color-brand-blue-300);
+    --ttdk-brand-400: var(--ttdk-color-brand-blue-400);
+    --ttdk-brand-500: var(--ttdk-color-brand-blue-500);
+    --ttdk-brand-600: var(--ttdk-color-brand-blue-600);
+    --ttdk-brand-700: var(--ttdk-color-brand-blue-700);
+    --ttdk-brand-800: var(--ttdk-color-brand-blue-800);
+    --ttdk-brand-900: var(--ttdk-color-brand-blue-900);
+    --ttdk-brand-default: var(--ttdk-color-brand-blue-500);
+    --ttdk-brand-strong: var(--ttdk-color-brand-blue-600);
+    --ttdk-brand-subtle: var(--ttdk-color-brand-blue-100);
+    --ttdk-brand-subtle-dark: var(--ttdk-color-brand-blue-900);
+}
+
+/* Optional Dark Theme: <html class="dark"> or <html data-theme="dark"> */
+.dark,
+:root.dark,
+[data-theme='dark'] {
+    --ttdk-bg-page: #0d1314;
+    --ttdk-bg-base-primary: var(--ttdk-color-neutral-black);
+    --ttdk-bg-card: var(--ttdk-color-neutral-900);
+    --ttdk-bg-inverse: var(--ttdk-color-neutral-white);
+    --ttdk-bg-overlay: #1413131a;
+    --ttdk-bg-secondary-disabled: var(--ttdk-color-neutral-800);
+    --ttdk-stroke-divider: var(--ttdk-color-neutral-700);
+    --ttdk-stroke-subtle: var(--ttdk-color-neutral-800);
+    --ttdk-text-icon-disabled: var(--ttdk-color-neutral-500);
+    --ttdk-text-icon-inverse: var(--ttdk-color-neutral-black);
+    --ttdk-text-icon-primary: var(--ttdk-color-neutral-white);
+    --ttdk-text-icon-secondary: var(--ttdk-color-neutral-400);
+}

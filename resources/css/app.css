@@ -1,9 +1,98 @@
 @import 'tailwindcss';
+@import './ttdk-tokens.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
 
-@theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+@theme inline {
+    --font-sans: var(--ttdk-font-sans);
+    --font-mono: var(--ttdk-font-mono);
+
+    /* TTDK Dynamic Brand Scale */
+    --color-ttdk-brand-100: var(--ttdk-brand-100);
+    --color-ttdk-brand-200: var(--ttdk-brand-200);
+    --color-ttdk-brand-300: var(--ttdk-brand-300);
+    --color-ttdk-brand-400: var(--ttdk-brand-400);
+    --color-ttdk-brand-500: var(--ttdk-brand-500);
+    --color-ttdk-brand-600: var(--ttdk-brand-600);
+    --color-ttdk-brand-700: var(--ttdk-brand-700);
+    --color-ttdk-brand-800: var(--ttdk-brand-800);
+    --color-ttdk-brand-900: var(--ttdk-brand-900);
+    --color-ttdk-brand-default: var(--ttdk-brand-default);
+    --color-ttdk-brand-strong: var(--ttdk-brand-strong);
+    --color-ttdk-brand-subtle: var(--ttdk-brand-subtle);
+
+    /* TTDK Brand Blue Scale */
+    --color-ttdk-blue-100: var(--ttdk-color-brand-blue-100);
+    --color-ttdk-blue-200: var(--ttdk-color-brand-blue-200);
+    --color-ttdk-blue-300: var(--ttdk-color-brand-blue-300);
+    --color-ttdk-blue-400: var(--ttdk-color-brand-blue-400);
+    --color-ttdk-blue-500: var(--ttdk-color-brand-blue-500);
+    --color-ttdk-blue-600: var(--ttdk-color-brand-blue-600);
+    --color-ttdk-blue-700: var(--ttdk-color-brand-blue-700);
+    --color-ttdk-blue-800: var(--ttdk-color-brand-blue-800);
+    --color-ttdk-blue-900: var(--ttdk-color-brand-blue-900);
+
+    /* TTDK Neutral Scale */
+    --color-ttdk-neutral-50: var(--ttdk-color-neutral-50);
+    --color-ttdk-neutral-100: var(--ttdk-color-neutral-100);
+    --color-ttdk-neutral-200: var(--ttdk-color-neutral-200);
+    --color-ttdk-neutral-300: var(--ttdk-color-neutral-300);
+    --color-ttdk-neutral-400: var(--ttdk-color-neutral-400);
+    --color-ttdk-neutral-500: var(--ttdk-color-neutral-500);
+    --color-ttdk-neutral-600: var(--ttdk-color-neutral-600);
+    --color-ttdk-neutral-700: var(--ttdk-color-neutral-700);
+    --color-ttdk-neutral-800: var(--ttdk-color-neutral-800);
+    --color-ttdk-neutral-900: var(--ttdk-color-neutral-900);
+    --color-ttdk-black: var(--ttdk-color-neutral-black);
+    --color-ttdk-white: var(--ttdk-color-neutral-white);
+
+    /* TTDK Status Colors */
+    --color-ttdk-error-100: var(--ttdk-color-red-100);
+    --color-ttdk-error-500: var(--ttdk-color-red-500);
+    --color-ttdk-error-700: var(--ttdk-color-red-700);
+    --color-ttdk-success-100: var(--ttdk-color-green-100);
+    --color-ttdk-success-500: var(--ttdk-color-green-500);
+    --color-ttdk-warning-100: var(--ttdk-color-yellow-100);
+    --color-ttdk-warning-500: var(--ttdk-color-yellow-500);
+
+    /* TTDK Shadows */
+    --shadow-ttdk-sm: var(--ttdk-shadow-sm);
+    --shadow-ttdk-md: var(--ttdk-shadow-md);
+    --shadow-ttdk-lg: var(--ttdk-shadow-lg);
+    --shadow-ttdk-right: var(--ttdk-shadow-right);
+}
+
+@layer base {
+    body {
+        font-family: var(--ttdk-font-sans);
+        color: var(--ttdk-text-icon-primary);
+        background-color: var(--ttdk-bg-page);
+    }
+}
+
+@layer components {
+    .form-label {
+        @apply text-sm font-medium text-ttdk-neutral-800;
+    }
+
+    .form-input {
+        @apply w-full rounded-xl border border-ttdk-neutral-200 bg-white px-4 py-3 text-sm text-ttdk-black placeholder:text-ttdk-neutral-400 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 transition;
+    }
+
+    .btn-primary {
+        @apply w-full rounded-xl bg-ttdk-brand-700 px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-ttdk-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-strong cursor-pointer;
+    }
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+.sidebar-transition {
+    transition: width 0.25s cubic-bezier(0.23, 1, 0.32, 1),
+        margin-left 0.25s cubic-bezier(0.23, 1, 0.32, 1),
+        transform 0.25s cubic-bezier(0.23, 1, 0.32, 1);
 }

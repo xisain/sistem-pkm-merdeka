@@ -1,11 +1,14 @@
 <?php
 
 namespace App\Models\Master;
-use Illuminate\Database\Eloquent\Model;
+
+use App\Models\Absensi;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use App\Models\User;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'user_id',
@@ -14,11 +17,21 @@ use App\Models\User;
     'nama',
     'jenis_kelamin',
     'nip',
-    'status_kepegawaian',
-    'pendidikan',
-    'agama',
+    'nik',
     'tempat',
     'tanggal_lahir',
+    'status_perkawinan',
+    'agama',
+    'status_kepegawaian',
+    'golongan_ruang',
+    'tmt_golongan',
+    'masa_kerja_tahun',
+    'masa_kerja_bulan',
+    'pendidikan',
+    'nama_sekolah',
+    'tahun_lulus',
+    'nomor_ijazah',
+    'wajib_str',
     'str_nomor',
     'str_seumur_hidup',
     'str_periode',
@@ -31,13 +44,20 @@ use App\Models\User;
 ])]
 class Pegawai extends Model
 {
-    Use HasUuids;
-    protected $table = 'data_master_pegawai';
+    use HasUuids;
 
-    protected function casts(): array {
+    protected $table = 'master_pegawai';
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
         return [
             'jenis_kelamin' => 'boolean',
-            'tanggal_lahir' => 'datetime',
+            'tanggal_lahir' => 'date',
+            'tmt_golongan' => 'date',
+            'wajib_str' => 'boolean',
             'str_seumur_hidup' => 'boolean',
             'str_periode' => 'date',
             'str_kadaluarsa' => 'date',
@@ -45,7 +65,29 @@ class Pegawai extends Model
             'sip_kadaluarsa' => 'date',
         ];
     }
-    public function users() : BelongsTo {
-            return $this->belongsTo(User::class);
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function users(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function jabatan(): BelongsTo
+    {
+        return $this->belongsTo(Jabatan::class, 'jabatan_id');
+    }
+
+    public function unit(): BelongsTo
+    {
+        return $this->belongsTo(Unit::class, 'unit_id');
+    }
+
+    public function absensi(): HasMany
+    {
+        return $this->hasMany(Absensi::class, 'pegawai_id');
     }
 }

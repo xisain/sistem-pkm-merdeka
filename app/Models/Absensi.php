@@ -1,0 +1,112 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Master\Lokasi;
+use App\Models\Master\Pegawai;
+use Database\Factories\AbsensiFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+
+#[Fillable([
+    'user_id',
+    'pegawai_id',
+    'lokasi_masuk_id',
+    'lokasi_keluar_id',
+    'tanggal',
+    'jam_masuk',
+    'jam_keluar',
+    'latitude_masuk',
+    'longitude_masuk',
+    'akurasi_masuk',
+    'jarak_masuk_meter',
+    'latitude_keluar',
+    'longitude_keluar',
+    'akurasi_keluar',
+    'jarak_keluar_meter',
+    'status',
+    'keterangan',
+])]
+class Absensi extends Model
+{
+    /** @use HasFactory<AbsensiFactory> */
+    use HasFactory, HasUuids;
+
+    protected $table = 'absensi';
+
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'status' => 'Hadir',
+    ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'tanggal' => 'date',
+            'latitude_masuk' => 'float',
+            'longitude_masuk' => 'float',
+            'akurasi_masuk' => 'float',
+            'jarak_masuk_meter' => 'integer',
+            'latitude_keluar' => 'float',
+            'longitude_keluar' => 'float',
+            'akurasi_keluar' => 'float',
+            'jarak_keluar_meter' => 'integer',
+        ];
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function pegawai(): BelongsTo
+    {
+        return $this->belongsTo(Pegawai::class, 'pegawai_id');
+    }
+
+    public function lokasiMasuk(): BelongsTo
+    {
+        return $this->belongsTo(Lokasi::class, 'lokasi_masuk_id');
+    }
+
+    public function lokasiKeluar(): BelongsTo
+    {
+        return $this->belongsTo(Lokasi::class, 'lokasi_keluar_id');
+    }
+
+    /**
+     * Format work duration between check-in and check-out times.
+     */
+    public function durasiKerja(): ?string
+    {
+        if ($this->jam_masuk === null || $this->jam_keluar === null) {
+            return null;
+        }
+
+        $dateStr = $this->tanggal instanceof Carbon
+            ? $this->tanggal->toDateString()
+            : (string) $this->tanggal;
+
+        $start = Carbon::parse("{$dateStr} {$this->jam_masuk}");
+        $end = Carbon::parse("{$dateStr} {$this->jam_keluar}");
+
+        if ($end->lessThan($start)) {
+            return null;
+        }
+
+        $totalMinutes = (int) $start->diffInMinutes($end);
+        $hours = intdiv($totalMinutes, 60);
+        $minutes = $totalMinutes % 60;
+
+        return "{$hours}j {$minutes}m";
+    }
+}
