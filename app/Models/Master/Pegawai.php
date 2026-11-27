@@ -3,6 +3,8 @@
 namespace App\Models\Master;
 
 use App\Models\Absensi;
+use App\Models\SPM\Evaluasi;
+use App\Models\SPM\Indikator;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -89,5 +91,15 @@ class Pegawai extends Model
     public function absensi(): HasMany
     {
         return $this->hasMany(Absensi::class, 'pegawai_id');
+    }
+
+    public function indikatorTanggungJawab(): HasMany
+    {
+        return $this->hasMany(Indikator::class, 'penanggung_jawab_id');
+    }
+
+    public function evaluasiRtl(): HasMany
+    {
+        return $this->hasMany(Evaluasi::class, 'pic_pegawai_id');
     }
 }

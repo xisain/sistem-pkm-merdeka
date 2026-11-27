@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Models\Master\Pegawai;
+use App\Models\SPM\DataBulanan;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -53,6 +54,16 @@ class User extends Authenticatable
     public function absensi(): HasMany
     {
         return $this->hasMany(Absensi::class, 'user_id');
+    }
+
+    public function spmDataInput(): HasMany
+    {
+        return $this->hasMany(DataBulanan::class, 'input_by');
+    }
+
+    public function spmDataVerified(): HasMany
+    {
+        return $this->hasMany(DataBulanan::class, 'verified_by');
     }
 
     /**

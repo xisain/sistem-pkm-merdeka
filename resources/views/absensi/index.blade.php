@@ -8,56 +8,51 @@
         $routePrefix = str_contains($currentRouteName, '.absensi.')
             ? \Illuminate\Support\Str::before($currentRouteName, '.absensi.').'.absensi'
             : 'absensi';
+        $hasActiveFilter = request()->hasAny(['search', 'unit_id', 'tanggal_dari', 'tanggal_sampai']);
     @endphp
 
-    <div class="max-w-7xl mx-auto px-2 sm:px-4 py-4 space-y-6">
-        {{-- Page Header & Sub-Navigation --}}
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-                <h1 class="text-2xl font-bold text-ttdk-black tracking-tight">
-                    Data Absensi
-                </h1>
-                <p class="text-sm text-ttdk-neutral-600 mt-1">
-                    {{ $canViewAll ? 'Riwayat kehadiran seluruh pegawai Puskesmas Merdeka Bogor.' : 'Riwayat pencatatan kehadiran pribadi Anda.' }}
-                </p>
+    <div
+        class="max-w-7xl mx-auto px-0 sm:px-2 lg:px-4 py-2 sm:py-4 pb-24 md:pb-6 space-y-4 sm:space-y-6"
+        x-data="{ filterOpen: @js($hasActiveFilter) }"
+    >
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold text-ttdk-black tracking-tight">
+                        Data Absensi
+                    </h1>
+                    <p class="text-xs sm:text-sm text-ttdk-neutral-600 mt-0.5 sm:mt-1">
+                        {{ $canViewAll ? 'Riwayat kehadiran seluruh pegawai Puskesmas Merdeka Bogor.' : 'Riwayat pencatatan kehadiran pribadi Anda.' }}
+                    </p>
+                </div>
+
+                <button
+                    type="button"
+                    @click="filterOpen = !filterOpen"
+                    :aria-expanded="filterOpen"
+                    class="md:hidden min-h-11 px-3.5 inline-flex items-center gap-2 rounded-xl border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-neutral-800 active:bg-ttdk-neutral-50 shrink-0 cursor-pointer"
+                >
+                    <i class="fa-solid fa-sliders text-xs text-ttdk-brand-600" aria-hidden="true"></i>
+                    <span>Filter</span>
+                </button>
             </div>
 
-            <div class="inline-flex items-center rounded-xl bg-white border border-ttdk-neutral-100 p-1 shadow-ttdk-sm self-start md:self-auto">
-                <a
-                    href="{{ route("{$routePrefix}.dashboard") }}"
-                    class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold text-ttdk-neutral-600 hover:text-ttdk-black hover:bg-ttdk-neutral-50 transition-colors"
-                >
-                    <i class="fa-solid fa-fingerprint" aria-hidden="true"></i>
-                    <span>Presensi</span>
-                </a>
-                <a
-                    href="{{ route("{$routePrefix}.index") }}"
-                    class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold bg-ttdk-brand-700 text-white transition-colors"
-                >
-                    <i class="fa-solid fa-clipboard-user" aria-hidden="true"></i>
-                    <span>Data Absensi</span>
-                </a>
-                <a
-                    href="{{ route("{$routePrefix}.rekap") }}"
-                    class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold text-ttdk-neutral-600 hover:text-ttdk-black hover:bg-ttdk-neutral-50 transition-colors"
-                >
-                    <i class="fa-solid fa-file-lines" aria-hidden="true"></i>
-                    <span>Rekap Bulanan</span>
-                </a>
-            </div>
+            @include('absensi.partials.nav', ['routePrefix' => $routePrefix, 'active' => 'index', 'placement' => 'top'])
         </div>
 
-        {{-- Table Card --}}
         <div class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm overflow-hidden">
-            {{-- Filter Toolbar --}}
-            <div class="px-5 py-4 border-b border-ttdk-neutral-100 bg-ttdk-neutral-50/50">
+            <div
+                x-show="filterOpen"
+                x-transition
+                class="md:block! px-4 sm:px-5 py-4 border-b border-ttdk-neutral-100 bg-ttdk-neutral-50/50"
+            >
                 <form
                     method="GET"
                     action="{{ route("{$routePrefix}.index") }}"
-                    class="flex flex-col lg:flex-row lg:items-end justify-between gap-3"
+                    class="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end gap-3"
                 >
                     @if ($canViewAll)
-                        <div class="w-full lg:max-w-xs">
+                        <div class="sm:col-span-2 lg:flex-1 lg:min-w-52 lg:max-w-xs">
                             <label for="search" class="block text-xs font-semibold text-ttdk-neutral-600 mb-1">
                                 Cari Pegawai
                             </label>
@@ -71,79 +66,77 @@
                                     name="search"
                                     value="{{ request('search') }}"
                                     placeholder="Nama atau NIP pegawai..."
-                                    class="w-full pl-9 pr-4 py-2 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black placeholder:text-ttdk-neutral-400 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 transition"
+                                    class="w-full min-h-11 pl-9 pr-4 py-2 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black placeholder:text-ttdk-neutral-400 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 transition"
                                 >
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="unit_id" class="block text-xs font-semibold text-ttdk-neutral-600 mb-1">
+                                Klaster
+                            </label>
+                            <div class="relative">
+                                <select
+                                    id="unit_id"
+                                    name="unit_id"
+                                    class="w-full min-h-11 appearance-none py-2 pl-3 pr-8 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 transition"
+                                >
+                                    <option value="">Semua Klaster</option>
+                                    @foreach ($units as $unitOption)
+                                        <option
+                                            value="{{ $unitOption->id }}"
+                                            {{ request('unit_id') === $unitOption->id ? 'selected' : '' }}
+                                        >
+                                            {{ $unitOption->nama_unit }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <span class="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-ttdk-neutral-400" aria-hidden="true">
+                                    <i class="fa-solid fa-chevron-down text-[11px]"></i>
+                                </span>
                             </div>
                         </div>
                     @endif
 
-                    <div class="flex flex-wrap items-end gap-2">
-                        @if ($canViewAll)
-                            <div>
-                                <label for="unit_id" class="block text-xs font-semibold text-ttdk-neutral-600 mb-1">
-                                    Klaster
-                                </label>
-                                <div class="relative">
-                                    <select
-                                        id="unit_id"
-                                        name="unit_id"
-                                        class="appearance-none py-2 pl-3 pr-8 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 transition"
-                                    >
-                                        <option value="">Semua Klaster</option>
-                                        @foreach ($units as $unitOption)
-                                            <option
-                                                value="{{ $unitOption->id }}"
-                                                {{ request('unit_id') === $unitOption->id ? 'selected' : '' }}
-                                            >
-                                                {{ $unitOption->nama_unit }}
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                    <span class="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-ttdk-neutral-400" aria-hidden="true">
-                                        <i class="fa-solid fa-chevron-down text-[11px]"></i>
-                                    </span>
-                                </div>
-                            </div>
-                        @endif
+                    <div>
+                        <label for="tanggal_dari" class="block text-xs font-semibold text-ttdk-neutral-600 mb-1">
+                            Dari Tanggal
+                        </label>
+                        <input
+                            type="date"
+                            id="tanggal_dari"
+                            name="tanggal_dari"
+                            value="{{ request('tanggal_dari') }}"
+                            class="w-full min-h-11 py-2 px-3 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 transition"
+                        >
+                    </div>
 
-                        <div>
-                            <label for="tanggal_dari" class="block text-xs font-semibold text-ttdk-neutral-600 mb-1">
-                                Dari Tanggal
-                            </label>
-                            <input
-                                type="date"
-                                id="tanggal_dari"
-                                name="tanggal_dari"
-                                value="{{ request('tanggal_dari') }}"
-                                class="py-2 px-3 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 transition"
-                            >
-                        </div>
+                    <div>
+                        <label for="tanggal_sampai" class="block text-xs font-semibold text-ttdk-neutral-600 mb-1">
+                            Sampai Tanggal
+                        </label>
+                        <input
+                            type="date"
+                            id="tanggal_sampai"
+                            name="tanggal_sampai"
+                            value="{{ request('tanggal_sampai') }}"
+                            class="w-full min-h-11 py-2 px-3 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 transition"
+                        >
+                    </div>
 
-                        <div>
-                            <label for="tanggal_sampai" class="block text-xs font-semibold text-ttdk-neutral-600 mb-1">
-                                Sampai Tanggal
-                            </label>
-                            <input
-                                type="date"
-                                id="tanggal_sampai"
-                                name="tanggal_sampai"
-                                value="{{ request('tanggal_sampai') }}"
-                                class="py-2 px-3 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 transition"
-                            >
-                        </div>
-
+                    <div class="flex items-center gap-2 sm:col-span-2 lg:col-span-1">
                         <button
                             type="submit"
-                            class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-ttdk-brand-700 rounded-xl hover:bg-ttdk-brand-800 transition-colors cursor-pointer"
+                            class="flex-1 lg:flex-initial min-h-11 inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-ttdk-brand-700 rounded-xl hover:bg-ttdk-brand-800 transition-colors cursor-pointer"
                         >
                             <i class="fa-solid fa-filter text-xs" aria-hidden="true"></i>
                             <span>Filter</span>
                         </button>
 
-                        @if (request()->hasAny(['search', 'unit_id', 'tanggal_dari', 'tanggal_sampai']))
+                        @if ($hasActiveFilter)
                             <a
                                 href="{{ route("{$routePrefix}.index") }}"
-                                class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-ttdk-neutral-700 bg-ttdk-neutral-100 rounded-xl hover:bg-ttdk-neutral-200 transition-colors"
+                                class="min-h-11 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-ttdk-neutral-700 bg-ttdk-neutral-100 rounded-xl hover:bg-ttdk-neutral-200 transition-colors"
                             >
                                 <i class="fa-solid fa-rotate-left text-xs" aria-hidden="true"></i>
                                 <span>Reset</span>
@@ -153,8 +146,64 @@
                 </form>
             </div>
 
-            {{-- Attendance Table --}}
-            <div class="overflow-x-auto">
+            <div class="md:hidden divide-y divide-ttdk-neutral-100">
+                @forelse ($data as $item)
+                    <div class="p-4 space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="text-sm font-bold text-ttdk-black truncate">
+                                    {{ $item->pegawai?->nama ?? $item->user?->name ?? '-' }}
+                                </p>
+                                <p class="text-xs text-ttdk-neutral-500 mt-0.5">
+                                    {{ $item->tanggal->locale('id')->translatedFormat('d M Y') }}
+                                    @if ($item->pegawai?->unit?->nama_unit)
+                                        &bull; {{ $item->pegawai->unit->nama_unit }}
+                                    @endif
+                                </p>
+                            </div>
+                            <span class="inline-flex items-center rounded-full bg-ttdk-brand-subtle px-2.5 py-1 text-[11px] font-semibold text-ttdk-brand-700 shrink-0">
+                                {{ $item->status }}
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2 rounded-xl bg-ttdk-neutral-50/80 border border-ttdk-neutral-100 p-2.5 text-center">
+                            <div>
+                                <p class="text-[10px] font-semibold uppercase text-ttdk-neutral-500">Masuk</p>
+                                <p class="text-xs font-bold text-ttdk-brand-700 tabular-nums mt-0.5">
+                                    {{ $item->jam_masuk ? substr((string) $item->jam_masuk, 0, 5) : '--:--' }}
+                                </p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-semibold uppercase text-ttdk-neutral-500">Keluar</p>
+                                <p class="text-xs font-bold text-ttdk-neutral-800 tabular-nums mt-0.5">
+                                    {{ $item->jam_keluar ? substr((string) $item->jam_keluar, 0, 5) : '--:--' }}
+                                </p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-semibold uppercase text-ttdk-neutral-500">Durasi</p>
+                                <p class="text-xs font-bold text-ttdk-neutral-700 tabular-nums mt-0.5">
+                                    {{ $item->durasiKerja() ?? '-' }}
+                                </p>
+                            </div>
+                        </div>
+
+                        <p class="text-xs text-ttdk-neutral-500 flex items-center gap-1.5">
+                            <i class="fa-solid fa-location-dot text-[11px] text-ttdk-brand-600 shrink-0" aria-hidden="true"></i>
+                            <span class="truncate">{{ $item->lokasiMasuk?->nama_lokasi ?? 'Area Fleksibel' }}</span>
+                        </p>
+                    </div>
+                @empty
+                    <div class="px-5 py-12 text-center">
+                        <div class="w-12 h-12 mx-auto rounded-full bg-ttdk-brand-subtle flex items-center justify-center text-ttdk-brand-600 mb-3">
+                            <i class="fa-solid fa-clipboard-user text-lg" aria-hidden="true"></i>
+                        </div>
+                        <p class="text-sm font-semibold text-ttdk-neutral-800">Belum ada catatan kehadiran</p>
+                        <p class="text-xs text-ttdk-neutral-500 mt-1">Silakan lakukan presensi masuk pada tab Presensi terlebih dahulu.</p>
+                    </div>
+                @endforelse
+            </div>
+
+            <div class="hidden md:block overflow-x-auto">
                 <table class="w-full text-sm">
                     <thead>
                         <tr class="border-b border-ttdk-neutral-100 bg-ttdk-neutral-50/80 text-left">
@@ -175,11 +224,9 @@
                                 <td class="px-5 py-4 text-xs font-medium text-ttdk-neutral-500">
                                     {{ $data->firstItem() + $index }}
                                 </td>
-
                                 <td class="px-5 py-4 font-semibold text-ttdk-black whitespace-nowrap">
                                     {{ $item->tanggal->locale('id')->translatedFormat('d M Y') }}
                                 </td>
-
                                 <td class="px-5 py-4">
                                     <p class="font-semibold text-ttdk-black">
                                         {{ $item->pegawai?->nama ?? $item->user?->name ?? '-' }}
@@ -188,26 +235,20 @@
                                         {{ $item->pegawai?->unit?->nama_unit ?? ($item->pegawai?->jabatan?->nama_jabatan ?? '-') }}
                                     </p>
                                 </td>
-
-                                <td class="px-5 py-4 font-semibold text-ttdk-brand-700 tabular-nums">
+                                <td class="px-5 py-4 font-semibold text-ttdk-brand-700 tabular-nums whitespace-nowrap">
                                     {{ $item->jam_masuk ? substr((string) $item->jam_masuk, 0, 5).' WIB' : '--:--' }}
                                 </td>
-
-                                <td class="px-5 py-4 font-semibold text-ttdk-neutral-800 tabular-nums">
+                                <td class="px-5 py-4 font-semibold text-ttdk-neutral-800 tabular-nums whitespace-nowrap">
                                     {{ $item->jam_keluar ? substr((string) $item->jam_keluar, 0, 5).' WIB' : '--:--' }}
                                 </td>
-
-                                <td class="px-5 py-4 text-ttdk-neutral-700 tabular-nums">
+                                <td class="px-5 py-4 text-ttdk-neutral-700 tabular-nums whitespace-nowrap">
                                     {{ $item->durasiKerja() ?? '-' }}
                                 </td>
-
                                 <td class="px-5 py-4 text-xs text-ttdk-neutral-600">
                                     {{ $item->lokasiMasuk?->nama_lokasi ?? 'Area Fleksibel' }}
                                 </td>
-
                                 <td class="px-5 py-4">
-                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-ttdk-brand-subtle px-2.5 py-1 text-xs font-semibold text-ttdk-brand-700">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-ttdk-brand-600" aria-hidden="true"></span>
+                                    <span class="inline-flex items-center rounded-full bg-ttdk-brand-subtle px-2.5 py-1 text-xs font-semibold text-ttdk-brand-700">
                                         {{ $item->status }}
                                     </span>
                                 </td>
@@ -236,7 +277,7 @@
             </div>
 
             @if ($data->hasPages())
-                <div class="px-5 py-3.5 border-t border-ttdk-neutral-100 bg-ttdk-neutral-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="px-4 sm:px-5 py-3.5 border-t border-ttdk-neutral-100 bg-ttdk-neutral-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <p class="text-xs text-ttdk-neutral-500">
                         Menampilkan <span class="font-semibold text-ttdk-neutral-800">{{ $data->firstItem() }}–{{ $data->lastItem() }}</span>
                         dari <span class="font-semibold text-ttdk-neutral-800">{{ $data->total() }}</span> catatan kehadiran
@@ -248,4 +289,6 @@
             @endif
         </div>
     </div>
+
+    @include('absensi.partials.nav', ['routePrefix' => $routePrefix, 'active' => 'index', 'placement' => 'bottom'])
 @endsection

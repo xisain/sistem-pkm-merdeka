@@ -17,91 +17,64 @@
         $sudahKeluar = $jamKeluarFormatted !== null;
     @endphp
 
-    <div class="px-2 sm:px-4 py-4 space-y-6">
-        {{-- Page Header & Sub-Navigation --}}
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div class="px-0 sm:px-2 lg:px-4 py-2 sm:py-4 pb-24 md:pb-6 space-y-4 sm:space-y-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
             <div>
-                <h1 class="text-2xl font-bold text-ttdk-black tracking-tight">
+                <h1 class="text-xl sm:text-2xl font-bold text-ttdk-black tracking-tight">
                     Dashboard Absensi
                 </h1>
-                <p class="text-sm text-ttdk-neutral-600 mt-1">
+                <p class="text-xs sm:text-sm text-ttdk-neutral-600 mt-0.5 sm:mt-1">
                     Pencatatan kehadiran harian berbasis GPS Puskesmas Merdeka Bogor.
                 </p>
             </div>
 
-            <div class="inline-flex items-center rounded-xl bg-white border border-ttdk-neutral-100 p-1 shadow-ttdk-sm self-start md:self-auto">
-                <a
-                    href="{{ route("{$routePrefix}.dashboard") }}"
-                    class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold bg-ttdk-brand-700 text-white transition-colors"
-                >
-                    <i class="fa-solid fa-fingerprint" aria-hidden="true"></i>
-                    <span>Presensi</span>
-                </a>
-                <a
-                    href="{{ route("{$routePrefix}.index") }}"
-                    class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold text-ttdk-neutral-600 hover:text-ttdk-black hover:bg-ttdk-neutral-50 transition-colors"
-                >
-                    <i class="fa-solid fa-clipboard-user" aria-hidden="true"></i>
-                    <span>Data Absensi</span>
-                </a>
-                <a
-                    href="{{ route("{$routePrefix}.rekap") }}"
-                    class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold text-ttdk-neutral-600 hover:text-ttdk-black hover:bg-ttdk-neutral-50 transition-colors"
-                >
-                    <i class="fa-solid fa-file-lines" aria-hidden="true"></i>
-                    <span>Rekap Bulanan</span>
-                </a>
-            </div>
+            @include('absensi.partials.nav', ['routePrefix' => $routePrefix, 'active' => 'dashboard', 'placement' => 'top'])
         </div>
 
-        {{-- Inline Feedback Banner --}}
         <div
             id="attendance-feedback"
             role="status"
             aria-live="polite"
-            class="hidden items-start justify-between gap-3 px-4 py-3.5 rounded-xl border text-sm transition-all"
+            class="hidden items-start justify-between gap-3 px-4 py-3 rounded-xl border text-sm transition-all"
         >
-            <div class="flex items-start gap-3">
+            <div class="flex items-start gap-3 min-w-0">
                 <i id="feedback-icon" class="fa-solid fa-circle-check mt-0.5 text-base shrink-0" aria-hidden="true"></i>
-                <p id="feedback-message" class="font-medium"></p>
+                <p id="feedback-message" class="font-medium break-words"></p>
             </div>
             <button
                 type="button"
                 onclick="document.getElementById('attendance-feedback').classList.add('hidden'); document.getElementById('attendance-feedback').classList.remove('flex');"
-                class="text-current/60 hover:text-current p-1 rounded-lg cursor-pointer"
+                class="min-w-11 min-h-11 -mr-2 -my-1.5 flex items-center justify-center text-current/60 hover:text-current rounded-lg cursor-pointer shrink-0"
                 aria-label="Tutup notifikasi"
             >
-                <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
+                <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
             </button>
         </div>
 
-        {{-- Main 2-Column Grid --}}
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
 
-            {{-- LEFT COLUMN: Identity, Live Clock, Today Status & Check-in/out Actions --}}
-            <div class="lg:col-span-7 space-y-6">
-                {{-- Employee Identity Card --}}
-                <div class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm p-5 sm:p-6">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div class="flex items-center gap-4 min-w-0">
-                            <div class="w-12 h-12 rounded-2xl bg-ttdk-brand-subtle border border-ttdk-brand-200 flex items-center justify-center text-ttdk-brand-700 font-bold text-lg shrink-0">
+            <div class="lg:col-span-7 space-y-4 sm:space-y-6">
+                <div class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm p-4 sm:p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+                        <div class="flex items-center gap-3 sm:gap-4 min-w-0">
+                            <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-ttdk-brand-subtle border border-ttdk-brand-200 flex items-center justify-center text-ttdk-brand-700 font-bold text-base sm:text-lg shrink-0">
                                 {{ strtoupper(substr($pegawai?->nama ?? auth()->user()->name, 0, 1)) }}
                             </div>
 
                             <div class="min-w-0">
-                                <p class="text-base font-bold text-ttdk-black truncate">
+                                <p class="text-sm sm:text-base font-bold text-ttdk-black truncate">
                                     {{ $pegawai?->nama ?? auth()->user()->name }}
                                 </p>
-                                <p class="text-xs text-ttdk-neutral-600 mt-0.5">
+                                <p class="text-xs text-ttdk-neutral-600 mt-0.5 break-words">
                                     {{ $pegawai?->jabatan?->nama_jabatan ?? (auth()->user()->role?->nama ?? 'Pengguna Sistem') }}
                                     @if ($pegawai?->nip)
                                         &bull; <span class="font-mono">NIP {{ $pegawai->nip }}</span>
                                     @endif
                                 </p>
                                 @if ($pegawai?->unit)
-                                    <span class="inline-flex items-center gap-1.5 mt-2 rounded-full bg-ttdk-neutral-50 border border-ttdk-neutral-100 px-2.5 py-0.5 text-[11px] font-semibold text-ttdk-neutral-700">
-                                        <i class="fa-solid fa-building text-[10px] text-ttdk-brand-600" aria-hidden="true"></i>
-                                        {{ $pegawai->unit->nama_unit }}
+                                    <span class="inline-flex items-center gap-1.5 mt-1.5 rounded-full bg-ttdk-neutral-50 border border-ttdk-neutral-100 px-2.5 py-0.5 text-[11px] font-semibold text-ttdk-neutral-700 max-w-full">
+                                        <i class="fa-solid fa-building text-[10px] text-ttdk-brand-600 shrink-0" aria-hidden="true"></i>
+                                        <span class="truncate">{{ $pegawai->unit->nama_unit }}</span>
                                     </span>
                                 @endif
                             </div>
@@ -115,7 +88,7 @@
                                 </span>
                             @elseif ($sudahMasuk)
                                 <span id="shift-status-badge" class="inline-flex items-center gap-1.5 rounded-full bg-ttdk-brand-subtle px-3 py-1.5 text-xs font-semibold text-ttdk-brand-700">
-                                    <span class="w-2 h-2 rounded-full bg-ttdk-brand-600 animate-pulse" aria-hidden="true"></span>
+                                    <span class="w-2 h-2 rounded-full bg-ttdk-brand-600" aria-hidden="true"></span>
                                     Sedang Bertugas
                                 </span>
                             @else
@@ -128,38 +101,34 @@
                     </div>
                 </div>
 
-                {{-- Live Clock & Action Panel --}}
                 <div class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm overflow-hidden">
-                    {{-- Clock Hero --}}
-                    <div class="px-6 py-8 text-center bg-linear-to-b from-ttdk-brand-subtle/45 to-white border-b border-ttdk-neutral-100">
-                        <div class="inline-flex items-center gap-2 rounded-full bg-white border border-ttdk-brand-200 px-3 py-1 text-xs font-semibold text-ttdk-brand-700 mb-3">
-                            <span class="w-2 h-2 rounded-full bg-ttdk-brand-500 animate-pulse" aria-hidden="true"></span>
-                            <span>Waktu Indonesia Barat (WIB)</span>
-                        </div>
+                    <div class="px-4 py-5 sm:px-6 sm:py-8 text-center bg-linear-to-b from-ttdk-brand-subtle/45 to-white border-b border-ttdk-neutral-100">
+                        <p class="text-xs font-semibold text-ttdk-brand-700 mb-2">
+                            Waktu Indonesia Barat (WIB)
+                        </p>
 
                         <h2
                             id="clock"
-                            class="text-5xl sm:text-6xl font-extrabold tracking-tight text-ttdk-black tabular-nums"
+                            class="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-ttdk-black tabular-nums"
                         >
                             {{ now('Asia/Jakarta')->format('H:i:s') }}
                         </h2>
 
-                        <p id="current-date" class="text-sm font-medium text-ttdk-neutral-600 mt-2.5">
+                        <p id="current-date" class="text-xs sm:text-sm font-medium text-ttdk-neutral-600 mt-2">
                             {{ now('Asia/Jakarta')->locale('id')->translatedFormat('l, d F Y') }}
                         </p>
                     </div>
 
-                    {{-- Today Attendance Stats --}}
-                    <div class="p-6 space-y-6">
-                        <div class="grid grid-cols-3 gap-3">
-                            <div class="rounded-xl bg-ttdk-neutral-50/80 border border-ttdk-neutral-100 p-3.5 text-center">
-                                <div class="w-8 h-8 mx-auto rounded-lg bg-ttdk-brand-subtle text-ttdk-brand-700 flex items-center justify-center mb-2">
+                    <div class="p-4 sm:p-6 space-y-4 sm:space-y-6">
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
+                            <div class="rounded-xl bg-ttdk-neutral-50/80 border border-ttdk-neutral-100 p-3 sm:p-3.5 text-center min-w-0">
+                                <div class="w-8 h-8 mx-auto rounded-lg bg-ttdk-brand-subtle text-ttdk-brand-700 flex items-center justify-center mb-1.5 sm:mb-2">
                                     <i class="fa-solid fa-right-to-bracket text-xs" aria-hidden="true"></i>
                                 </div>
                                 <p class="text-[11px] font-semibold uppercase tracking-wide text-ttdk-neutral-500">
                                     Jam Masuk
                                 </p>
-                                <p id="time-in" class="text-lg font-bold text-ttdk-black mt-0.5 tabular-nums">
+                                <p id="time-in" class="text-base sm:text-lg font-bold text-ttdk-black mt-0.5 tabular-nums">
                                     {{ $jamMasukFormatted ?? '--:--' }}
                                 </p>
                                 <p id="loc-in" class="text-[11px] text-ttdk-neutral-500 truncate mt-0.5">
@@ -167,14 +136,14 @@
                                 </p>
                             </div>
 
-                            <div class="rounded-xl bg-ttdk-neutral-50/80 border border-ttdk-neutral-100 p-3.5 text-center">
-                                <div class="w-8 h-8 mx-auto rounded-lg bg-ttdk-blue-100 text-ttdk-blue-700 flex items-center justify-center mb-2">
+                            <div class="rounded-xl bg-ttdk-neutral-50/80 border border-ttdk-neutral-100 p-3 sm:p-3.5 text-center min-w-0">
+                                <div class="w-8 h-8 mx-auto rounded-lg bg-ttdk-blue-100 text-ttdk-blue-700 flex items-center justify-center mb-1.5 sm:mb-2">
                                     <i class="fa-solid fa-right-from-bracket text-xs" aria-hidden="true"></i>
                                 </div>
                                 <p class="text-[11px] font-semibold uppercase tracking-wide text-ttdk-neutral-500">
                                     Jam Keluar
                                 </p>
-                                <p id="time-out" class="text-lg font-bold text-ttdk-black mt-0.5 tabular-nums">
+                                <p id="time-out" class="text-base sm:text-lg font-bold text-ttdk-black mt-0.5 tabular-nums">
                                     {{ $jamKeluarFormatted ?? '--:--' }}
                                 </p>
                                 <p id="loc-out" class="text-[11px] text-ttdk-neutral-500 truncate mt-0.5">
@@ -182,41 +151,48 @@
                                 </p>
                             </div>
 
-                            <div class="rounded-xl bg-ttdk-neutral-50/80 border border-ttdk-neutral-100 p-3.5 text-center">
-                                <div class="w-8 h-8 mx-auto rounded-lg bg-ttdk-success-100 text-(--ttdk-text-icon-status-success-strong) flex items-center justify-center mb-2">
-                                    <i class="fa-regular fa-hourglass-half text-xs" aria-hidden="true"></i>
+                            <div class="col-span-2 sm:col-span-1 rounded-xl bg-ttdk-neutral-50/80 border border-ttdk-neutral-100 p-3 sm:p-3.5 flex sm:block items-center justify-between sm:text-center gap-3 min-w-0">
+                                <div class="flex sm:block items-center gap-2.5">
+                                    <div class="w-8 h-8 sm:mx-auto rounded-lg bg-ttdk-success-100 text-(--ttdk-text-icon-status-success-strong) flex items-center justify-center sm:mb-2 shrink-0">
+                                        <i class="fa-regular fa-hourglass-half text-xs" aria-hidden="true"></i>
+                                    </div>
+                                    <div class="text-left sm:text-center">
+                                        <p class="text-[11px] font-semibold uppercase tracking-wide text-ttdk-neutral-500">
+                                            Durasi Kerja
+                                        </p>
+                                        <p class="text-[11px] text-ttdk-neutral-500 sm:hidden">
+                                            Status: <span class="font-semibold text-ttdk-brand-700">{{ $absensiHariIni?->status ?? 'Hadir' }}</span>
+                                        </p>
+                                    </div>
                                 </div>
-                                <p class="text-[11px] font-semibold uppercase tracking-wide text-ttdk-neutral-500">
-                                    Durasi
-                                </p>
-                                <p id="work-duration" class="text-lg font-bold text-ttdk-black mt-0.5 tabular-nums">
-                                    {{ $durasiFormatted ?? '--' }}
-                                </p>
-                                <p class="text-[11px] text-ttdk-neutral-500 mt-0.5">
-                                    Status: <span class="font-semibold text-ttdk-brand-700">{{ $absensiHariIni?->status ?? 'Hadir' }}</span>
-                                </p>
+                                <div class="text-right sm:text-center">
+                                    <p id="work-duration" class="text-base sm:text-lg font-bold text-ttdk-black sm:mt-0.5 tabular-nums">
+                                        {{ $durasiFormatted ?? '--' }}
+                                    </p>
+                                    <p class="hidden sm:block text-[11px] text-ttdk-neutral-500 mt-0.5">
+                                        Status: <span class="font-semibold text-ttdk-brand-700">{{ $absensiHariIni?->status ?? 'Hadir' }}</span>
+                                    </p>
+                                </div>
                             </div>
                         </div>
 
-                        {{-- Step 1: Check GPS Button --}}
                         <div class="space-y-3">
                             <button
                                 type="button"
                                 id="btn-check-location"
                                 @disabled($sudahMasuk && $sudahKeluar)
-                                class="w-full flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl border border-ttdk-brand-600 bg-white text-ttdk-brand-700 hover:bg-ttdk-brand-subtle font-semibold text-sm transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                                class="w-full min-h-12 flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl border border-ttdk-brand-600 bg-white text-ttdk-brand-700 hover:bg-ttdk-brand-subtle active:scale-[0.99] font-semibold text-sm transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                             >
                                 <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i>
                                 <span>{{ $sudahMasuk && $sudahKeluar ? 'Presensi Hari Ini Telah Lengkap' : '1. Periksa Lokasi GPS Saya' }}</span>
                             </button>
 
-                            {{-- Step 2: Check-In / Check-Out Buttons --}}
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <button
                                     type="button"
                                     id="btn-presensi-masuk"
                                     disabled
-                                    class="flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-xl bg-ttdk-brand-700 hover:bg-ttdk-brand-800 text-white font-semibold text-sm transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                    class="min-h-12 flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-xl bg-ttdk-brand-700 hover:bg-ttdk-brand-800 active:scale-[0.99] text-white font-semibold text-sm transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                                 >
                                     <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i>
                                     <span id="label-masuk">{{ $sudahMasuk ? "Sudah Masuk ({$jamMasukFormatted})" : '2. Presensi Masuk' }}</span>
@@ -226,7 +202,7 @@
                                     type="button"
                                     id="btn-presensi-keluar"
                                     disabled
-                                    class="flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-xl bg-ttdk-neutral-800 hover:bg-ttdk-neutral-900 text-white font-semibold text-sm transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                    class="min-h-12 flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-xl bg-ttdk-neutral-800 hover:bg-ttdk-neutral-900 active:scale-[0.99] text-white font-semibold text-sm transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                                 >
                                     <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
                                     <span id="label-keluar">{{ $sudahKeluar ? "Sudah Keluar ({$jamKeluarFormatted})" : '2. Presensi Keluar' }}</span>
@@ -234,27 +210,25 @@
                             </div>
                         </div>
 
-                        <p class="text-xs text-ttdk-neutral-500 text-center">
+                        <p class="text-xs text-ttdk-neutral-500 text-center leading-relaxed">
                             Klik <strong>Periksa Lokasi GPS Saya</strong> terlebih dahulu untuk mengaktifkan tombol presensi yang tersedia.
                         </p>
                     </div>
                 </div>
             </div>
 
-            {{-- RIGHT COLUMN: GPS Verification Details & Recent Attendance History --}}
-            <div class="lg:col-span-5 space-y-6">
-                {{-- GPS Details Card --}}
+            <div class="lg:col-span-5 space-y-4 sm:space-y-6">
                 <div class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm overflow-hidden">
-                    <div class="flex items-center justify-between gap-3 px-5 py-4 bg-ttdk-neutral-50/70 border-b border-ttdk-neutral-100">
-                        <div class="flex items-center gap-3">
+                    <div class="flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 sm:py-4 bg-ttdk-neutral-50/70 border-b border-ttdk-neutral-100">
+                        <div class="flex items-center gap-3 min-w-0">
                             <div class="w-9 h-9 rounded-xl bg-ttdk-brand-subtle text-ttdk-brand-700 flex items-center justify-center shrink-0">
                                 <i class="fa-solid fa-location-dot text-sm" aria-hidden="true"></i>
                             </div>
-                            <div>
-                                <h3 class="text-sm font-bold text-ttdk-black">
+                            <div class="min-w-0">
+                                <h3 class="text-sm font-bold text-ttdk-black truncate">
                                     Verifikasi Lokasi GPS
                                 </h3>
-                                <p class="text-xs text-ttdk-neutral-500">
+                                <p class="text-xs text-ttdk-neutral-500 truncate">
                                     Koordinat perangkat &amp; titik layanan terdekat
                                 </p>
                             </div>
@@ -268,7 +242,7 @@
                         </span>
                     </div>
 
-                    <div class="p-5 space-y-4">
+                    <div class="p-4 sm:p-5 space-y-4">
                         <div
                             id="gps-status"
                             class="flex items-start gap-3 p-3.5 rounded-xl bg-ttdk-neutral-50 border border-ttdk-neutral-100"
@@ -284,22 +258,22 @@
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-2 gap-3">
-                            <div class="bg-ttdk-neutral-50/80 border border-ttdk-neutral-100 rounded-xl p-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+                            <div class="bg-ttdk-neutral-50/80 border border-ttdk-neutral-100 rounded-xl p-3 flex sm:block items-center justify-between gap-2">
                                 <p class="text-[11px] font-medium text-ttdk-neutral-500">Latitude</p>
-                                <p id="latitude" class="text-xs font-bold font-mono text-ttdk-black mt-1 break-all">--</p>
+                                <p id="latitude" class="text-xs font-bold font-mono text-ttdk-black sm:mt-1 break-all">--</p>
                             </div>
-                            <div class="bg-ttdk-neutral-50/80 border border-ttdk-neutral-100 rounded-xl p-3">
+                            <div class="bg-ttdk-neutral-50/80 border border-ttdk-neutral-100 rounded-xl p-3 flex sm:block items-center justify-between gap-2">
                                 <p class="text-[11px] font-medium text-ttdk-neutral-500">Longitude</p>
-                                <p id="longitude" class="text-xs font-bold font-mono text-ttdk-black mt-1 break-all">--</p>
+                                <p id="longitude" class="text-xs font-bold font-mono text-ttdk-black sm:mt-1 break-all">--</p>
                             </div>
-                            <div class="bg-ttdk-neutral-50/80 border border-ttdk-neutral-100 rounded-xl p-3">
+                            <div class="bg-ttdk-neutral-50/80 border border-ttdk-neutral-100 rounded-xl p-3 flex sm:block items-center justify-between gap-2">
                                 <p class="text-[11px] font-medium text-ttdk-neutral-500">Akurasi Perangkat</p>
-                                <p id="gps-accuracy" class="text-xs font-bold text-ttdk-black mt-1">--</p>
+                                <p id="gps-accuracy" class="text-xs font-bold text-ttdk-black sm:mt-1">--</p>
                             </div>
-                            <div class="bg-ttdk-neutral-50/80 border border-ttdk-neutral-100 rounded-xl p-3">
+                            <div class="bg-ttdk-neutral-50/80 border border-ttdk-neutral-100 rounded-xl p-3 flex sm:block items-center justify-between gap-2">
                                 <p class="text-[11px] font-medium text-ttdk-neutral-500">Jarak Terdekat</p>
-                                <p id="gps-distance" class="text-xs font-bold text-ttdk-black mt-1">Belum divalidasi</p>
+                                <p id="gps-distance" class="text-xs font-bold text-ttdk-black sm:mt-1 text-right sm:text-left">Belum divalidasi</p>
                             </div>
                         </div>
 
@@ -321,15 +295,14 @@
                     </div>
                 </div>
 
-                {{-- Recent History Card --}}
                 <div class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm overflow-hidden">
-                    <div class="flex items-center justify-between px-5 py-4 bg-ttdk-neutral-50/70 border-b border-ttdk-neutral-100">
+                    <div class="flex items-center justify-between px-4 sm:px-5 py-3 sm:py-4 bg-ttdk-neutral-50/70 border-b border-ttdk-neutral-100">
                         <h3 class="text-sm font-bold text-ttdk-black">
                             Riwayat 5 Hari Terakhir
                         </h3>
                         <a
                             href="{{ route("{$routePrefix}.index") }}"
-                            class="text-xs font-semibold text-ttdk-brand-700 hover:underline"
+                            class="min-h-11 inline-flex items-center px-2 -mr-2 text-xs font-semibold text-ttdk-brand-700 hover:underline"
                         >
                             Lihat semua
                         </a>
@@ -337,7 +310,7 @@
 
                     <div class="divide-y divide-ttdk-neutral-100">
                         @forelse ($riwayatTerbaru as $riwayat)
-                            <div class="px-5 py-3.5 flex items-center justify-between gap-3">
+                            <div class="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3">
                                 <div class="min-w-0">
                                     <p class="text-xs font-bold text-ttdk-black">
                                         {{ $riwayat->tanggal->locale('id')->translatedFormat('d M Y') }}
@@ -347,7 +320,7 @@
                                     </p>
                                 </div>
 
-                                <div class="flex items-center gap-3 shrink-0 text-right">
+                                <div class="flex items-center gap-2.5 shrink-0 text-right">
                                     <div class="text-xs tabular-nums">
                                         <span class="font-semibold text-ttdk-brand-700">{{ $riwayat->jam_masuk ? substr((string) $riwayat->jam_masuk, 0, 5) : '--:--' }}</span>
                                         <span class="text-ttdk-neutral-400 mx-0.5">–</span>
@@ -371,6 +344,8 @@
 
         </div>
     </div>
+
+    @include('absensi.partials.nav', ['routePrefix' => $routePrefix, 'active' => 'dashboard', 'placement' => 'bottom'])
 @endsection
 
 @push('scripts')

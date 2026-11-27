@@ -7,8 +7,12 @@ use App\Http\Controllers\Master\JabatanController;
 use App\Http\Controllers\Master\LokasiController;
 use App\Http\Controllers\Master\PegawaiController;
 use App\Http\Controllers\Master\UnitController;
+use App\Http\Controllers\SPM\DataBulananController;
+use App\Http\Controllers\SPM\EvaluasiController;
 use App\Http\Controllers\SPM\IndikatorController;
+use App\Http\Controllers\SPM\RiwayatDataController;
 use App\Http\Controllers\SPM\SPMController;
+use App\Http\Controllers\SPM\TargetController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -48,7 +52,30 @@ $registerAbsensiRoutes = static function (): void {
 $registerSPMRoutes = static function (): void {
     Route::prefix('standar-pelayanan-minimal')->name('spm.')->group(function (): void {
         Route::get('/', [SPMController::class, 'index'])->name('dashboard');
-        Route::resource('indikator', IndikatorController::class)->names('indikator');
+        Route::get('/rekap', [SPMController::class, 'rekap'])->name('rekap');
+
+        Route::resource('indikator', IndikatorController::class);
+
+        Route::post('target/salin-tahun-sebelumnya', [TargetController::class, 'copyPreviousYear'])
+            ->name('target.copy-previous-year');
+        Route::resource('target', TargetController::class)->except(['show']);
+
+        Route::resource('capaian', DataBulananController::class)
+            ->parameters(['capaian' => 'dataBulanan']);
+        Route::post('capaian/{dataBulanan}/ajukan', [DataBulananController::class, 'submit'])
+            ->name('capaian.submit');
+        Route::post('capaian/{dataBulanan}/verifikasi', [DataBulananController::class, 'verify'])
+            ->name('capaian.verify');
+        Route::post('capaian/{dataBulanan}/tolak', [DataBulananController::class, 'reject'])
+            ->name('capaian.reject');
+
+        Route::resource('evaluasi', EvaluasiController::class);
+        Route::patch('evaluasi/{evaluasi}/status', [EvaluasiController::class, 'updateStatus'])
+            ->name('evaluasi.update-status');
+
+        Route::resource('riwayat', RiwayatDataController::class)
+            ->only(['index', 'show'])
+            ->parameters(['riwayat' => 'riwayatData']);
     });
 };
 
