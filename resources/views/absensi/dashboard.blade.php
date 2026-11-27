@@ -17,7 +17,7 @@
         $sudahKeluar = $jamKeluarFormatted !== null;
     @endphp
 
-    <div class="max-w-7xl mx-auto px-2 sm:px-4 py-4 space-y-6">
+    <div class="px-2 sm:px-4 py-4 space-y-6">
         {{-- Page Header & Sub-Navigation --}}
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>

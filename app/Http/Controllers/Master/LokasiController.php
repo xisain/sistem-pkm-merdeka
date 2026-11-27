@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Master;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Master\LokasiRequest;
 use App\Models\Master\Lokasi;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -36,17 +37,21 @@ class LokasiController extends Controller
     /**
      * Show the form for creating a new resource.
      */
-    public function create(): void
+    public function create(): View
     {
-        //
+        return view('master.lokasi.create');
     }
 
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request): void
+    public function store(LokasiRequest $request): RedirectResponse
     {
-        //
+        Lokasi::create($request->validated());
+
+        return redirect()
+            ->route($this->indexRoute())
+            ->with('success', 'Data lokasi berhasil ditambahkan.');
     }
 
     /**
@@ -60,17 +65,21 @@ class LokasiController extends Controller
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(Lokasi $lokasi): void
+    public function edit(Lokasi $lokasi): View
     {
-        //
+        return view('master.lokasi.edit', compact('lokasi'));
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Lokasi $lokasi): void
+    public function update(LokasiRequest $request, Lokasi $lokasi): RedirectResponse
     {
-        //
+        $lokasi->update($request->validated());
+
+        return redirect()
+            ->route($this->indexRoute())
+            ->with('success', 'Data lokasi berhasil diperbarui.');
     }
 
     /**
@@ -80,10 +89,13 @@ class LokasiController extends Controller
     {
         $lokasi->delete();
 
-        $indexRoute = Route::has('lokasi.index') ? 'lokasi.index' : 'admin.lokasi.index';
-
         return redirect()
-            ->route($indexRoute)
+            ->route($this->indexRoute())
             ->with('success', 'Data lokasi berhasil dihapus.');
+    }
+
+    private function indexRoute(): string
+    {
+        return Route::has('lokasi.index') ? 'lokasi.index' : 'admin.lokasi.index';
     }
 }

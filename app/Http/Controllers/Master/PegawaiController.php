@@ -3,13 +3,18 @@
 namespace App\Http\Controllers\Master;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Master\PegawaiRequest;
 use App\Models\Master\Jabatan;
 use App\Models\Master\Pegawai;
 use App\Models\Master\Unit;
+use App\Models\Role;
+use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 class PegawaiController extends Controller
@@ -66,9 +71,29 @@ class PegawaiController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request): void
+    public function store(PegawaiRequest $request): RedirectResponse
     {
-        //
+        $validated = $request->validated();
+
+        DB::transaction(function () use ($validated): void {
+            $role = Role::where('slug', 'pegawai')->firstOrFail();
+
+            $user = User::create([
+                'name' => $validated['nama'],
+                'email' => $validated['email'],
+                'password' => Hash::make('merdeka114'),
+                'role_id' => $role->id,
+            ]);
+
+            Pegawai::create([
+                'user_id' => $user->id,
+                ...$this->mapPegawaiAttributes($validated),
+            ]);
+        });
+
+        return redirect()
+            ->route($this->indexRoute($request))
+            ->with('success', 'Data pegawai dan akun berhasil ditambahkan.');
     }
 
     /**
@@ -84,15 +109,33 @@ class PegawaiController extends Controller
      */
     public function edit(Pegawai $pegawai): View
     {
-        return view('master.pegawai.edit', compact('pegawai'));
+        $unit = Unit::query()->orderBy('nama_unit')->get();
+        $jabatan = Jabatan::query()->orderBy('nama_jabatan')->get();
+
+        return view('master.pegawai.edit', compact('pegawai', 'unit', 'jabatan'));
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Pegawai $pegawai): void
+    public function update(PegawaiRequest $request, Pegawai $pegawai): RedirectResponse
     {
-        //
+        $validated = $request->validated();
+
+        DB::transaction(function () use ($validated, $pegawai): void {
+            $pegawai->update($this->mapPegawaiAttributes($validated));
+
+            if ($pegawai->user !== null) {
+                $pegawai->user->update([
+                    'name' => $validated['nama'],
+                    'email' => $validated['email'],
+                ]);
+            }
+        });
+
+        return redirect()
+            ->route($this->indexRoute($request))
+            ->with('success', 'Data pegawai berhasil diperbarui.');
     }
 
     /**
@@ -102,13 +145,64 @@ class PegawaiController extends Controller
     {
         $pegawai->delete();
 
+        return redirect()
+            ->route($this->indexRoute($request))
+            ->with('success', 'Data pegawai berhasil dihapus.');
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     * @return array<string, mixed>
+     */
+    private function mapPegawaiAttributes(array $validated): array
+    {
+        return [
+            'nama' => $validated['nama'],
+            'jabatan_id' => $validated['jabatan_id'] ?? null,
+            'unit_id' => $validated['unit_id'] ?? null,
+
+            'jenis_kelamin' => $validated['jenis_kelamin'] ?? null,
+            'nip' => $validated['nip'] ?? null,
+            'nik' => $validated['nik'] ?? null,
+
+            'tempat' => $validated['tempat'] ?? null,
+            'tanggal_lahir' => $validated['tanggal_lahir'] ?? null,
+            'status_perkawinan' => $validated['status_perkawinan'] ?? null,
+            'agama' => $validated['agama'] ?? null,
+
+            'status_kepegawaian' => $validated['status_kepegawaian'] ?? null,
+            'golongan_ruang' => $validated['golongan_ruang'] ?? null,
+            'tmt_golongan' => $validated['tmt_golongan'] ?? null,
+
+            'masa_kerja_tahun' => $validated['masa_kerja_tahun'] ?? null,
+            'masa_kerja_bulan' => $validated['masa_kerja_bulan'] ?? null,
+
+            'pendidikan' => $validated['pendidikan'] ?? null,
+            'nama_sekolah' => $validated['nama_sekolah'] ?? null,
+            'tahun_lulus' => $validated['tahun_lulus'] ?? null,
+            'nomor_ijazah' => $validated['nomor_ijazah'] ?? null,
+
+            'wajib_str' => $validated['wajib_str'] ?? false,
+            'str_nomor' => $validated['str_nomor'] ?? null,
+            'str_seumur_hidup' => $validated['str_seumur_hidup'] ?? false,
+            'str_periode' => $validated['str_periode'] ?? null,
+            'str_kadaluarsa' => $validated['str_kadaluarsa'] ?? null,
+
+            'sip_nomor' => $validated['sip_nomor'] ?? null,
+            'sip_periode' => $validated['sip_periode'] ?? null,
+            'sip_kadaluarsa' => $validated['sip_kadaluarsa'] ?? null,
+
+            'email' => $validated['email'],
+            'nomor_hp' => $validated['nomor_hp'] ?? null,
+        ];
+    }
+
+    private function indexRoute(Request $request): string
+    {
         $currentRouteName = $request->route()?->getName() ?? '';
-        $indexRoute = str_contains($currentRouteName, '.pegawai.')
+
+        return str_contains($currentRouteName, '.pegawai.')
             ? Str::before($currentRouteName, '.pegawai.').'.pegawai.index'
             : 'admin.pegawai.index';
-
-        return redirect()
-            ->route($indexRoute)
-            ->with('success', 'Data pegawai berhasil dihapus.');
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Master;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Master\JabatanRequest;
 use App\Models\Master\Jabatan;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -38,17 +39,21 @@ class JabatanController extends Controller
     /**
      * Show the form for creating a new resource.
      */
-    public function create(): void
+    public function create(): View
     {
-        //
+        return view('master.jabatan.create');
     }
 
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request): void
+    public function store(JabatanRequest $request): RedirectResponse
     {
-        //
+        Jabatan::create($request->validated());
+
+        return redirect()
+            ->route($this->indexRoute())
+            ->with('success', 'Data jabatan berhasil ditambahkan.');
     }
 
     /**
@@ -62,17 +67,21 @@ class JabatanController extends Controller
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(Jabatan $jabatan): void
+    public function edit(Jabatan $jabatan): View
     {
-        //
+        return view('master.jabatan.edit', compact('jabatan'));
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Jabatan $jabatan): void
+    public function update(JabatanRequest $request, Jabatan $jabatan): RedirectResponse
     {
-        //
+        $jabatan->update($request->validated());
+
+        return redirect()
+            ->route($this->indexRoute())
+            ->with('success', 'Data jabatan berhasil diperbarui.');
     }
 
     /**
@@ -82,10 +91,13 @@ class JabatanController extends Controller
     {
         $jabatan->delete();
 
-        $indexRoute = Route::has('jabatan.index') ? 'jabatan.index' : 'admin.jabatan.index';
-
         return redirect()
-            ->route($indexRoute)
+            ->route($this->indexRoute())
             ->with('success', 'Data jabatan berhasil dihapus.');
+    }
+
+    private function indexRoute(): string
+    {
+        return Route::has('jabatan.index') ? 'jabatan.index' : 'admin.jabatan.index';
     }
 }

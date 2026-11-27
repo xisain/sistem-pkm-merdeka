@@ -7,6 +7,8 @@ use App\Http\Controllers\Master\JabatanController;
 use App\Http\Controllers\Master\LokasiController;
 use App\Http\Controllers\Master\PegawaiController;
 use App\Http\Controllers\Master\UnitController;
+use App\Http\Controllers\SPM\IndikatorController;
+use App\Http\Controllers\SPM\SPMController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -43,8 +45,15 @@ $registerAbsensiRoutes = static function (): void {
     });
 };
 
+$registerSPMRoutes = static function (): void {
+    Route::prefix('standar-pelayanan-minimal')->name('spm.')->group(function (): void {
+        Route::get('/', [SPMController::class, 'index'])->name('dashboard');
+        Route::resource('indikator', IndikatorController::class)->names('indikator');
+    });
+};
+
 // Protected Role-Based Routes
-Route::middleware(['auth'])->group(function () use ($registerAbsensiRoutes) {
+Route::middleware(['auth'])->group(function () use ($registerAbsensiRoutes, $registerSPMRoutes) {
     Route::get('/dashboard', function (Request $request) {
         $user = $request->user()->loadMissing('role');
 
@@ -61,11 +70,12 @@ Route::middleware(['auth'])->group(function () use ($registerAbsensiRoutes) {
     Route::prefix('admin')
         ->name('admin.')
         ->middleware('role:admin,programmer')
-        ->group(function () use ($registerAbsensiRoutes) {
+        ->group(function () use ($registerAbsensiRoutes, $registerSPMRoutes) {
             Route::resource('pegawai', PegawaiController::class);
             Route::resource('unit', UnitController::class);
             Route::resource('jabatan', JabatanController::class);
             Route::resource('lokasi', LokasiController::class);
+            $registerSPMRoutes();
             $registerAbsensiRoutes();
         });
 

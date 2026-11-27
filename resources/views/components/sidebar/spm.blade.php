@@ -1,22 +1,22 @@
 @php
-    $isSpmActive = request()->routeIs('spm.*');
+    $isSpmActive = request()->routeIs('*.spm.*');
     $spmItems = [
         [
             'label' => 'Dashboard SPM',
             'icon' => 'fa-gauge-high',
-            'href' => Route::has('spm.dashboard') ? route('spm.dashboard') : '#',
-            'active' => request()->routeIs('spm.dashboard'),
+            'href' => Route::has('*.spm.dashboard') ? route('*.spm.dashboard') : '#',
+            'active' => request()->routeIs('*.spm.dashboard'),
         ],
         [
             'label' => 'Indikator',
             'icon' => 'fa-list-check',
-            'href' => Route::has('spm.indikator.index') ? route('spm.indikator.index') : '#',
-            'active' => request()->routeIs('spm.indikator.*'),
+            'href' => Route::has('*.spm.indikator.index') ? route('*.spm.indikator.index') : '#',
+            'active' => request()->routeIs('*.spm.indikator.*'),
         ],
         [
             'label' => 'Capaian',
             'icon' => 'fa-bullseye',
-            'href' => Route::has('spm.capaian.index') ? route('spm.capaian.index') : '#',
+            'href' => Route::has('*.spm.capaian.index') ? route('*.spm.capaian.index') : '#',
             'active' => request()->routeIs('spm.capaian.*'),
         ],
     ];

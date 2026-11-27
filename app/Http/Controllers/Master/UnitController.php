@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Master;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Master\UnitRequest;
 use App\Models\Master\Unit;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -38,17 +39,21 @@ class UnitController extends Controller
     /**
      * Show the form for creating a new resource.
      */
-    public function create(): void
+    public function create(): View
     {
-        //
+        return view('master.unit.create');
     }
 
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request): void
+    public function store(UnitRequest $request): RedirectResponse
     {
-        //
+        Unit::create($request->validated());
+
+        return redirect()
+            ->route($this->indexRoute())
+            ->with('success', 'Data unit berhasil ditambahkan.');
     }
 
     /**
@@ -62,17 +67,21 @@ class UnitController extends Controller
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(Unit $unit): void
+    public function edit(Unit $unit): View
     {
-        //
+        return view('master.unit.edit', compact('unit'));
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Unit $unit): void
+    public function update(UnitRequest $request, Unit $unit): RedirectResponse
     {
-        //
+        $unit->update($request->validated());
+
+        return redirect()
+            ->route($this->indexRoute())
+            ->with('success', 'Data unit berhasil diperbarui.');
     }
 
     /**
@@ -82,10 +91,13 @@ class UnitController extends Controller
     {
         $unit->delete();
 
-        $indexRoute = Route::has('unit.index') ? 'unit.index' : 'admin.unit.index';
-
         return redirect()
-            ->route($indexRoute)
+            ->route($this->indexRoute())
             ->with('success', 'Data unit berhasil dihapus.');
+    }
+
+    private function indexRoute(): string
+    {
+        return Route::has('unit.index') ? 'unit.index' : 'admin.unit.index';
     }
 }

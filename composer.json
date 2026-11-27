@@ -49,6 +49,10 @@
             "Composer\\Config::disableProcessTimeout",
             "@php artisan dev"
         ],
+        "dev:lan": [
+            "Composer\\Config::disableProcessTimeout",
+            "sh -c 'IP=\"${LAN_IP:-}\"; if [ -z \"$IP\" ] && command -v ipconfig.exe >/dev/null 2>&1; then IP=$(ipconfig.exe 2>/dev/null | tr -d \"\\r\" | grep -oE \"192\\.168\\.[0-9]+\\.[0-9]+\" | head -n 1); fi; if [ -z \"$IP\" ] && [ -x /mnt/c/Windows/System32/ipconfig.exe ]; then IP=$(/mnt/c/Windows/System32/ipconfig.exe 2>/dev/null | tr -d \"\\r\" | grep -oE \"192\\.168\\.[0-9]+\\.[0-9]+\" | head -n 1); fi; if [ -z \"$IP\" ]; then IP=$(hostname -I 2>/dev/null | tr \" \" \"\\n\" | grep -E \"^(192\\.168\\.|10\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.)\" | head -n 1); fi; if [ -z \"$IP\" ]; then echo \"Error: Private IP not found. Pass LAN_IP=192.168.x.x composer run dev:lan\" >&2; exit 1; fi; PORT=\"${SERVER_PORT:-8000}\"; echo \"Starting dev server on LAN: http://$IP:$PORT\"; SERVER_HOST=\"0.0.0.0\" VITE_HMR_HOST=\"$IP\" APP_URL=\"http://$IP:$PORT\" exec php artisan dev \"$@\"' --"
+        ],
         "test": [
             "@php artisan config:clear --ansi @no_additional_args",
             "@php artisan test"
