@@ -85,11 +85,41 @@ class AuthRoleLoginTest extends TestCase
 
     public function test_redirects_unauthenticated_visitor_to_login_on_protected_routes(): void
     {
+        $this->get(route('home'))
+            ->assertRedirect(route('login'));
+
         $this->get(route('admin.pegawai.index'))
             ->assertRedirect(route('login'));
 
         $this->get(route('pegawai.dashboard'))
             ->assertRedirect(route('login'));
+    }
+
+    #[TestWith(['admin', 'admin.pegawai.index'])]
+    #[TestWith(['programmer', 'admin.pegawai.index'])]
+    #[TestWith(['kapus', 'kepala-puskesmas.pegawai.index'])]
+    #[TestWith(['kepala_tu', 'kepala-tu.pegawai.index'])]
+    #[TestWith(['pegawai', 'pegawai.dashboard'])]
+    public function test_redirects_authenticated_user_from_home_to_role_specific_landing_route(
+        string $roleSlug,
+        string $expectedRouteName,
+    ): void {
+        $this->seed(RoleSeeders::class);
+        $role = Role::query()->where('slug', $roleSlug)->firstOrFail();
+        $user = User::factory()->create(['role_id' => $role->id]);
+
+        $this->actingAs($user)
+            ->get(route('home'))
+            ->assertRedirect(route($expectedRouteName));
+    }
+
+    public function test_redirects_authenticated_user_without_role_from_home_to_dashboard(): void
+    {
+        $user = User::factory()->create(['role_id' => null]);
+
+        $this->actingAs($user)
+            ->get(route('home'))
+            ->assertRedirect(route('dashboard'));
     }
 
     public function test_logs_out_authenticated_user_and_redirects_to_login(): void

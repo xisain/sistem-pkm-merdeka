@@ -16,8 +16,14 @@ use App\Http\Controllers\SPM\TargetController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
+Route::get('/', function (Request $request) {
+    $user = $request->user();
+
+    if ($user === null) {
+        return redirect()->route('login');
+    }
+
+    return redirect()->to($user->loadMissing('role')->homeUrl());
 })->name('home');
 
 Route::post('/sidebar/toggle', function (Request $request) {
