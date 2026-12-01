@@ -25,13 +25,14 @@ class AuthRoleLoginTest extends TestCase
         $this->seed(RoleSeeders::class);
         $role = Role::query()->where('slug', $roleSlug)->firstOrFail();
         $user = User::factory()->create([
+            'username' => "{$roleSlug}.user",
             'email' => "{$roleSlug}@pkm-merdeka.go.id",
             'password' => 'secret-password',
             'role_id' => $role->id,
         ]);
 
         $response = $this->post(route('login'), [
-            'email' => $user->email,
+            'username' => $user->username,
             'password' => 'secret-password',
         ]);
 
@@ -44,19 +45,20 @@ class AuthRoleLoginTest extends TestCase
         $this->seed(RoleSeeders::class);
         $role = Role::query()->where('slug', 'admin')->firstOrFail();
         $user = User::factory()->create([
+            'username' => 'admin.user',
             'email' => 'admin@pkm-merdeka.go.id',
             'password' => 'correct-password',
             'role_id' => $role->id,
         ]);
 
         $response = $this->from(route('login'))->post(route('login'), [
-            'email' => $user->email,
+            'username' => $user->username,
             'password' => 'wrong-password',
         ]);
 
         $response->assertRedirect(route('login'));
         $response->assertSessionHasErrors([
-            'email' => __('auth.failed'),
+            'username' => __('auth.failed'),
         ]);
         $this->assertGuest();
     }

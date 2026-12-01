@@ -938,6 +938,34 @@
                                 </p>
                             @enderror
                         </div>
+
+                        {{-- Username --}}
+                        <div class="md:col-span-2">
+                            <label for="username"
+                                class="block text-sm font-semibold text-ttdk-neutral-800 mb-1.5">
+                                Username Login
+                            </label>
+
+                            <input type="text"
+                                id="username"
+                                name="username"
+                                value="{{ old('username') }}"
+                                maxlength="255"
+                                placeholder="Kosongkan untuk membuat username otomatis"
+                                autocomplete="username"
+                                class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('username') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-400 hover:border-ttdk-neutral-300' }}">
+
+                            <p class="mt-1 text-xs text-ttdk-neutral-500">
+                                Kosongkan untuk membuat username otomatis. Hanya huruf, angka, titik (.), garis bawah (_), atau tanda hubung (-).
+                            </p>
+
+                            @error('username')
+                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                                    <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                                    <span>{{ $message }}</span>
+                                </p>
+                            @enderror
+                        </div>
                     </div>
 
                 </div>

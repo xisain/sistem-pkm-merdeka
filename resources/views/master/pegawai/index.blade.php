@@ -15,13 +15,14 @@
             deleteModalOpen: false,
             deleteAction: '',
             deleteLabel: '',
+            importModalOpen: false,
             confirmDelete(action, label = 'data pegawai ini') {
                 this.deleteAction = action;
                 this.deleteLabel = label;
                 this.deleteModalOpen = true;
             }
         }"
-        @keydown.escape.window="deleteModalOpen = false"
+        @keydown.escape.window="deleteModalOpen = false; importModalOpen = false"
     >
         @if ($errors->any())
             <div
@@ -67,13 +68,24 @@
                 </p>
             </div>
 
-            <a
-                href="{{ route($routePrefix.'.create') }}"
-                class="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-ttdk-brand-700 rounded-xl hover:bg-ttdk-brand-800 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-strong shrink-0"
-            >
-                <i class="fa-solid fa-plus text-xs" aria-hidden="true"></i>
-                <span>Tambah Pegawai</span>
-            </a>
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                <button
+                    type="button"
+                    @click="importModalOpen = true"
+                    class="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-ttdk-brand-700 bg-white border border-ttdk-brand-200 rounded-xl hover:bg-ttdk-brand-subtle transition-colors cursor-pointer"
+                >
+                    <i class="fa-solid fa-file-csv text-sm" aria-hidden="true"></i>
+                    <span>Import CSV</span>
+                </button>
+
+                <a
+                    href="{{ route($routePrefix.'.create') }}"
+                    class="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-ttdk-brand-700 rounded-xl hover:bg-ttdk-brand-800 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-strong shrink-0"
+                >
+                    <i class="fa-solid fa-plus text-xs" aria-hidden="true"></i>
+                    <span>Tambah Pegawai</span>
+                </a>
+            </div>
         </div>
 
         {{-- Table Card --}}
@@ -228,6 +240,11 @@
                                     <p class="text-xs text-ttdk-neutral-500 mt-0.5 font-mono">
                                         NIP: {{ $item->nip ?? '-' }}
                                     </p>
+                                    @if ($item->user?->username)
+                                        <p class="text-xs text-ttdk-brand-700 mt-0.5 font-mono">
+                                            {{ '@' . $item->user->username }}
+                                        </p>
+                                    @endif
                                 </td>
 
                                 <td class="px-5 py-4">
@@ -403,6 +420,106 @@
                     >
                         Ya, Hapus
                     </button>
+                </form>
+            </div>
+        </div>
+
+        {{-- Modal Import CSV Pegawai --}}
+        <div
+            x-show="importModalOpen"
+            x-transition.opacity
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ttdk-black/45"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="import-pegawai-title"
+        >
+            <div
+                @click.outside="importModalOpen = false"
+                x-show="importModalOpen"
+                x-transition:enter="transition ease-out duration-150"
+                x-transition:enter-start="opacity-0 scale-95"
+                x-transition:enter-end="opacity-100 scale-100"
+                class="w-full max-w-lg rounded-2xl bg-white border border-ttdk-neutral-100 shadow-ttdk-lg p-6"
+            >
+                <div class="flex items-start justify-between gap-4">
+                    <div class="flex items-start gap-3">
+                        <div class="w-11 h-11 rounded-full bg-ttdk-brand-subtle flex items-center justify-center shrink-0 text-ttdk-brand-700">
+                            <i class="fa-solid fa-file-csv text-lg" aria-hidden="true"></i>
+                        </div>
+                        <div>
+                            <h2 id="import-pegawai-title" class="text-base font-bold text-ttdk-black">
+                                Import Data Pegawai (CSV)
+                            </h2>
+                            <p class="text-xs text-ttdk-neutral-600 mt-1">
+                                Unggah file CSV sesuai template untuk membuat data pegawai dan akun login secara otomatis.
+                            </p>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        @click="importModalOpen = false"
+                        aria-label="Tutup modal"
+                        class="p-1.5 rounded-lg text-ttdk-neutral-400 hover:text-ttdk-neutral-700 hover:bg-ttdk-neutral-100 transition-colors cursor-pointer"
+                    >
+                        <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
+                    </button>
+                </div>
+
+                <div class="mt-4 rounded-xl border border-ttdk-brand-100 bg-ttdk-brand-subtle/40 p-3.5 text-xs text-ttdk-neutral-700 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-semibold text-ttdk-black">Template CSV Resmi</span>
+                        <a
+                            href="{{ route($routePrefix.'.import.template') }}"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-ttdk-brand-700 bg-white border border-ttdk-brand-200 rounded-lg hover:bg-ttdk-brand-subtle transition-colors"
+                        >
+                            <i class="fa-solid fa-download text-[11px]" aria-hidden="true"></i>
+                            <span>Unduh Template CSV</span>
+                        </a>
+                    </div>
+                    <ul class="list-disc list-inside space-y-1 text-ttdk-neutral-600">
+                        <li>Kolom mengikuti struktur data pegawai dan dapat dibuka di Excel (pemisah koma atau titik koma).</li>
+                        <li>Password default adalah <span class="font-mono font-semibold text-ttdk-black">merdeka114</span> jika kolom password dikosongkan.</li>
+                        <li>Username otomatis dibuat jika kosong, dan role default adalah <span class="font-mono font-semibold text-ttdk-black">pegawai</span>.</li>
+                    </ul>
+                </div>
+
+                <form
+                    action="{{ route($routePrefix.'.import') }}"
+                    method="POST"
+                    enctype="multipart/form-data"
+                    class="mt-4 space-y-4"
+                >
+                    @csrf
+                    <div>
+                        <label for="import_csv_file" class="block text-sm font-semibold text-ttdk-neutral-800 mb-1.5">
+                            Pilih File CSV
+                        </label>
+                        <input
+                            id="import_csv_file"
+                            type="file"
+                            name="file"
+                            accept=".csv,text/csv"
+                            required
+                            class="block w-full text-sm text-ttdk-neutral-700 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-ttdk-brand-subtle file:text-ttdk-brand-700 hover:file:bg-ttdk-brand-100 border border-ttdk-neutral-200 rounded-xl p-1.5 bg-white"
+                        >
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2.5 pt-2">
+                        <button
+                            type="button"
+                            @click="importModalOpen = false"
+                            class="px-4 py-2 text-sm font-semibold text-ttdk-neutral-700 bg-white border border-ttdk-neutral-200 rounded-xl hover:bg-ttdk-neutral-50 transition-colors cursor-pointer"
+                        >
+                            Batal
+                        </button>
+                        <button
+                            type="submit"
+                            class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-ttdk-brand-700 rounded-xl hover:bg-ttdk-brand-800 transition-colors cursor-pointer"
+                        >
+                            <i class="fa-solid fa-upload text-xs" aria-hidden="true"></i>
+                            <span>Import</span>
+                        </button>
+                    </div>
                 </form>
             </div>
         </div>

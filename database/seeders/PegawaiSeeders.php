@@ -9,6 +9,7 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class PegawaiSeeders extends Seeder
 {
@@ -394,6 +395,7 @@ class PegawaiSeeders extends Seeder
                 ['email' => $data['email']],
                 [
                     'name' => $data['nama'],
+                    'username' => Str::before($data['email'], '@'),
                     'password' => $defaultPassword,
                     'role_id' => $rolesBySlug[$data['role_slug']] ?? null,
                     'email_verified_at' => now(),

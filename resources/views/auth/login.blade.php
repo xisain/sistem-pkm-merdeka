@@ -37,23 +37,23 @@
 
         <div class="flex flex-col gap-4">
 
-            {{-- Email --}}
+            {{-- Username --}}
             <div class="flex flex-col gap-2">
-                <label for="email" class="form-label">
-                    Email address
+                <label for="username" class="form-label">
+                    Username
                 </label>
 
                 <input
-                    id="email"
-                    name="email"
-                    type="email"
-                    value="{{ old('email') }}"
-                    placeholder="you@example.com"
-                    autocomplete="email"
+                    id="username"
+                    name="username"
+                    type="text"
+                    value="{{ old('username') }}"
+                    placeholder="Masukkan username"
+                    autocomplete="username"
                     class="form-input"
                 >
 
-                @error('email')
+                @error('username')
                     <span class="text-sm text-red-500">{{ $message }}</span>
                 @enderror
             </div>

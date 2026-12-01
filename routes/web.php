@@ -85,8 +85,16 @@ $registerSPMRoutes = static function (): void {
     });
 };
 
+$registerPegawaiRoutes = static function (): void {
+    Route::get('pegawai/import/template', [PegawaiController::class, 'downloadTemplate'])
+        ->name('pegawai.import.template');
+    Route::post('pegawai/import', [PegawaiController::class, 'import'])
+        ->name('pegawai.import');
+    Route::resource('pegawai', PegawaiController::class);
+};
+
 // Protected Role-Based Routes
-Route::middleware(['auth'])->group(function () use ($registerAbsensiRoutes, $registerSPMRoutes) {
+Route::middleware(['auth'])->group(function () use ($registerAbsensiRoutes, $registerPegawaiRoutes, $registerSPMRoutes) {
     Route::get('/dashboard', function (Request $request) {
         $user = $request->user()->loadMissing('role');
 
@@ -103,8 +111,8 @@ Route::middleware(['auth'])->group(function () use ($registerAbsensiRoutes, $reg
     Route::prefix('admin')
         ->name('admin.')
         ->middleware('role:admin,programmer')
-        ->group(function () use ($registerAbsensiRoutes, $registerSPMRoutes) {
-            Route::resource('pegawai', PegawaiController::class);
+        ->group(function () use ($registerAbsensiRoutes, $registerPegawaiRoutes, $registerSPMRoutes) {
+            $registerPegawaiRoutes();
             Route::resource('unit', UnitController::class);
             Route::resource('jabatan', JabatanController::class);
             Route::resource('lokasi', LokasiController::class);
@@ -115,16 +123,16 @@ Route::middleware(['auth'])->group(function () use ($registerAbsensiRoutes, $reg
     Route::prefix('kepala-puskesmas')
         ->name('kepala-puskesmas.')
         ->middleware('role:kapus')
-        ->group(function () use ($registerAbsensiRoutes) {
-            Route::resource('pegawai', PegawaiController::class);
+        ->group(function () use ($registerAbsensiRoutes, $registerPegawaiRoutes) {
+            $registerPegawaiRoutes();
             $registerAbsensiRoutes();
         });
 
     Route::prefix('kepala-tu')
         ->name('kepala-tu.')
         ->middleware('role:kepala_tu')
-        ->group(function () use ($registerAbsensiRoutes) {
-            Route::resource('pegawai', PegawaiController::class);
+        ->group(function () use ($registerAbsensiRoutes, $registerPegawaiRoutes) {
+            $registerPegawaiRoutes();
             $registerAbsensiRoutes();
         });
 

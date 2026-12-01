@@ -29,6 +29,7 @@ class DatabaseSeeder extends Seeder
             ['email' => 'test@example.com'],
             [
                 'name' => 'Test User',
+                'username' => 'admin',
                 'password' => Hash::make('password'),
                 'role_id' => $adminRoleId,
                 'email_verified_at' => now(),

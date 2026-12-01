@@ -3,16 +3,19 @@
 namespace App\Http\Controllers\Master;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Master\ImportPegawaiRequest;
 use App\Http\Requests\Master\PegawaiRequest;
 use App\Models\Master\Jabatan;
 use App\Models\Master\Pegawai;
 use App\Models\Master\Unit;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Master\PegawaiImportService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -30,6 +33,7 @@ class PegawaiController extends Controller
 
         $data = Pegawai::query()
             ->with([
+                'user:id,username',
                 'jabatan:id,nama_jabatan,jenis_jabatan',
                 'unit:id,nama_unit',
             ])
@@ -39,7 +43,10 @@ class PegawaiController extends Controller
                         ->orWhere('nip', 'like', "%{$search}%")
                         ->orWhere('nik', 'like', "%{$search}%")
                         ->orWhere('email', 'like', "%{$search}%")
-                        ->orWhere('nomor_hp', 'like', "%{$search}%");
+                        ->orWhere('nomor_hp', 'like', "%{$search}%")
+                        ->orWhereHas('user', function (Builder $userQuery) use ($search): void {
+                            $userQuery->where('username', 'like', "%{$search}%");
+                        });
                 });
             })
             ->when($unitId !== '', function (Builder $query) use ($unitId): void {
@@ -71,17 +78,24 @@ class PegawaiController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(PegawaiRequest $request): RedirectResponse
+    public function store(PegawaiRequest $request, PegawaiImportService $importService): RedirectResponse
     {
         $validated = $request->validated();
 
-        DB::transaction(function () use ($validated): void {
+        DB::transaction(function () use ($validated, $importService): void {
             $role = Role::where('slug', 'pegawai')->firstOrFail();
+            $username = $importService->generateUniqueUsername(
+                $validated['username'] ?? null,
+                $validated['nip'] ?? null,
+                $validated['email'] ?? null,
+                $validated['nama'],
+            );
 
             $user = User::create([
                 'name' => $validated['nama'],
+                'username' => $username,
                 'email' => $validated['email'],
-                'password' => Hash::make('merdeka114'),
+                'password' => Hash::make(PegawaiImportService::DEFAULT_PASSWORD),
                 'role_id' => $role->id,
             ]);
 
@@ -126,10 +140,16 @@ class PegawaiController extends Controller
             $pegawai->update($this->mapPegawaiAttributes($validated));
 
             if ($pegawai->user !== null) {
-                $pegawai->user->update([
+                $userUpdates = [
                     'name' => $validated['nama'],
                     'email' => $validated['email'],
-                ]);
+                ];
+
+                if (filled($validated['username'] ?? null)) {
+                    $userUpdates['username'] = $validated['username'];
+                }
+
+                $pegawai->user->update($userUpdates);
             }
         });
 
@@ -148,6 +168,29 @@ class PegawaiController extends Controller
         return redirect()
             ->route($this->indexRoute($request))
             ->with('success', 'Data pegawai berhasil dihapus.');
+    }
+
+    /**
+     * Download CSV template for importing pegawai records.
+     */
+    public function downloadTemplate(PegawaiImportService $importService): Response
+    {
+        return response($importService->generateTemplateCsv(), 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="template-import-pegawai.csv"',
+        ]);
+    }
+
+    /**
+     * Import pegawai records and automatically create user accounts from CSV.
+     */
+    public function import(ImportPegawaiRequest $request, PegawaiImportService $importService): RedirectResponse
+    {
+        $result = $importService->import($request->file('file'));
+
+        return redirect()
+            ->route($this->indexRoute($request))
+            ->with('success', "{$result['imported']} data pegawai dan akun berhasil diimpor.");
     }
 
     /**

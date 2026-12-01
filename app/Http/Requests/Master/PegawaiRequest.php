@@ -73,6 +73,13 @@ class PegawaiRequest extends FormRequest
                 Rule::unique('master_pegawai', 'email')->ignore($pegawaiId),
                 Rule::unique('users', 'email')->ignore($userId),
             ],
+            'username' => [
+                'nullable',
+                'string',
+                'max:255',
+                'regex:/^[a-zA-Z0-9._-]+$/',
+                Rule::unique('users', 'username')->ignore($userId),
+            ],
             'nomor_hp' => ['nullable', 'string', 'max:20'],
         ];
     }
@@ -111,6 +118,7 @@ class PegawaiRequest extends FormRequest
             'sip_periode' => 'tanggal SIP',
             'sip_kadaluarsa' => 'tanggal kadaluarsa SIP',
             'email' => 'email',
+            'username' => 'username',
             'nomor_hp' => 'nomor HP',
         ];
     }
