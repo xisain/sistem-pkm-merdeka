@@ -45,13 +45,18 @@ class TargetController extends Controller
 
     public function create(Request $request): View
     {
+        $tahunDefault = (int) $request->integer('tahun', (int) now()->year);
+
         $indikators = Indikator::query()
             ->aktif()
+            ->whereNotIn('id', function ($query) use ($tahunDefault) {
+                $query->select('indikator_id')
+                    ->from('spm_target')
+                    ->where('tahun', $tahunDefault);
+            })
             ->orderBy('urutan')
             ->orderBy('nama_indikator')
             ->get(['id', 'kode_indikator', 'nama_indikator', 'satuan']);
-
-        $tahunDefault = (int) $request->integer('tahun', (int) now()->year);
 
         return view('spm.target.create', compact('indikators', 'tahunDefault'));
     }
@@ -65,7 +70,7 @@ class TargetController extends Controller
                 'integer',
                 'between:2020,2100',
                 Rule::unique('spm_target', 'tahun')
-                    ->where(fn ($query) => $query->where('indikator_id', $request->input('indikator_id'))),
+                    ->where(fn($query) => $query->where('indikator_id', $request->input('indikator_id'))),
             ],
             'jumlah_sasaran' => ['required', 'integer', 'min:0'],
             'target_persentase' => ['required', 'numeric', 'between:0,100'],
@@ -78,7 +83,7 @@ class TargetController extends Controller
         ]);
 
         return redirect()
-            ->route($this->spmRoutePrefix($request).'.target.index', ['tahun' => $validated['tahun']])
+            ->route($this->spmRoutePrefix($request) . '.target.index', ['tahun' => $validated['tahun']])
             ->with('success', 'Target tahunan SPM berhasil ditambahkan.');
     }
 
@@ -101,7 +106,7 @@ class TargetController extends Controller
                 'integer',
                 'between:2020,2100',
                 Rule::unique('spm_target', 'tahun')
-                    ->where(fn ($query) => $query->where('indikator_id', $request->input('indikator_id')))
+                    ->where(fn($query) => $query->where('indikator_id', $request->input('indikator_id')))
                     ->ignore($target->id),
             ],
             'jumlah_sasaran' => ['required', 'integer', 'min:0'],
@@ -112,7 +117,7 @@ class TargetController extends Controller
         $target->update($validated);
 
         return redirect()
-            ->route($this->spmRoutePrefix($request).'.target.index', ['tahun' => $validated['tahun']])
+            ->route($this->spmRoutePrefix($request) . '.target.index', ['tahun' => $validated['tahun']])
             ->with('success', 'Target tahunan SPM berhasil diperbarui.');
     }
 
@@ -122,7 +127,7 @@ class TargetController extends Controller
         $target->delete();
 
         return redirect()
-            ->route($this->spmRoutePrefix($request).'.target.index', ['tahun' => $tahun])
+            ->route($this->spmRoutePrefix($request) . '.target.index', ['tahun' => $tahun])
             ->with('success', 'Target tahunan SPM berhasil dihapus.');
     }
 
@@ -163,7 +168,7 @@ class TargetController extends Controller
         });
 
         return redirect()
-            ->route($this->spmRoutePrefix($request).'.target.index', ['tahun' => $validated['tahun_tujuan']])
+            ->route($this->spmRoutePrefix($request) . '.target.index', ['tahun' => $validated['tahun_tujuan']])
             ->with('success', "{$copied} target SPM berhasil disalin dari tahun {$validated['tahun_sumber']}.");
     }
 
@@ -172,7 +177,7 @@ class TargetController extends Controller
         $currentRouteName = $request->route()?->getName() ?? '';
 
         return str_contains($currentRouteName, '.spm.')
-            ? Str::before($currentRouteName, '.spm.').'.spm'
+            ? Str::before($currentRouteName, '.spm.') . '.spm'
             : 'admin.spm';
     }
 }

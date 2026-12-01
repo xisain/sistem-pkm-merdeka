@@ -52,6 +52,13 @@ $registerAbsensiRoutes = static function (): void {
         Route::post('/keluar', [AbsensiController::class, 'keluar'])->name('keluar');
         Route::get('/data', [AbsensiController::class, 'index'])->name('index');
         Route::get('/rekap', [AbsensiController::class, 'rekap'])->name('rekap');
+        Route::get('/rekap/export', [AbsensiController::class, 'exportRekap'])->name('rekap.export');
+
+        Route::middleware('role:admin,programmer,kapus,kepala_tu')->group(function (): void {
+            Route::get('/pengaturan', [AbsensiController::class, 'pengaturan'])->name('pengaturan');
+            Route::put('/pengaturan', [AbsensiController::class, 'updatePengaturan'])->name('pengaturan.update');
+            Route::put('/pengaturan/shift', [AbsensiController::class, 'updateShiftPegawai'])->name('pengaturan.shift');
+        });
     });
 };
 

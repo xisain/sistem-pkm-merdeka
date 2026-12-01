@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'user_id',
     'jabatan_id',
     'unit_id',
+    'shift_tim',
     'nama',
     'jenis_kelamin',
     'nip',

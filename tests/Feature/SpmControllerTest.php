@@ -286,4 +286,111 @@ class SpmControllerTest extends TestCase
 
         $this->assertSame(StatusRtl::Selesai, $evaluasi->fresh()->status_rtl);
     }
+
+    public function test_spm_dashboard_renders_stitch_metrics_quarters_and_filters(): void
+    {
+        $admin = $this->createAdminUser();
+        $unitKia = Unit::create(['nama_unit' => 'Klaster 2 - Ibu dan Anak', 'is_active' => true]);
+        $unitPtm = Unit::create(['nama_unit' => 'Klaster 3 - Usia Dewasa', 'is_active' => true]);
+
+        $indikator1 = Indikator::create([
+            'kode_indikator' => 'SPM-01',
+            'nama_indikator' => 'Pelayanan Kesehatan Ibu Hamil',
+            'satuan' => 'Ibu Hamil',
+            'unit_id' => $unitKia->id,
+            'is_active' => true,
+            'urutan' => 1,
+        ]);
+
+        $indikator2 = Indikator::create([
+            'kode_indikator' => 'SPM-08',
+            'nama_indikator' => 'Pelayanan Kesehatan Penderita Hipertensi',
+            'satuan' => 'Orang',
+            'unit_id' => $unitPtm->id,
+            'is_active' => true,
+            'urutan' => 2,
+        ]);
+
+        $target1 = Target::create([
+            'indikator_id' => $indikator1->id,
+            'tahun' => 2025,
+            'jumlah_sasaran' => 200,
+            'target_persentase' => 100.00,
+        ]);
+
+        $target2 = Target::create([
+            'indikator_id' => $indikator2->id,
+            'tahun' => 2025,
+            'jumlah_sasaran' => 500,
+            'target_persentase' => 100.00,
+        ]);
+
+        // TW 1: 45/200 = 22.5% | TW 2: 83/200 = 41.5%
+        DataBulanan::create([
+            'target_id' => $target1->id,
+            'bulan' => 2,
+            'jumlah_terlayani' => 45,
+            'capaian_persentase' => 22.50,
+            'status' => StatusDataBulanan::Diverifikasi,
+            'input_by' => $admin->id,
+        ]);
+
+        DataBulanan::create([
+            'target_id' => $target1->id,
+            'bulan' => 5,
+            'jumlah_terlayani' => 83,
+            'capaian_persentase' => 41.50,
+            'status' => StatusDataBulanan::Diverifikasi,
+            'input_by' => $admin->id,
+        ]);
+
+        DataBulanan::create([
+            'target_id' => $target2->id,
+            'bulan' => 4,
+            'jumlah_terlayani' => 100,
+            'capaian_persentase' => 20.00,
+            'status' => StatusDataBulanan::Ditolak,
+            'input_by' => $admin->id,
+        ]);
+
+        $response = $this->actingAs($admin)
+            ->get(route('admin.spm.dashboard', ['tahun' => 2025]))
+            ->assertOk();
+
+        $response->assertSeeText('Total Indikator')
+            ->assertSeeText('Data Terinput')
+            ->assertSeeText('Laporan Tertunda')
+            ->assertSeeText('Periode Pelaporan')
+            ->assertSeeText('Data Tervalidasi')
+            ->assertSeeText('Tren Capaian Bulanan')
+            ->assertSeeText('Distribusi Status Pelaporan')
+            ->assertSeeText('Tabel Monitoring Indikator SPM')
+            ->assertSeeText('SPM-01')
+            ->assertSeeText('SPM-08')
+            ->assertSeeText('22,5%')
+            ->assertSeeText('41,5%')
+            ->assertSeeText('Tervalidasi')
+            ->assertSeeText('Perlu Revisi')
+            ->assertViewHas('totalIndikator', 2)
+            ->assertViewHas('indikatorTerinput', 2)
+            ->assertViewHas('laporanTertunda', 0)
+            ->assertViewHas('indikatorTervalidasi', 1)
+            ->assertViewHas('triwulanAktif', 4);
+
+        // Filter by unit_id should scope indicators and aggregates
+        $this->actingAs($admin)
+            ->get(route('admin.spm.dashboard', ['tahun' => 2025, 'unit_id' => $unitKia->id]))
+            ->assertOk()
+            ->assertSeeText('SPM-01')
+            ->assertDontSeeText('SPM-08')
+            ->assertViewHas('totalIndikator', 1)
+            ->assertViewHas('indikatorTervalidasi', 1);
+
+        // Filter by year without targets should show 0% and no quarterly percentages
+        $this->actingAs($admin)
+            ->get(route('admin.spm.dashboard', ['tahun' => 2024]))
+            ->assertOk()
+            ->assertViewHas('indikatorTerinput', 0)
+            ->assertViewHas('laporanTertunda', 2);
+    }
 }

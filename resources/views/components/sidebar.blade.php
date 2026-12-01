@@ -27,11 +27,11 @@
 
         {{-- Brand / Logo --}}
         <div class="flex flex-col items-center py-4 px-3 border-b border-ttdk-neutral-100">
-            @if (is_file(public_path('storage/images/logo.png')))
-                <img src="{{ asset('storage/images/logo.png') }}" alt="Logo PKM Merdeka" class="w-12 h-12 object-contain" />
+            @if (is_file(public_path('storage/images/logo.svg')))
+                <img src="{{ asset('storage/images/logo.svg') }}" alt="Logo PKM Merdeka" class="w-12 h-12 object-contain" />
             @else
                 <div class="w-12 h-12 rounded-2xl bg-ttdk-brand-100 border border-ttdk-brand-200 flex items-center justify-center text-ttdk-brand-700">
-                    <i class="fa-solid fa-hospital text-xl" aria-hidden="true"></i>
+                    <img src="https://cdn.punyasain.my.id/puskesmas-merdeka/logo.svg" alt="Logo PKM Merdeka" class="w-12 h-12 object-contain" />
                 </div>
             @endif
 

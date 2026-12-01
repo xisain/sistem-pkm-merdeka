@@ -69,6 +69,7 @@
         </main>
     </div>
 
+    @include('components.sweetalert')
     @stack('scripts')
 </body>
 </html>

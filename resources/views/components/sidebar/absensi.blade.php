@@ -41,6 +41,15 @@
             'active' => request()->routeIs('absensi.rekap*', '*.absensi.rekap*'),
         ],
     ];
+
+    if (auth()->user()?->hasRole('admin', 'programmer', 'kapus', 'kepala_tu')) {
+        $absensiItems[] = [
+            'label' => 'Pengaturan Jam',
+            'icon' => 'fa-clock',
+            'href' => $resolveAbsensiRoute('pengaturan'),
+            'active' => request()->routeIs('absensi.pengaturan*', '*.absensi.pengaturan*'),
+        ];
+    }
 @endphp
 
 @if (! Gate::has('access-absensi') || Gate::allows('access-absensi'))

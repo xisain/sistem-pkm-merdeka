@@ -12,7 +12,7 @@
     @endphp
 
     <div
-        class="max-w-7xl mx-auto px-0 sm:px-2 lg:px-4 py-2 sm:py-4 pb-24 md:pb-6 space-y-4 sm:space-y-6"
+        class="max-w-full mx-auto px-0 sm:px-2 lg:px-4 py-2 sm:py-4 pb-24 md:pb-6 space-y-4 sm:space-y-6"
         x-data="{ filterOpen: @js($hasActiveFilter) }"
     >
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
@@ -22,7 +22,7 @@
                         Rekap Absensi — {{ $periodeLabel }}
                     </h1>
                     <p class="text-xs sm:text-sm text-ttdk-neutral-600 mt-0.5 sm:mt-1">
-                        Rekapitulasi jumlah kehadiran bulanan pegawai Puskesmas Merdeka Bogor.
+                        Matriks jam masuk dan keluar harian tiap pegawai Puskesmas Merdeka Bogor.
                     </p>
                 </div>
 
@@ -37,7 +37,17 @@
                 </button>
             </div>
 
-            @include('absensi.partials.nav', ['routePrefix' => $routePrefix, 'active' => 'rekap', 'placement' => 'top'])
+            <div class="flex flex-wrap items-center gap-2.5">
+                <a
+                    href="{{ route("{$routePrefix}.rekap.export", request()->only(['bulan', 'unit_id', 'search'])) }}"
+                    class="min-h-10 inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-ttdk-brand-700 bg-white border border-ttdk-brand-200 rounded-xl hover:bg-ttdk-brand-subtle transition-colors shrink-0"
+                >
+                    <i class="fa-solid fa-file-excel text-sm" aria-hidden="true"></i>
+                    <span>Unduh Excel (CSV)</span>
+                </a>
+
+                @include('absensi.partials.nav', ['routePrefix' => $routePrefix, 'active' => 'rekap', 'placement' => 'top'])
+            </div>
         </div>
 
         <div class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm overflow-hidden">
@@ -135,34 +145,76 @@
                 </form>
             </div>
 
+            {{-- Legenda Matriks --}}
+            <div class="px-4 sm:px-5 py-2.5 border-b border-ttdk-neutral-100 bg-white flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[11px] text-ttdk-neutral-600">
+                <span class="font-semibold text-ttdk-neutral-700">Keterangan:</span>
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="font-mono font-bold text-ttdk-neutral-800">M / K</span>
+                    <span>= Jam Masuk / Jam Keluar</span>
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-sm bg-ttdk-brand-subtle border border-ttdk-brand-200"></span>
+                    <span>Tepat Waktu</span>
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-sm bg-ttdk-error-100 border border-ttdk-error-500/30"></span>
+                    <span>Terlambat</span>
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-sm bg-ttdk-warning-100 border border-ttdk-warning-500/30"></span>
+                    <span>Pulang Cepat</span>
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-sm bg-ttdk-neutral-100 border border-ttdk-neutral-200"></span>
+                    <span>Libur / Non-Shift</span>
+                </span>
+            </div>
+
+            {{-- Tampilan Kartu Mobile --}}
             <div class="md:hidden divide-y divide-ttdk-neutral-100">
-                @forelse ($data as $item)
+                @forelse ($matrixRows as $row)
+                    @php
+                        $item = $row['pegawai'];
+                        $summary = $row['summary'];
+                    @endphp
                     <div class="p-4 space-y-3">
-                        <div class="min-w-0">
-                            <p class="text-sm font-bold text-ttdk-black truncate">{{ $item->nama }}</p>
-                            <p class="text-xs text-ttdk-neutral-500 mt-0.5">
-                                {{ $item->jabatan?->nama_jabatan ?? '-' }}
-                                @if ($item->unit?->nama_unit)
-                                    &bull; {{ $item->unit->nama_unit }}
+                        <div class="flex items-start justify-between gap-2 min-w-0">
+                            <div class="min-w-0">
+                                <p class="text-sm font-bold text-ttdk-black truncate">{{ $item->nama }}</p>
+                                <p class="text-xs text-ttdk-neutral-500 mt-0.5">
+                                    {{ $item->jabatan?->nama_jabatan ?? '-' }}
+                                    @if ($item->unit?->nama_unit)
+                                        &bull; {{ $item->unit->nama_unit }}
+                                    @endif
+                                </p>
+                                @if ($item->nip)
+                                    <p class="text-[11px] font-mono text-ttdk-neutral-500 mt-0.5">NIP {{ $item->nip }}</p>
                                 @endif
-                            </p>
-                            @if ($item->nip)
-                                <p class="text-[11px] font-mono text-ttdk-neutral-500 mt-0.5">NIP {{ $item->nip }}</p>
+                            </div>
+
+                            @if ($item->shift_tim)
+                                <span class="shrink-0 inline-flex items-center rounded-full bg-ttdk-blue-100 px-2 py-0.5 text-[10px] font-bold text-ttdk-blue-700">
+                                    Tim {{ $item->shift_tim }}
+                                </span>
                             @endif
                         </div>
 
-                        <div class="grid grid-cols-3 gap-2">
-                            <div class="rounded-xl bg-ttdk-brand-subtle/60 p-2.5 text-center">
+                        <div class="grid grid-cols-4 gap-1.5">
+                            <div class="rounded-xl bg-ttdk-brand-subtle/60 p-2 text-center">
                                 <p class="text-[10px] font-semibold uppercase text-ttdk-brand-700">Hadir</p>
-                                <p class="text-sm font-bold text-ttdk-brand-700 tabular-nums mt-0.5">{{ $item->total_hadir }} Hr</p>
+                                <p class="text-xs font-bold text-ttdk-brand-700 tabular-nums mt-0.5">{{ $summary['hadir'] }}</p>
                             </div>
-                            <div class="rounded-xl bg-ttdk-success-100 p-2.5 text-center">
-                                <p class="text-[10px] font-semibold uppercase text-(--ttdk-text-icon-status-success-strong)">Lengkap</p>
-                                <p class="text-sm font-bold text-(--ttdk-text-icon-status-success-strong) tabular-nums mt-0.5">{{ $item->total_lengkap }} Hr</p>
+                            <div class="rounded-xl bg-ttdk-error-100/70 p-2 text-center">
+                                <p class="text-[10px] font-semibold uppercase text-ttdk-error-700">Telat</p>
+                                <p class="text-xs font-bold text-ttdk-error-700 tabular-nums mt-0.5">{{ $summary['terlambat'] }}</p>
                             </div>
-                            <div class="rounded-xl {{ $item->total_belum_pulang > 0 ? 'bg-ttdk-warning-100' : 'bg-ttdk-neutral-50' }} p-2.5 text-center">
-                                <p class="text-[10px] font-semibold uppercase {{ $item->total_belum_pulang > 0 ? 'text-(--ttdk-text-icon-status-warning-strong)' : 'text-ttdk-neutral-500' }}">Blm Pulang</p>
-                                <p class="text-sm font-bold tabular-nums mt-0.5 {{ $item->total_belum_pulang > 0 ? 'text-(--ttdk-text-icon-status-warning-strong)' : 'text-ttdk-neutral-500' }}">{{ $item->total_belum_pulang }} Hr</p>
+                            <div class="rounded-xl bg-ttdk-warning-100 p-2 text-center">
+                                <p class="text-[10px] font-semibold uppercase text-(--ttdk-text-icon-status-warning-strong)">Cepat</p>
+                                <p class="text-xs font-bold text-(--ttdk-text-icon-status-warning-strong) tabular-nums mt-0.5">{{ $summary['pulang_cepat'] }}</p>
+                            </div>
+                            <div class="rounded-xl bg-ttdk-neutral-100 p-2 text-center">
+                                <p class="text-[10px] font-semibold uppercase text-ttdk-neutral-600">Blm Plg</p>
+                                <p class="text-xs font-bold text-ttdk-neutral-700 tabular-nums mt-0.5">{{ $summary['belum_pulang'] }}</p>
                             </div>
                         </div>
                     </div>
@@ -177,58 +229,133 @@
                 @endforelse
             </div>
 
+            {{-- Matriks Ala Excel (Desktop / Tablet) --}}
             <div class="hidden md:block overflow-x-auto">
-                <table class="w-full text-sm">
+                <table class="min-w-max w-full border-collapse text-xs">
                     <thead>
-                        <tr class="border-b border-ttdk-neutral-100 bg-ttdk-neutral-50/80 text-left">
-                            <th scope="col" class="px-5 py-3.5 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider w-12">#</th>
-                            <th scope="col" class="px-5 py-3.5 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider">Pegawai</th>
-                            <th scope="col" class="px-5 py-3.5 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider">Jabatan &amp; Klaster</th>
-                            <th scope="col" class="px-5 py-3.5 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider text-center">Total Hadir</th>
-                            <th scope="col" class="px-5 py-3.5 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider text-center">Masuk &amp; Pulang Lengkap</th>
-                            <th scope="col" class="px-5 py-3.5 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider text-center">Belum Presensi Keluar</th>
+                        <tr class="bg-ttdk-neutral-50 border-b border-ttdk-neutral-200">
+                            <th
+                                rowspan="2"
+                                scope="col"
+                                class="sticky left-0 z-20 bg-ttdk-neutral-50 px-3 py-2.5 text-center font-bold text-ttdk-neutral-600 uppercase border-r border-ttdk-neutral-200 w-10"
+                            >
+                                #
+                            </th>
+                            <th
+                                rowspan="2"
+                                scope="col"
+                                class="sticky left-10 z-20 bg-ttdk-neutral-50 px-3.5 py-2.5 text-left font-bold text-ttdk-neutral-700 uppercase border-r border-ttdk-neutral-200 min-w-56 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]"
+                            >
+                                Pegawai &amp; Tim Shift
+                            </th>
+
+                            @foreach ($days as $dayInfo)
+                                <th
+                                    colspan="2"
+                                    scope="colgroup"
+                                    class="px-1.5 py-1.5 text-center font-bold border-r border-ttdk-neutral-200 {{ $dayInfo['is_sunday'] ? 'bg-ttdk-error-100/50 text-ttdk-error-700' : ($dayInfo['is_saturday'] ? 'bg-ttdk-blue-100/50 text-ttdk-blue-700' : 'text-ttdk-neutral-700') }}"
+                                >
+                                    <div class="leading-tight">{{ $dayInfo['day_padded'] }}</div>
+                                    <div class="text-[10px] font-medium opacity-80">
+                                        {{ $dayInfo['day_short'] }}
+                                        @if ($dayInfo['saturday_shift'])
+                                            &bull; {{ $dayInfo['saturday_shift'] }}
+                                        @endif
+                                    </div>
+                                </th>
+                            @endforeach
+
+                            <th rowspan="2" scope="col" class="px-2.5 py-2 text-center font-bold text-ttdk-brand-700 uppercase border-r border-ttdk-neutral-200 bg-ttdk-brand-subtle/40">
+                                Hadir
+                            </th>
+                            <th rowspan="2" scope="col" class="px-2.5 py-2 text-center font-bold text-ttdk-error-700 uppercase border-r border-ttdk-neutral-200 bg-ttdk-error-100/40">
+                                Telat
+                            </th>
+                            <th rowspan="2" scope="col" class="px-2.5 py-2 text-center font-bold text-(--ttdk-text-icon-status-warning-strong) uppercase border-r border-ttdk-neutral-200 bg-ttdk-warning-100/50">
+                                Pulang Cepat
+                            </th>
+                            <th rowspan="2" scope="col" class="px-2.5 py-2 text-center font-bold text-ttdk-neutral-600 uppercase bg-ttdk-neutral-100/60">
+                                Blm Plg
+                            </th>
+                        </tr>
+
+                        <tr class="bg-ttdk-neutral-50/90 border-b border-ttdk-neutral-200 text-[10px] font-bold text-ttdk-neutral-500">
+                            @foreach ($days as $dayInfo)
+                                <th scope="col" class="px-1.5 py-1 text-center border-r border-ttdk-neutral-100 w-12 {{ $dayInfo['is_sunday'] ? 'bg-ttdk-error-100/30' : ($dayInfo['is_saturday'] ? 'bg-ttdk-blue-100/30' : '') }}">
+                                    M
+                                </th>
+                                <th scope="col" class="px-1.5 py-1 text-center border-r border-ttdk-neutral-200 w-12 {{ $dayInfo['is_sunday'] ? 'bg-ttdk-error-100/30' : ($dayInfo['is_saturday'] ? 'bg-ttdk-blue-100/30' : '') }}">
+                                    K
+                                </th>
+                            @endforeach
                         </tr>
                     </thead>
 
-                    <tbody class="divide-y divide-ttdk-neutral-100">
-                        @forelse ($data as $index => $item)
-                            <tr class="hover:bg-ttdk-brand-subtle/35 transition-colors">
-                                <td class="px-5 py-4 text-xs font-medium text-ttdk-neutral-500">
+                    <tbody class="divide-y divide-ttdk-neutral-200">
+                        @forelse ($matrixRows as $index => $row)
+                            @php
+                                $item = $row['pegawai'];
+                                $summary = $row['summary'];
+                            @endphp
+                            <tr class="hover:bg-ttdk-brand-subtle/20 transition-colors group">
+                                <td class="sticky left-0 z-10 bg-white group-hover:bg-ttdk-brand-subtle/20 px-3 py-2.5 text-center font-medium text-ttdk-neutral-500 border-r border-ttdk-neutral-200">
                                     {{ $data->firstItem() + $index }}
                                 </td>
-                                <td class="px-5 py-4">
-                                    <p class="font-semibold text-ttdk-black">{{ $item->nama }}</p>
-                                    <p class="text-xs text-ttdk-neutral-500 font-mono mt-0.5">
-                                        NIP: {{ $item->nip ?? '-' }}
+                                <td class="sticky left-10 z-10 bg-white group-hover:bg-ttdk-brand-subtle/20 px-3.5 py-2.5 border-r border-ttdk-neutral-200 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <p class="font-semibold text-ttdk-black truncate max-w-40" title="{{ $item->nama }}">
+                                            {{ $item->nama }}
+                                        </p>
+                                        @if ($item->shift_tim)
+                                            <span class="shrink-0 inline-flex items-center rounded-md bg-ttdk-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-ttdk-blue-700">
+                                                Tim {{ $item->shift_tim }}
+                                            </span>
+                                        @endif
+                                    </div>
+                                    <p class="text-[11px] text-ttdk-neutral-500 truncate max-w-52">
+                                        {{ $item->jabatan?->nama_jabatan ?? '-' }}
                                     </p>
                                 </td>
-                                <td class="px-5 py-4">
-                                    <p class="font-medium text-ttdk-neutral-900">{{ $item->jabatan?->nama_jabatan ?? '-' }}</p>
-                                    <p class="text-xs text-ttdk-neutral-500 mt-0.5">{{ $item->unit?->nama_unit ?? '-' }}</p>
+
+                                @foreach ($days as $dayInfo)
+                                    @php
+                                        $cell = $row['cells'][$dayInfo['day']];
+                                        $offBg = ! $cell['is_working_day'] ? 'bg-ttdk-neutral-100/75 text-ttdk-neutral-400' : '';
+                                        $masukClass = $cell['masuk'] !== null
+                                            ? ($cell['terlambat']
+                                                ? 'bg-ttdk-error-100/70 text-ttdk-error-700 font-bold'
+                                                : 'bg-ttdk-brand-subtle/40 text-ttdk-brand-800 font-semibold')
+                                            : $offBg;
+                                        $keluarClass = $cell['keluar'] !== null
+                                            ? ($cell['pulang_cepat']
+                                                ? 'bg-ttdk-warning-100/80 text-(--ttdk-text-icon-status-warning-strong) font-bold'
+                                                : 'bg-ttdk-brand-subtle/40 text-ttdk-brand-800 font-semibold')
+                                            : $offBg;
+                                    @endphp
+                                    <td class="px-1.5 py-2 text-center font-mono tabular-nums border-r border-ttdk-neutral-100 {{ $masukClass }}">
+                                        {{ $cell['masuk'] ?? '-' }}
+                                    </td>
+                                    <td class="px-1.5 py-2 text-center font-mono tabular-nums border-r border-ttdk-neutral-200 {{ $keluarClass }}">
+                                        {{ $cell['keluar'] ?? '-' }}
+                                    </td>
+                                @endforeach
+
+                                <td class="px-2.5 py-2 text-center font-bold tabular-nums text-ttdk-brand-700 border-r border-ttdk-neutral-200 bg-ttdk-brand-subtle/20">
+                                    {{ $summary['hadir'] }}
                                 </td>
-                                <td class="px-5 py-4 text-center">
-                                    <span class="inline-flex items-center rounded-full bg-ttdk-brand-subtle px-3 py-1 text-xs font-bold text-ttdk-brand-700 tabular-nums">
-                                        {{ $item->total_hadir }} Hari
-                                    </span>
+                                <td class="px-2.5 py-2 text-center font-bold tabular-nums border-r border-ttdk-neutral-200 {{ $summary['terlambat'] > 0 ? 'text-ttdk-error-700 bg-ttdk-error-100/30' : 'text-ttdk-neutral-400' }}">
+                                    {{ $summary['terlambat'] }}
                                 </td>
-                                <td class="px-5 py-4 text-center">
-                                    <span class="inline-flex items-center rounded-full bg-ttdk-success-100 px-3 py-1 text-xs font-bold text-(--ttdk-text-icon-status-success-strong) tabular-nums">
-                                        {{ $item->total_lengkap }} Hari
-                                    </span>
+                                <td class="px-2.5 py-2 text-center font-bold tabular-nums border-r border-ttdk-neutral-200 {{ $summary['pulang_cepat'] > 0 ? 'text-(--ttdk-text-icon-status-warning-strong) bg-ttdk-warning-100/40' : 'text-ttdk-neutral-400' }}">
+                                    {{ $summary['pulang_cepat'] }}
                                 </td>
-                                <td class="px-5 py-4 text-center">
-                                    @if ($item->total_belum_pulang > 0)
-                                        <span class="inline-flex items-center rounded-full bg-ttdk-warning-100 px-3 py-1 text-xs font-bold text-(--ttdk-text-icon-status-warning-strong) tabular-nums">
-                                            {{ $item->total_belum_pulang }} Hari
-                                        </span>
-                                    @else
-                                        <span class="text-xs text-ttdk-neutral-400 tabular-nums">0 Hari</span>
-                                    @endif
+                                <td class="px-2.5 py-2 text-center font-bold tabular-nums {{ $summary['belum_pulang'] > 0 ? 'text-ttdk-neutral-800 bg-ttdk-neutral-100' : 'text-ttdk-neutral-400' }}">
+                                    {{ $summary['belum_pulang'] }}
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-5 py-16 text-center">
+                                <td colspan="{{ 6 + (count($days) * 2) }}" class="px-5 py-16 text-center">
                                     <div class="flex flex-col items-center gap-3">
                                         <div class="w-14 h-14 rounded-full bg-ttdk-brand-subtle flex items-center justify-center text-ttdk-brand-600">
                                             <i class="fa-solid fa-file-lines text-xl" aria-hidden="true"></i>

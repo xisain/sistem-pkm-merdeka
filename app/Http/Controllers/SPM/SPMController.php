@@ -36,15 +36,59 @@ class SPMController extends Controller
 
         $ringkasanIndikator = $indikators->map(function (Indikator $indikator) use ($tahun): array {
             $target = $indikator->targetForYear($tahun);
+            $dataBulanan = $target?->dataBulanan ?? collect();
+            $jumlahSasaran = (int) ($target?->jumlah_sasaran ?? 0);
             $capaianPersen = $target?->persentaseKumulatif(verifiedOnly: true) ?? 0.0;
             $targetPersen = $target !== null ? (float) $target->target_persentase : 100.0;
+
+            if ($dataBulanan->contains('status', StatusDataBulanan::Ditolak)) {
+                $statusPelaporan = 'ditolak';
+            } elseif ($dataBulanan->contains('status', StatusDataBulanan::Diajukan)) {
+                $statusPelaporan = 'diajukan';
+            } elseif ($dataBulanan->contains('status', StatusDataBulanan::Draft)) {
+                $statusPelaporan = 'draft';
+            } elseif ($dataBulanan->contains('status', StatusDataBulanan::Diverifikasi)) {
+                $statusPelaporan = 'diverifikasi';
+            } else {
+                $statusPelaporan = 'belum_input';
+            }
+
+            $triwulan = [];
+            foreach (range(1, 4) as $quarter) {
+                $startMonth = ($quarter - 1) * 3 + 1;
+                $endMonth = $quarter * 3;
+                $verifiedQuarterRows = $dataBulanan
+                    ->whereBetween('bulan', [$startMonth, $endMonth])
+                    ->where('status', StatusDataBulanan::Diverifikasi);
+
+                if ($verifiedQuarterRows->isEmpty() || $jumlahSasaran <= 0) {
+                    $triwulan[$quarter] = null;
+                } else {
+                    $triwulan[$quarter] = round(((int) $verifiedQuarterRows->sum('jumlah_terlayani') / $jumlahSasaran) * 100, 1);
+                }
+            }
+
+            $bulanan = collect(range(1, 12))->mapWithKeys(function (int $bulan) use ($dataBulanan): array {
+                $jumlah = (int) $dataBulanan
+                    ->where('bulan', $bulan)
+                    ->where('status', StatusDataBulanan::Diverifikasi)
+                    ->sum('jumlah_terlayani');
+
+                return [$bulan => $jumlah];
+            })->all();
 
             return [
                 'indikator' => $indikator,
                 'target' => $target,
+                'jumlah_sasaran' => $jumlahSasaran,
                 'total_terlayani' => $target?->totalTerlayani(verifiedOnly: true) ?? 0,
                 'capaian_persentase' => $capaianPersen,
+                'target_persentase' => $targetPersen,
                 'tercapai' => $target !== null && $capaianPersen >= $targetPersen,
+                'has_input' => $dataBulanan->isNotEmpty(),
+                'status_pelaporan' => $statusPelaporan,
+                'triwulan' => $triwulan,
+                'bulanan' => $bulanan,
             ];
         });
 
@@ -53,6 +97,36 @@ class SPMController extends Controller
         $rataRataCapaian = $totalIndikator > 0
             ? round((float) $ringkasanIndikator->avg('capaian_persentase'), 2)
             : 0.0;
+
+        $indikatorTerinput = $ringkasanIndikator->where('has_input', true)->count();
+        $laporanTertunda = max(0, $totalIndikator - $indikatorTerinput);
+        $indikatorTervalidasi = $ringkasanIndikator->where('status_pelaporan', 'diverifikasi')->count();
+        $persenTervalidasi = $totalIndikator > 0
+            ? round(($indikatorTervalidasi / $totalIndikator) * 100, 1)
+            : 0.0;
+
+        $currentYear = (int) now()->year;
+        if ($tahun === $currentYear) {
+            $triwulanAktif = (int) ceil(now()->month / 3);
+        } elseif ($tahun < $currentYear) {
+            $triwulanAktif = 4;
+        } else {
+            $triwulanAktif = 1;
+        }
+
+        $labelTriwulanAktif = match ($triwulanAktif) {
+            1 => 'Jan - Mar',
+            2 => 'Apr - Jun',
+            3 => 'Jul - Sep',
+            default => 'Okt - Des',
+        };
+
+        $distribusiStatus = [
+            'diverifikasi' => $ringkasanIndikator->where('status_pelaporan', 'diverifikasi')->count(),
+            'diajukan' => $ringkasanIndikator->where('status_pelaporan', 'diajukan')->count(),
+            'draft' => $ringkasanIndikator->whereIn('status_pelaporan', ['draft', 'belum_input'])->count(),
+            'ditolak' => $ringkasanIndikator->where('status_pelaporan', 'ditolak')->count(),
+        ];
 
         $menungguVerifikasi = DataBulanan::query()
             ->where('status', StatusDataBulanan::Diajukan->value)
@@ -75,21 +149,63 @@ class SPMController extends Controller
             ->count();
 
         $trenBulanan = collect(range(1, 12))->mapWithKeys(function (int $bulan) use ($ringkasanIndikator): array {
-            $totalBulan = $ringkasanIndikator->sum(function (array $item) use ($bulan): int {
-                $target = $item['target'];
-
-                if ($target === null) {
-                    return 0;
-                }
-
-                return (int) $target->dataBulanan
-                    ->where('bulan', $bulan)
-                    ->where('status', StatusDataBulanan::Diverifikasi)
-                    ->sum('jumlah_terlayani');
-            });
+            $totalBulan = $ringkasanIndikator->sum(fn (array $item): int => $item['bulanan'][$bulan] ?? 0);
 
             return [$bulan => $totalBulan];
         });
+
+        $indikatorDenganSasaran = $ringkasanIndikator->filter(fn (array $item): bool => $item['jumlah_sasaran'] > 0);
+        $trenAllMonths = [];
+        foreach (range(1, 12) as $bulan) {
+            $realisasiBulan = (int) ($trenBulanan[$bulan] ?? 0);
+            $rataPersenBulan = $indikatorDenganSasaran->isNotEmpty()
+                ? round((float) $indikatorDenganSasaran->avg(function (array $item) use ($bulan): float {
+                    $kumulatif = 0;
+                    for ($m = 1; $m <= $bulan; $m++) {
+                        $kumulatif += $item['bulanan'][$m] ?? 0;
+                    }
+
+                    return round(($kumulatif / $item['jumlah_sasaran']) * 100, 1);
+                }), 1)
+                : 0.0;
+
+            $trenAllMonths[] = [
+                'bulan' => $bulan,
+                'realisasi' => $realisasiBulan,
+                'persen' => $rataPersenBulan,
+            ];
+        }
+
+        $trenPerIndikator = [
+            'all' => [
+                'label' => 'Semua Indikator',
+                'months' => $trenAllMonths,
+            ],
+        ];
+
+        foreach ($ringkasanIndikator as $item) {
+            $ind = $item['indikator'];
+            $sasaran = $item['jumlah_sasaran'];
+            $kumulatif = 0;
+            $months = [];
+
+            foreach (range(1, 12) as $bulan) {
+                $realisasiBulan = (int) ($item['bulanan'][$bulan] ?? 0);
+                $kumulatif += $realisasiBulan;
+                $persen = $sasaran > 0 ? round(($kumulatif / $sasaran) * 100, 1) : 0.0;
+
+                $months[] = [
+                    'bulan' => $bulan,
+                    'realisasi' => $realisasiBulan,
+                    'persen' => $persen,
+                ];
+            }
+
+            $trenPerIndikator[(string) $ind->id] = [
+                'label' => $ind->nama_indikator,
+                'months' => $months,
+            ];
+        }
 
         $units = Unit::query()->orderBy('nama_unit')->get(['id', 'nama_unit']);
 
@@ -101,9 +217,17 @@ class SPMController extends Controller
             'totalIndikator',
             'indikatorTercapai',
             'rataRataCapaian',
+            'indikatorTerinput',
+            'laporanTertunda',
+            'indikatorTervalidasi',
+            'persenTervalidasi',
+            'triwulanAktif',
+            'labelTriwulanAktif',
+            'distribusiStatus',
             'menungguVerifikasi',
             'rtlAktif',
             'trenBulanan',
+            'trenPerIndikator',
         ));
     }
 

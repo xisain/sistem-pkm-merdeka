@@ -1,4 +1,6 @@
 @php
+    $canManageSchedule = auth()->user()?->hasRole('admin', 'programmer', 'kapus', 'kepala_tu') ?? false;
+
     $navItems = [
         [
             'key' => 'dashboard',
@@ -22,6 +24,18 @@
             'href' => route("{$routePrefix}.rekap"),
         ],
     ];
+
+    if ($canManageSchedule && Route::has("{$routePrefix}.pengaturan")) {
+        $navItems[] = [
+            'key' => 'pengaturan',
+            'label' => 'Pengaturan Jam',
+            'mobileLabel' => 'Jam',
+            'icon' => 'fa-clock',
+            'href' => route("{$routePrefix}.pengaturan"),
+        ];
+    }
+
+    $mobileGridClass = count($navItems) >= 4 ? 'grid-cols-4' : 'grid-cols-3';
 @endphp
 
 @if (($placement ?? 'top') === 'top')
@@ -43,7 +57,7 @@
         aria-label="Navigasi Absensi Mobile"
         class="fixed bottom-0 inset-x-0 z-20 md:hidden bg-white border-t border-ttdk-neutral-200 shadow-ttdk-sm pb-[env(safe-area-inset-bottom)]"
     >
-        <div class="grid grid-cols-3 gap-1 px-2 py-1.5">
+        <div class="grid {{ $mobileGridClass }} gap-1 px-2 py-1.5">
             @foreach ($navItems as $item)
                 @php $isActive = ($active ?? '') === $item['key']; @endphp
                 <a

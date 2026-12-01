@@ -39,6 +39,8 @@ class RegisterController extends Controller
             return $user;
         });
 
-        return redirect()->route('login');
+        return redirect()
+            ->route('login')
+            ->with('success', 'Akun berhasil didaftarkan. Silakan masuk dengan username dan password Anda.');
     }
 }

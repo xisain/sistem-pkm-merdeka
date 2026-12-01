@@ -23,15 +23,19 @@
         <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-2 overflow-hidden rounded-3xl bg-white shadow-(--ttdk-shadow-md) border border-ttdk-neutral-100">
             {{-- Branding Panel --}}
             <section class="relative flex flex-col items-center justify-center text-center p-8 sm:p-10 bg-linear-to-b from-ttdk-brand-100 to-white">
-                @if (is_file(public_path('storage/images/logo.png')))
+                @if (is_file(public_path('storage/images/logo.svg')))
                     <img
-                        src="{{ asset('storage/images/logo.png') }}"
+                        src="{{ asset('storage/images/logo.svg') }}"
                         alt="Logo PKM Merdeka"
                         class="w-full max-w-60 h-auto mb-8"
                     >
                 @else
                     <div class="w-20 h-20 rounded-3xl bg-white border border-ttdk-brand-200 flex items-center justify-center text-ttdk-brand-700 shadow-(--ttdk-shadow-sm) mb-8">
-                        <i class="fa-solid fa-hospital text-3xl" aria-hidden="true"></i>
+                        <img
+                        src="https://cdn.punyasain.my.id/puskesmas-merdeka/logo.svg"
+                        alt="Logo PKM Merdeka"
+                        class="w-full max-w-60 h-auto mb-8"
+                    >
                     </div>
                 @endif
 
@@ -62,5 +66,6 @@
             </section>
         </div>
     </main>
+    @include('components.sweetalert')
 </body>
 </html>

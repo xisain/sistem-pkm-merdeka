@@ -117,6 +117,19 @@
                         <p id="current-date" class="text-xs sm:text-sm font-medium text-ttdk-neutral-600 mt-2">
                             {{ now('Asia/Jakarta')->locale('id')->translatedFormat('l, d F Y') }}
                         </p>
+
+                        @if (isset($jadwalHariIni))
+                            <div class="mt-3 inline-flex flex-wrap items-center justify-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold {{ $jadwalHariIni['is_working_day'] ? 'border-ttdk-brand-200 bg-white text-ttdk-brand-700' : 'border-ttdk-neutral-200 bg-ttdk-neutral-100 text-ttdk-neutral-600' }}">
+                                <i class="fa-solid fa-clock text-[11px]" aria-hidden="true"></i>
+                                @if ($jadwalHariIni['is_working_day'])
+                                    <span>
+                                        Jadwal Hari Ini: {{ substr((string) $jadwalHariIni['jam_masuk'], 0, 5) }} – {{ substr((string) $jadwalHariIni['jam_pulang'], 0, 5) }} WIB ({{ $jadwalHariIni['keterangan'] }})
+                                    </span>
+                                @else
+                                    <span>{{ $jadwalHariIni['keterangan'] }}</span>
+                                @endif
+                            </div>
+                        @endif
                     </div>
 
                     <div class="p-4 sm:p-6 space-y-4 sm:space-y-6">
@@ -560,9 +573,23 @@ document.addEventListener('DOMContentLoaded', function () {
                 'Lokasi berhasil diverifikasi',
                 result.message
             );
+
+            window.showOperationAlert?.({
+                icon: 'success',
+                title: 'Lokasi Terverifikasi',
+                text: result.message || 'Lokasi berhasil diverifikasi.',
+                reload: false,
+            });
         } catch (error) {
             state.locationValid = false;
             setLocationStatus('error', 'Verifikasi lokasi gagal', error.message);
+
+            window.showOperationAlert?.({
+                icon: 'error',
+                title: 'Verifikasi Lokasi Gagal',
+                text: error.message || 'Lokasi tidak memenuhi syarat presensi.',
+                reload: false,
+            });
         } finally {
             state.loading = false;
             syncButtons();
@@ -573,6 +600,12 @@ document.addEventListener('DOMContentLoaded', function () {
     async function submitAttendance(type) {
         if (!state.locationValid || !state.currentLocation) {
             showFeedback('error', 'Silakan klik Periksa Lokasi GPS terlebih dahulu.');
+            window.showOperationAlert?.({
+                icon: 'warning',
+                title: 'Periksa Lokasi Terlebih Dahulu',
+                text: 'Silakan klik Periksa Lokasi GPS terlebih dahulu.',
+                reload: false,
+            });
             return;
         }
 
@@ -606,11 +639,17 @@ document.addEventListener('DOMContentLoaded', function () {
                 throw new Error(result.message || 'Gagal menyimpan data presensi.');
             }
 
+            targetBtn.innerHTML = previousHtml;
+            const updatedLabelMasuk = document.getElementById('label-masuk');
+            const updatedLabelKeluar = document.getElementById('label-keluar');
+
             if (result.data) {
                 if (result.data.jam_masuk) {
                     state.sudahMasuk = true;
                     document.getElementById('time-in').textContent = result.data.jam_masuk;
-                    labelMasuk.textContent = `Sudah Masuk (${result.data.jam_masuk})`;
+                    if (updatedLabelMasuk) {
+                        updatedLabelMasuk.textContent = `Sudah Masuk (${result.data.jam_masuk})`;
+                    }
                 }
                 if (result.data.lokasi_masuk) {
                     document.getElementById('loc-in').textContent = result.data.lokasi_masuk;
@@ -618,7 +657,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (result.data.jam_keluar) {
                     state.sudahKeluar = true;
                     document.getElementById('time-out').textContent = result.data.jam_keluar;
-                    labelKeluar.textContent = `Sudah Keluar (${result.data.jam_keluar})`;
+                    if (updatedLabelKeluar) {
+                        updatedLabelKeluar.textContent = `Sudah Keluar (${result.data.jam_keluar})`;
+                    }
                 }
                 if (result.data.lokasi_keluar) {
                     document.getElementById('loc-out').textContent = result.data.lokasi_keluar;
@@ -649,9 +690,23 @@ document.addEventListener('DOMContentLoaded', function () {
             );
 
             showFeedback('success', result.message);
+
+            window.showOperationAlert?.({
+                icon: 'success',
+                title: isMasuk ? 'Presensi Masuk Berhasil' : 'Presensi Keluar Berhasil',
+                text: result.message || 'Data presensi berhasil disimpan.',
+                reload: true,
+            });
         } catch (error) {
             targetBtn.innerHTML = previousHtml;
             showFeedback('error', error.message);
+
+            window.showOperationAlert?.({
+                icon: 'error',
+                title: 'Presensi Gagal',
+                text: error.message || 'Gagal menyimpan data presensi.',
+                reload: false,
+            });
         } finally {
             state.loading = false;
             syncButtons();

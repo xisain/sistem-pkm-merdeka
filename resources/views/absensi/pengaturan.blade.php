@@ -1,0 +1,392 @@
+@extends('layouts.app')
+
+@section('title', 'Pengaturan Jam & Shift Absensi — PKM Merdeka')
+
+@section('content')
+    @php
+        $currentRouteName = request()->route()?->getName() ?? '';
+        $routePrefix = str_contains($currentRouteName, '.absensi.')
+            ? \Illuminate\Support\Str::before($currentRouteName, '.absensi.').'.absensi'
+            : 'absensi';
+        $hasActiveFilter = request()->hasAny(['search', 'unit_id', 'shift_tim']);
+    @endphp
+
+    <div class="max-w-7xl mx-auto px-0 sm:px-2 lg:px-4 py-2 sm:py-4 pb-24 md:pb-6 space-y-4 sm:space-y-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+            <div>
+                <h1 class="text-xl sm:text-2xl font-bold text-ttdk-black tracking-tight">
+                    Pengaturan Jam &amp; Shift Absensi
+                </h1>
+                <p class="text-xs sm:text-sm text-ttdk-neutral-600 mt-0.5 sm:mt-1">
+                    Atur jam masuk, jam pulang per hari, serta penempatan shift Sabtu Tim A dan Tim B.
+                </p>
+            </div>
+
+            @include('absensi.partials.nav', ['routePrefix' => $routePrefix, 'active' => 'pengaturan', 'placement' => 'top'])
+        </div>
+
+        {{-- Kartu 1: Pengaturan Jam Kerja & Aturan Shift --}}
+        <div class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-ttdk-neutral-100 bg-ttdk-neutral-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-base font-bold text-ttdk-black">
+                        Konfigurasi Jam Kerja Resmi
+                    </h2>
+                    <p class="text-xs text-ttdk-neutral-500 mt-0.5">
+                        Pulang cepat tetap diperbolehkan dan otomatis ditandai pada rekap absensi bulanan.
+                    </p>
+                </div>
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-ttdk-brand-subtle px-3 py-1 text-xs font-semibold text-ttdk-brand-700 self-start sm:self-center">
+                    <i class="fa-solid fa-clock text-[11px]" aria-hidden="true"></i>
+                    <span>WIB (Asia/Jakarta)</span>
+                </span>
+            </div>
+
+            <form
+                method="POST"
+                action="{{ route("{$routePrefix}.pengaturan.update") }}"
+                class="p-5 sm:p-6 space-y-6"
+            >
+                @csrf
+                @method('PUT')
+
+                <div class="rounded-xl border border-ttdk-brand-100 bg-ttdk-brand-subtle/40 p-4 text-xs text-ttdk-neutral-700 space-y-1.5">
+                    <p class="font-bold text-ttdk-brand-800">
+                        <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>
+                        Aturan Shift Sabtu Tim A &amp; Tim B
+                    </p>
+                    <ul class="list-disc list-inside space-y-1">
+                        <li><span class="font-semibold text-ttdk-black">Tim A</span> masuk pada <span class="font-semibold">Sabtu Ganjil</span> (Sabtu ke-1, ke-3, dan ke-5 dalam bulan).</li>
+                        <li><span class="font-semibold text-ttdk-black">Tim B</span> masuk pada <span class="font-semibold">Sabtu Genap</span> (Sabtu ke-2 dan ke-4 dalam bulan).</li>
+                        <li>Jika besok harinya (Sabtu) tim pegawai masuk, jam pulang hari <span class="font-semibold text-ttdk-black">Jumat</span> mengikuti jadwal <em>Jumat (Sabtu Masuk)</em>; jika besok Sabtu libur, mengikuti <em>Jumat (Sabtu Libur)</em>.</li>
+                    </ul>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div>
+                        <label for="jam_masuk" class="block text-xs font-semibold text-ttdk-neutral-700 mb-1.5">
+                            Jam Masuk Standar <span class="text-ttdk-error-500">*</span>
+                        </label>
+                        <input
+                            type="time"
+                            id="jam_masuk"
+                            name="jam_masuk"
+                            value="{{ old('jam_masuk', $pengaturan->formatShortTime($pengaturan->jam_masuk)) }}"
+                            required
+                            class="w-full min-h-11 px-3 py-2 text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('jam_masuk') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                        >
+                        @error('jam_masuk')
+                            <p class="mt-1 text-xs text-ttdk-error-500">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="toleransi_terlambat_menit" class="block text-xs font-semibold text-ttdk-neutral-700 mb-1.5">
+                            Toleransi Terlambat (Menit) <span class="text-ttdk-error-500">*</span>
+                        </label>
+                        <input
+                            type="number"
+                            id="toleransi_terlambat_menit"
+                            name="toleransi_terlambat_menit"
+                            min="0"
+                            max="240"
+                            value="{{ old('toleransi_terlambat_menit', $pengaturan->toleransi_terlambat_menit) }}"
+                            required
+                            class="w-full min-h-11 px-3 py-2 text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('toleransi_terlambat_menit') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                        >
+                        @error('toleransi_terlambat_menit')
+                            <p class="mt-1 text-xs text-ttdk-error-500">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="batas_awal_masuk" class="block text-xs font-semibold text-ttdk-neutral-700 mb-1.5">
+                            Batas Awal Absen Masuk (Opsional)
+                        </label>
+                        <input
+                            type="time"
+                            id="batas_awal_masuk"
+                            name="batas_awal_masuk"
+                            value="{{ old('batas_awal_masuk', $pengaturan->formatShortTime($pengaturan->batas_awal_masuk)) }}"
+                            class="w-full min-h-11 px-3 py-2 text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('batas_awal_masuk') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                        >
+                        @error('batas_awal_masuk')
+                            <p class="mt-1 text-xs text-ttdk-error-500">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="batas_akhir_pulang" class="block text-xs font-semibold text-ttdk-neutral-700 mb-1.5">
+                            Batas Akhir Absen Pulang (Opsional)
+                        </label>
+                        <input
+                            type="time"
+                            id="batas_akhir_pulang"
+                            name="batas_akhir_pulang"
+                            value="{{ old('batas_akhir_pulang', $pengaturan->formatShortTime($pengaturan->batas_akhir_pulang)) }}"
+                            class="w-full min-h-11 px-3 py-2 text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('batas_akhir_pulang') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                        >
+                        @error('batas_akhir_pulang')
+                            <p class="mt-1 text-xs text-ttdk-error-500">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+
+                <div class="border-t border-ttdk-neutral-100 pt-5">
+                    <h3 class="text-sm font-bold text-ttdk-black mb-3">
+                        Jam Pulang per Pola Hari
+                    </h3>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div>
+                            <label for="jam_pulang_senin_kamis" class="block text-xs font-semibold text-ttdk-neutral-700 mb-1.5">
+                                Pulang Senin – Kamis <span class="text-ttdk-error-500">*</span>
+                            </label>
+                            <input
+                                type="time"
+                                id="jam_pulang_senin_kamis"
+                                name="jam_pulang_senin_kamis"
+                                value="{{ old('jam_pulang_senin_kamis', $pengaturan->formatShortTime($pengaturan->jam_pulang_senin_kamis)) }}"
+                                required
+                                class="w-full min-h-11 px-3 py-2 text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('jam_pulang_senin_kamis') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                            >
+                            @error('jam_pulang_senin_kamis')
+                                <p class="mt-1 text-xs text-ttdk-error-500">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="jam_pulang_jumat_sabtu_masuk" class="block text-xs font-semibold text-ttdk-neutral-700 mb-1.5">
+                                Pulang Jumat (Sabtu Masuk) <span class="text-ttdk-error-500">*</span>
+                            </label>
+                            <input
+                                type="time"
+                                id="jam_pulang_jumat_sabtu_masuk"
+                                name="jam_pulang_jumat_sabtu_masuk"
+                                value="{{ old('jam_pulang_jumat_sabtu_masuk', $pengaturan->formatShortTime($pengaturan->jam_pulang_jumat_sabtu_masuk)) }}"
+                                required
+                                class="w-full min-h-11 px-3 py-2 text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('jam_pulang_jumat_sabtu_masuk') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                            >
+                            @error('jam_pulang_jumat_sabtu_masuk')
+                                <p class="mt-1 text-xs text-ttdk-error-500">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="jam_pulang_jumat_sabtu_libur" class="block text-xs font-semibold text-ttdk-neutral-700 mb-1.5">
+                                Pulang Jumat (Sabtu Libur) <span class="text-ttdk-error-500">*</span>
+                            </label>
+                            <input
+                                type="time"
+                                id="jam_pulang_jumat_sabtu_libur"
+                                name="jam_pulang_jumat_sabtu_libur"
+                                value="{{ old('jam_pulang_jumat_sabtu_libur', $pengaturan->formatShortTime($pengaturan->jam_pulang_jumat_sabtu_libur)) }}"
+                                required
+                                class="w-full min-h-11 px-3 py-2 text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('jam_pulang_jumat_sabtu_libur') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                            >
+                            @error('jam_pulang_jumat_sabtu_libur')
+                                <p class="mt-1 text-xs text-ttdk-error-500">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="jam_pulang_sabtu" class="block text-xs font-semibold text-ttdk-neutral-700 mb-1.5">
+                                Pulang Sabtu (Tim A / Tim B) <span class="text-ttdk-error-500">*</span>
+                            </label>
+                            <input
+                                type="time"
+                                id="jam_pulang_sabtu"
+                                name="jam_pulang_sabtu"
+                                value="{{ old('jam_pulang_sabtu', $pengaturan->formatShortTime($pengaturan->jam_pulang_sabtu)) }}"
+                                required
+                                class="w-full min-h-11 px-3 py-2 text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('jam_pulang_sabtu') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                            >
+                            @error('jam_pulang_sabtu')
+                                <p class="mt-1 text-xs text-ttdk-error-500">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end pt-2">
+                    <button
+                        type="submit"
+                        class="min-h-11 inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-ttdk-brand-700 rounded-xl hover:bg-ttdk-brand-800 transition-colors cursor-pointer"
+                    >
+                        <i class="fa-solid fa-floppy-disk text-xs" aria-hidden="true"></i>
+                        <span>Simpan Pengaturan Jam</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        {{-- Kartu 2: Pembagian Tim Shift Pegawai --}}
+        <div class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-ttdk-neutral-100 bg-ttdk-neutral-50/50 space-y-4">
+                <div>
+                    <h2 class="text-base font-bold text-ttdk-black">
+                        Pembagian Shift Pegawai (Tim A &amp; Tim B)
+                    </h2>
+                    <p class="text-xs text-ttdk-neutral-500 mt-0.5">
+                        Tetapkan tiap pegawai ke Tim A (Sabtu Ganjil), Tim B (Sabtu Genap), atau Non-Shift.
+                    </p>
+                </div>
+
+                <form
+                    method="GET"
+                    action="{{ route("{$routePrefix}.pengaturan") }}"
+                    class="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end gap-3"
+                >
+                    <div class="lg:flex-1 lg:min-w-52 lg:max-w-xs">
+                        <label for="search" class="block text-xs font-semibold text-ttdk-neutral-600 mb-1">
+                            Cari Pegawai
+                        </label>
+                        <input
+                            type="text"
+                            id="search"
+                            name="search"
+                            value="{{ request('search') }}"
+                            placeholder="Nama atau NIP..."
+                            class="w-full min-h-10 px-3 py-2 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20"
+                        >
+                    </div>
+
+                    <div>
+                        <label for="unit_id" class="block text-xs font-semibold text-ttdk-neutral-600 mb-1">
+                            Klaster / Unit
+                        </label>
+                        <select
+                            id="unit_id"
+                            name="unit_id"
+                            class="w-full min-h-10 py-2 pl-3 pr-8 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20"
+                        >
+                            <option value="">Semua Klaster</option>
+                            @foreach ($units as $unitOption)
+                                <option
+                                    value="{{ $unitOption->id }}"
+                                    {{ request('unit_id') === $unitOption->id ? 'selected' : '' }}
+                                >
+                                    {{ $unitOption->nama_unit }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="shift_tim" class="block text-xs font-semibold text-ttdk-neutral-600 mb-1">
+                            Tim Shift
+                        </label>
+                        <select
+                            id="shift_tim"
+                            name="shift_tim"
+                            class="w-full min-h-10 py-2 pl-3 pr-8 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20"
+                        >
+                            <option value="">Semua Tim</option>
+                            <option value="A" {{ request('shift_tim') === 'A' ? 'selected' : '' }}>Tim A (Sabtu Ganjil)</option>
+                            <option value="B" {{ request('shift_tim') === 'B' ? 'selected' : '' }}>Tim B (Sabtu Genap)</option>
+                            <option value="none" {{ request('shift_tim') === 'none' ? 'selected' : '' }}>Non-Shift</option>
+                        </select>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <button
+                            type="submit"
+                            class="min-h-10 inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-ttdk-brand-700 rounded-xl hover:bg-ttdk-brand-800 transition-colors cursor-pointer"
+                        >
+                            <i class="fa-solid fa-filter text-xs" aria-hidden="true"></i>
+                            <span>Filter</span>
+                        </button>
+
+                        @if ($hasActiveFilter)
+                            <a
+                                href="{{ route("{$routePrefix}.pengaturan") }}"
+                                class="min-h-10 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-ttdk-neutral-700 bg-ttdk-neutral-100 rounded-xl hover:bg-ttdk-neutral-200 transition-colors"
+                            >
+                                Reset
+                            </a>
+                        @endif
+                    </div>
+                </form>
+            </div>
+
+            <form method="POST" action="{{ route("{$routePrefix}.pengaturan.shift") }}">
+                @csrf
+                @method('PUT')
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="border-b border-ttdk-neutral-100 bg-ttdk-neutral-50/80 text-left">
+                                <th scope="col" class="px-5 py-3 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider w-12">#</th>
+                                <th scope="col" class="px-5 py-3 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider">Pegawai</th>
+                                <th scope="col" class="px-5 py-3 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider">Jabatan &amp; Klaster</th>
+                                <th scope="col" class="px-5 py-3 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider w-64">Tim Shift Sabtu</th>
+                            </tr>
+                        </thead>
+
+                        <tbody class="divide-y divide-ttdk-neutral-100">
+                            @forelse ($pegawais as $index => $pegawai)
+                                <tr class="hover:bg-ttdk-brand-subtle/30 transition-colors">
+                                    <td class="px-5 py-3.5 text-xs font-medium text-ttdk-neutral-500">
+                                        {{ $pegawais->firstItem() + $index }}
+                                    </td>
+                                    <td class="px-5 py-3.5">
+                                        <p class="font-semibold text-ttdk-black">{{ $pegawai->nama }}</p>
+                                        <p class="text-xs text-ttdk-neutral-500 font-mono">
+                                            NIP: {{ $pegawai->nip ?? '-' }}
+                                        </p>
+                                    </td>
+                                    <td class="px-5 py-3.5">
+                                        <p class="font-medium text-ttdk-neutral-900">{{ $pegawai->jabatan?->nama_jabatan ?? '-' }}</p>
+                                        <p class="text-xs text-ttdk-neutral-500">{{ $pegawai->unit?->nama_unit ?? '-' }}</p>
+                                    </td>
+                                    <td class="px-5 py-3.5">
+                                        <select
+                                            name="shifts[{{ $pegawai->id }}]"
+                                            aria-label="Tim shift untuk {{ $pegawai->nama }}"
+                                            class="w-full min-h-10 py-1.5 pl-3 pr-8 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20"
+                                        >
+                                            <option value="" {{ $pegawai->shift_tim === null ? 'selected' : '' }}>Non-Shift</option>
+                                            <option value="A" {{ $pegawai->shift_tim === 'A' ? 'selected' : '' }}>Tim A (Sabtu Ganjil)</option>
+                                            <option value="B" {{ $pegawai->shift_tim === 'B' ? 'selected' : '' }}>Tim B (Sabtu Genap)</option>
+                                        </select>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="4" class="px-5 py-12 text-center text-sm text-ttdk-neutral-500">
+                                        Belum ada data pegawai yang cocok dengan filter.
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+
+                @if ($pegawais->isNotEmpty())
+                    <div class="px-5 py-4 border-t border-ttdk-neutral-100 bg-ttdk-neutral-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="text-xs text-ttdk-neutral-500">
+                            Menampilkan {{ $pegawais->firstItem() }}–{{ $pegawais->lastItem() }} dari {{ $pegawais->total() }} pegawai
+                        </div>
+
+                        <button
+                            type="submit"
+                            class="min-h-10 inline-flex items-center justify-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-ttdk-brand-700 rounded-xl hover:bg-ttdk-brand-800 transition-colors cursor-pointer"
+                        >
+                            <i class="fa-solid fa-users-gear text-xs" aria-hidden="true"></i>
+                            <span>Simpan Shift Pegawai</span>
+                        </button>
+                    </div>
+                @endif
+
+                @if ($pegawais->hasPages())
+                    <div class="px-5 py-3 border-t border-ttdk-neutral-100">
+                        {{ $pegawais->withQueryString()->links() }}
+                    </div>
+                @endif
+            </form>
+        </div>
+    </div>
+
+    @include('absensi.partials.nav', ['routePrefix' => $routePrefix, 'active' => 'pengaturan', 'placement' => 'bottom'])
+@endsection
