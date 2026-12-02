@@ -27,7 +27,14 @@ Route::get('/', function (Request $request) {
 
     return redirect()->to($user->loadMissing('role')->homeUrl());
 })->name('home');
-
+Route::get('/debug-ip', function (Request $request) {
+    return [
+        'ip' => $request->ip(),
+        'remote_addr' => $request->server('REMOTE_ADDR'),
+        'xff' => $request->header('X-Forwarded-For'),
+        'cf_ip' => $request->header('CF-Connecting-IP'),
+    ];
+});
 Route::post('/sidebar/toggle', function (Request $request) {
     $request->session()->put('sidebar_open', $request->boolean('open'));
 
