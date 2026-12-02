@@ -16,9 +16,11 @@
         $sudahMasuk = $jamMasukFormatted !== null;
         $sudahKeluar = $jamKeluarFormatted !== null;
         $wajibSelfie = (bool) ($pengaturan->wajib_selfie ?? false);
+        $lokasiTerakhir = $absensiHariIni?->lokasiKeluar?->nama_lokasi ?? $absensiHariIni?->lokasiMasuk?->nama_lokasi;
+        $serverClockFormatted = now('Asia/Jakarta')->format('H:i');
     @endphp
 
-    <div class="px-0 sm:px-2 lg:px-4 py-1 sm:py-4 pb-24 md:pb-6 space-y-3 sm:space-y-5">
+    <div class="px-0 sm:px-2 lg:px-4 py-1 sm:py-4 pb-32 md:pb-6 space-y-3 sm:space-y-5">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 sm:gap-4">
             <div>
                 <h1 class="text-lg sm:text-2xl font-bold text-ttdk-black tracking-tight">
@@ -103,18 +105,29 @@
 
                 <div class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm overflow-hidden">
                     <div class="px-4 py-3.5 sm:px-6 sm:py-7 text-center bg-linear-to-b from-ttdk-brand-subtle/45 to-white border-b border-ttdk-neutral-100">
-                        <p class="text-[11px] sm:text-xs font-semibold text-ttdk-brand-700 mb-1 sm:mb-2">
-                            Waktu Indonesia Barat (WIB)
-                        </p>
+                        <div class="flex items-center justify-center gap-2 mb-1.5 sm:mb-2">
+                            <p class="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-ttdk-brand-700">
+                                <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                                <span>Lokasi Presensi</span>
+                            </p>
+                            <span class="hidden md:inline-flex items-center gap-1.5 rounded-full bg-ttdk-black/85 text-white px-2.5 py-0.5 text-[11px] font-semibold tabular-nums">
+                                <i class="fa-regular fa-clock text-[10px]" aria-hidden="true"></i>
+                                <span>waktu server : <span id="desktop-server-clock">{{ $serverClockFormatted }}</span> +7</span>
+                            </span>
+                        </div>
 
                         <h2
-                            id="clock"
-                            class="text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-ttdk-black tabular-nums"
+                            id="hero-location-name"
+                            class="text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-ttdk-black leading-tight break-words"
                         >
-                            {{ now('Asia/Jakarta')->format('H:i:s') }}
+                            {{ $lokasiTerakhir ?? 'Lokasi Belum Diperiksa' }}
                         </h2>
 
-                        <p id="current-date" class="text-xs sm:text-sm font-medium text-ttdk-neutral-600 mt-1 sm:mt-2">
+                        <p id="hero-location-sub" class="text-xs sm:text-sm font-medium text-ttdk-neutral-600 mt-1 sm:mt-2">
+                            {{ $lokasiTerakhir ? 'Lokasi presensi hari ini tercatat' : 'Klik Periksa Lokasi GPS untuk mendeteksi lokasi Anda' }}
+                        </p>
+
+                        <p id="current-date" class="text-[11px] sm:text-xs font-medium text-ttdk-neutral-500 mt-1">
                             {{ now('Asia/Jakarta')->locale('id')->translatedFormat('l, d F Y') }}
                         </p>
 
@@ -453,6 +466,17 @@
         </div>
     </div>
 
+    {{-- Floating Server Time Pill (Mobile / Android) --}}
+    <div
+        aria-live="polite"
+        class="md:hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-20 pointer-events-none pb-[env(safe-area-inset-bottom)]"
+    >
+        <div class="inline-flex items-center gap-2 rounded-full bg-ttdk-black/90 text-white backdrop-blur-md shadow-lg border border-white/10 px-3.5 py-1.5 text-xs font-semibold tabular-nums whitespace-nowrap">
+            <span class="w-1.5 h-1.5 rounded-full bg-ttdk-success-500 animate-pulse" aria-hidden="true"></span>
+            <span>waktu server : <span id="floating-server-clock">{{ $serverClockFormatted }}</span> +7</span>
+        </div>
+    </div>
+
     @include('absensi.partials.nav', ['routePrefix' => $routePrefix, 'active' => 'dashboard', 'placement' => 'bottom'])
 @endsection
 
@@ -495,27 +519,37 @@ document.addEventListener('DOMContentLoaded', function () {
         loading: false,
     };
 
-    // 1. Realtime WIB Clock
-    const clockEl = document.getElementById('clock');
+    // 1. Realtime Server WIB Clock
+    const serverNowMs = @js(now('Asia/Jakarta')->timestamp * 1000);
+    const serverOffsetMs = serverNowMs - Date.now();
+    const floatingClockEl = document.getElementById('floating-server-clock');
+    const desktopClockEl = document.getElementById('desktop-server-clock');
     const dateEl = document.getElementById('current-date');
 
     function updateClock() {
-        const now = new Date();
-        clockEl.textContent = new Intl.DateTimeFormat('id-ID', {
+        const now = new Date(Date.now() + serverOffsetMs);
+        const formattedTime = new Intl.DateTimeFormat('id-ID', {
             timeZone: 'Asia/Jakarta',
             hour: '2-digit',
             minute: '2-digit',
-            second: '2-digit',
             hour12: false,
         }).format(now).replaceAll('.', ':');
 
-        dateEl.textContent = new Intl.DateTimeFormat('id-ID', {
-            timeZone: 'Asia/Jakarta',
-            weekday: 'long',
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric',
-        }).format(now);
+        if (floatingClockEl) {
+            floatingClockEl.textContent = formattedTime;
+        }
+        if (desktopClockEl) {
+            desktopClockEl.textContent = formattedTime;
+        }
+        if (dateEl) {
+            dateEl.textContent = new Intl.DateTimeFormat('id-ID', {
+                timeZone: 'Asia/Jakarta',
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+            }).format(now);
+        }
     }
 
     updateClock();
@@ -533,6 +567,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const gpsDescription = document.getElementById('gps-description');
     const gpsIcon = document.getElementById('gps-icon');
     const locationBadge = document.getElementById('location-badge');
+    const heroLocationName = document.getElementById('hero-location-name');
+    const heroLocationSub = document.getElementById('hero-location-sub');
 
     const latitudeEl = document.getElementById('latitude');
     const longitudeEl = document.getElementById('longitude');
@@ -772,6 +808,12 @@ document.addEventListener('DOMContentLoaded', function () {
             'Mengambil koordinat GPS...',
             'Mohon tunggu, perangkat sedang memverifikasi titik lokasi Anda.'
         );
+        if (heroLocationName) {
+            heroLocationName.textContent = 'Memeriksa Lokasi...';
+        }
+        if (heroLocationSub) {
+            heroLocationSub.textContent = 'Sedang mengambil koordinat GPS perangkat';
+        }
 
         try {
             const position = await getBrowserPosition();
@@ -818,6 +860,14 @@ document.addEventListener('DOMContentLoaded', function () {
                 'Lokasi berhasil diverifikasi',
                 result.message
             );
+            if (heroLocationName) {
+                heroLocationName.textContent = result.lokasi || 'Area Layanan PKM Merdeka';
+            }
+            if (heroLocationSub) {
+                heroLocationSub.textContent = result.jarak !== null && result.jarak !== undefined
+                    ? `Jarak ${result.jarak.toLocaleString('id-ID')} meter — Lokasi terverifikasi`
+                    : (result.message || 'Lokasi terverifikasi');
+            }
 
             window.showOperationAlert?.({
                 icon: 'success',
@@ -828,6 +878,12 @@ document.addEventListener('DOMContentLoaded', function () {
         } catch (error) {
             state.locationValid = false;
             setLocationStatus('error', 'Verifikasi lokasi gagal', error.message);
+            if (heroLocationName) {
+                heroLocationName.textContent = 'Lokasi Tidak Valid';
+            }
+            if (heroLocationSub) {
+                heroLocationSub.textContent = error.message || 'Lokasi tidak memenuhi syarat presensi.';
+            }
 
             window.showOperationAlert?.({
                 icon: 'error',
