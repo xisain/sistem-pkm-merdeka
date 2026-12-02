@@ -30,6 +30,16 @@ use Illuminate\Support\Carbon;
     'jarak_keluar_meter',
     'status',
     'keterangan',
+    'foto_masuk_path',
+    'foto_keluar_path',
+    'ip_masuk',
+    'ip_keluar',
+    'user_agent_masuk',
+    'user_agent_keluar',
+    'device_hash_masuk',
+    'device_hash_keluar',
+    'is_anomali',
+    'catatan_anomali',
 ])]
 class Absensi extends Model
 {
@@ -43,6 +53,7 @@ class Absensi extends Model
      */
     protected $attributes = [
         'status' => 'Hadir',
+        'is_anomali' => false,
     ];
 
     /**
@@ -60,6 +71,7 @@ class Absensi extends Model
             'longitude_keluar' => 'float',
             'akurasi_keluar' => 'float',
             'jarak_keluar_meter' => 'integer',
+            'is_anomali' => 'boolean',
         ];
     }
 

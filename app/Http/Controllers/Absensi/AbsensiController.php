@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Absensi;
 
+use App\Enums\Absensi\TingkatAnomali;
+use App\Enums\Absensi\TipeEventAudit;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Absensi\CheckLokasiRequest;
 use App\Http\Requests\Absensi\SubmitAbsensiRequest;
@@ -12,7 +14,10 @@ use App\Models\AbsensiPengaturan;
 use App\Models\Master\Lokasi;
 use App\Models\Master\Pegawai;
 use App\Models\Master\Unit;
+use App\Models\User;
 use App\Services\Absensi\AbsensiRekapService;
+use App\Services\Absensi\AbsensiSecurityService;
+use App\Services\Absensi\AbsensiSelfieService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -21,6 +26,9 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AbsensiController extends Controller
 {
@@ -124,37 +132,15 @@ class AbsensiController extends Controller
     /**
      * Record attendance check-in (Presensi Masuk) for today.
      */
-    public function masuk(SubmitAbsensiRequest $request): JsonResponse
-    {
+    public function masuk(
+        SubmitAbsensiRequest $request,
+        AbsensiSecurityService $securityService,
+        AbsensiSelfieService $selfieService,
+    ): JsonResponse {
         $validated = $request->validated();
         $user = $request->user();
         $now = now(self::TIMEZONE);
         $today = $now->toDateString();
-
-        $latitude = (float) $validated['latitude'];
-        $longitude = (float) $validated['longitude'];
-        $accuracy = isset($validated['accuracy']) ? (float) $validated['accuracy'] : null;
-
-        $resolved = $this->resolveNearestLokasi($latitude, $longitude);
-        if (! $resolved['valid'] && $resolved['lokasi']?->radius_meter !== null) {
-            return response()->json([
-                'message' => "Lokasi di luar radius {$resolved['lokasi']->radius_meter} meter dari {$resolved['lokasi']->nama_lokasi}.",
-            ], 422);
-        }
-
-        $pegawai = Pegawai::query()->where('user_id', $user->id)->first();
-        $pengaturan = AbsensiPengaturan::current();
-
-        if ($pengaturan->batas_awal_masuk !== null && $now->format('H:i:s') < $pengaturan->batas_awal_masuk) {
-            $batasAwal = substr((string) $pengaturan->batas_awal_masuk, 0, 5);
-
-            return response()->json([
-                'message' => "Presensi masuk baru dapat dilakukan mulai pukul {$batasAwal} WIB.",
-            ], 422);
-        }
-
-        $jadwalHariIni = $pengaturan->resolveScheduleForDate($now, $pegawai?->shift_tim);
-        $isTerlambat = $jadwalHariIni['batas_terlambat'] !== null && $now->format('H:i:s') > $jadwalHariIni['batas_terlambat'];
 
         $existing = Absensi::query()
             ->where('user_id', $user->id)
@@ -167,23 +153,55 @@ class AbsensiController extends Controller
             ], 422);
         }
 
-        $absensi = DB::transaction(function () use ($user, $pegawai, $today, $now, $latitude, $longitude, $accuracy, $resolved, $validated): Absensi {
+        $pegawai = Pegawai::query()->where('user_id', $user->id)->first();
+        $pengaturan = AbsensiPengaturan::current();
+
+        $check = $this->runSecurityChecks(
+            request: $request,
+            validated: $validated,
+            user: $user,
+            pegawai: $pegawai,
+            pengaturan: $pengaturan,
+            now: $now,
+            tipe: 'masuk',
+            securityService: $securityService,
+            selfieService: $selfieService,
+        );
+
+        if ($check['error'] !== null) {
+            return $check['error'];
+        }
+
+        $jadwalHariIni = $pengaturan->resolveScheduleForDate($now, $pegawai?->shift_tim);
+        $isTerlambat = $jadwalHariIni['batas_terlambat'] !== null && $now->format('H:i:s') > $jadwalHariIni['batas_terlambat'];
+        $resolved = $check['resolved'];
+
+        $absensi = DB::transaction(function () use ($user, $pegawai, $today, $now, $check, $resolved, $validated, $request): Absensi {
             $record = Absensi::query()
                 ->where('user_id', $user->id)
                 ->whereDate('tanggal', $today)
                 ->lockForUpdate()
                 ->first();
 
+            $mergedAnomali = ($record?->is_anomali ?? false) || $check['is_anomali'];
+            $mergedCatatan = $this->mergeAnomalyNote($record?->catatan_anomali, $check['catatan_anomali']);
+
             $payload = [
                 'pegawai_id' => $pegawai?->id,
                 'lokasi_masuk_id' => $resolved['lokasi']?->id,
                 'jam_masuk' => $now->format('H:i:s'),
-                'latitude_masuk' => $latitude,
-                'longitude_masuk' => $longitude,
-                'akurasi_masuk' => $accuracy,
+                'latitude_masuk' => $check['latitude'],
+                'longitude_masuk' => $check['longitude'],
+                'akurasi_masuk' => $check['accuracy'],
                 'jarak_masuk_meter' => $resolved['jarak'],
                 'status' => 'Hadir',
                 'keterangan' => $validated['keterangan'] ?? null,
+                'foto_masuk_path' => $check['foto_path'],
+                'ip_masuk' => $request->ip(),
+                'user_agent_masuk' => $request->userAgent() ? substr((string) $request->userAgent(), 0, 255) : null,
+                'device_hash_masuk' => $check['device_hash'],
+                'is_anomali' => $mergedAnomali,
+                'catatan_anomali' => $mergedCatatan,
             ];
 
             if ($record !== null) {
@@ -197,6 +215,22 @@ class AbsensiController extends Controller
                 'tanggal' => $today,
             ], $payload));
         });
+
+        if ($check['multi_account_other'] !== null) {
+            $this->recordMultiAccountFlagAudit(
+                securityService: $securityService,
+                request: $request,
+                user: $user,
+                pegawai: $pegawai,
+                absensi: $absensi,
+                otherRecord: $check['multi_account_other'],
+                deviceHash: $check['device_hash'],
+                latitude: $check['latitude'],
+                longitude: $check['longitude'],
+                accuracy: $check['accuracy'],
+                tipe: 'masuk',
+            );
+        }
 
         $absensi->loadMissing(['lokasiMasuk:id,nama_lokasi', 'lokasiKeluar:id,nama_lokasi']);
         $jamMasukFormatted = substr((string) $absensi->jam_masuk, 0, 5);
@@ -213,6 +247,7 @@ class AbsensiController extends Controller
                 'durasi' => $absensi->durasiKerja(),
                 'status' => $absensi->status,
                 'terlambat' => $isTerlambat,
+                'is_anomali' => $absensi->is_anomali,
                 'lokasi_masuk' => $absensi->lokasiMasuk?->nama_lokasi,
             ],
         ]);
@@ -221,8 +256,11 @@ class AbsensiController extends Controller
     /**
      * Record attendance check-out (Presensi Keluar) for today.
      */
-    public function keluar(SubmitAbsensiRequest $request): JsonResponse
-    {
+    public function keluar(
+        SubmitAbsensiRequest $request,
+        AbsensiSecurityService $securityService,
+        AbsensiSelfieService $selfieService,
+    ): JsonResponse {
         $validated = $request->validated();
         $user = $request->user();
         $now = now(self::TIMEZONE);
@@ -245,34 +283,83 @@ class AbsensiController extends Controller
             ], 422);
         }
 
-        $latitude = (float) $validated['latitude'];
-        $longitude = (float) $validated['longitude'];
-        $accuracy = isset($validated['accuracy']) ? (float) $validated['accuracy'] : null;
+        $pegawai = Pegawai::query()->where('user_id', $user->id)->first();
+        $pengaturan = AbsensiPengaturan::current();
 
-        $resolved = $this->resolveNearestLokasi($latitude, $longitude);
-        if (! $resolved['valid'] && $resolved['lokasi']?->radius_meter !== null) {
+        $check = $this->runSecurityChecks(
+            request: $request,
+            validated: $validated,
+            user: $user,
+            pegawai: $pegawai,
+            pengaturan: $pengaturan,
+            now: $now,
+            tipe: 'keluar',
+            securityService: $securityService,
+            selfieService: $selfieService,
+        );
+
+        if ($check['error'] !== null) {
+            return $check['error'];
+        }
+
+        $resolved = $check['resolved'];
+
+        $updatedAbsensi = DB::transaction(function () use ($absensi, $now, $check, $resolved, $request): ?Absensi {
+            $locked = Absensi::query()
+                ->where('id', $absensi->id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($locked === null || $locked->jam_keluar !== null) {
+                return null;
+            }
+
+            $locked->update([
+                'lokasi_keluar_id' => $resolved['lokasi']?->id,
+                'jam_keluar' => $now->format('H:i:s'),
+                'latitude_keluar' => $check['latitude'],
+                'longitude_keluar' => $check['longitude'],
+                'akurasi_keluar' => $check['accuracy'],
+                'jarak_keluar_meter' => $resolved['jarak'],
+                'foto_keluar_path' => $check['foto_path'],
+                'ip_keluar' => $request->ip(),
+                'user_agent_keluar' => $request->userAgent() ? substr((string) $request->userAgent(), 0, 255) : null,
+                'device_hash_keluar' => $check['device_hash'],
+                'is_anomali' => $locked->is_anomali || $check['is_anomali'],
+                'catatan_anomali' => $this->mergeAnomalyNote($locked->catatan_anomali, $check['catatan_anomali']),
+            ]);
+
+            return $locked;
+        });
+
+        if ($updatedAbsensi === null) {
             return response()->json([
-                'message' => "Lokasi di luar radius {$resolved['lokasi']->radius_meter} meter dari {$resolved['lokasi']->nama_lokasi}.",
+                'message' => 'Anda sudah melakukan presensi keluar hari ini.',
             ], 422);
         }
 
-        $absensi->update([
-            'lokasi_keluar_id' => $resolved['lokasi']?->id,
-            'jam_keluar' => $now->format('H:i:s'),
-            'latitude_keluar' => $latitude,
-            'longitude_keluar' => $longitude,
-            'akurasi_keluar' => $accuracy,
-            'jarak_keluar_meter' => $resolved['jarak'],
-        ]);
+        if ($check['multi_account_other'] !== null) {
+            $this->recordMultiAccountFlagAudit(
+                securityService: $securityService,
+                request: $request,
+                user: $user,
+                pegawai: $pegawai,
+                absensi: $updatedAbsensi,
+                otherRecord: $check['multi_account_other'],
+                deviceHash: $check['device_hash'],
+                latitude: $check['latitude'],
+                longitude: $check['longitude'],
+                accuracy: $check['accuracy'],
+                tipe: 'keluar',
+            );
+        }
 
-        $absensi->loadMissing(['lokasiMasuk:id,nama_lokasi', 'lokasiKeluar:id,nama_lokasi']);
+        $updatedAbsensi->loadMissing(['lokasiMasuk:id,nama_lokasi', 'lokasiKeluar:id,nama_lokasi']);
 
-        $pegawai = Pegawai::query()->where('user_id', $user->id)->first();
-        $pengaturan = AbsensiPengaturan::current();
         $jadwalHariIni = $pengaturan->resolveScheduleForDate($now, $pegawai?->shift_tim);
         $isPulangCepat = $jadwalHariIni['jam_pulang'] !== null && $now->format('H:i:s') < $jadwalHariIni['jam_pulang'];
 
-        $jamKeluarFormatted = substr((string) $absensi->jam_keluar, 0, 5);
+        $jamKeluarFormatted = substr((string) $updatedAbsensi->jam_keluar, 0, 5);
         $message = $isPulangCepat
             ? "Presensi keluar berhasil dicatat pada pukul {$jamKeluarFormatted} WIB (Pulang Cepat)."
             : "Presensi keluar berhasil dicatat pada pukul {$jamKeluarFormatted} WIB.";
@@ -281,14 +368,35 @@ class AbsensiController extends Controller
             'message' => $message,
             'data' => [
                 'tanggal' => $today,
-                'jam_masuk' => substr((string) $absensi->jam_masuk, 0, 5),
-                'jam_keluar' => substr((string) $absensi->jam_keluar, 0, 5),
-                'durasi' => $absensi->durasiKerja(),
-                'status' => $absensi->status,
-                'lokasi_masuk' => $absensi->lokasiMasuk?->nama_lokasi,
-                'lokasi_keluar' => $absensi->lokasiKeluar?->nama_lokasi,
+                'jam_masuk' => substr((string) $updatedAbsensi->jam_masuk, 0, 5),
+                'jam_keluar' => $jamKeluarFormatted,
+                'durasi' => $updatedAbsensi->durasiKerja(),
+                'status' => $updatedAbsensi->status,
+                'is_anomali' => $updatedAbsensi->is_anomali,
+                'lokasi_masuk' => $updatedAbsensi->lokasiMasuk?->nama_lokasi,
+                'lokasi_keluar' => $updatedAbsensi->lokasiKeluar?->nama_lokasi,
             ],
         ]);
+    }
+
+    /**
+     * Serve private check-in or check-out selfie photo to authorized users only.
+     */
+    public function foto(Request $request, Absensi $absensi, string $tipe): StreamedResponse
+    {
+        $user = $request->user()->loadMissing('role');
+        $isAuthorized = $user->id === $absensi->user_id
+            || $user->hasRole('admin', 'programmer', 'kapus', 'kepala_tu');
+
+        abort_unless($isAuthorized, 403);
+
+        $path = $tipe === 'keluar' ? $absensi->foto_keluar_path : $absensi->foto_masuk_path;
+
+        if ($path === null || ! Storage::disk('local')->exists($path)) {
+            abort(404);
+        }
+
+        return Storage::disk('local')->response($path);
     }
 
     /**
@@ -451,7 +559,7 @@ class AbsensiController extends Controller
     }
 
     /**
-     * Update global attendance working hours configuration.
+     * Update global attendance working hours and security configuration.
      */
     public function updatePengaturan(UpdateAbsensiPengaturanRequest $request): RedirectResponse
     {
@@ -471,9 +579,18 @@ class AbsensiController extends Controller
             'batas_akhir_pulang' => filled($validated['batas_akhir_pulang'] ?? null)
                 ? $validated['batas_akhir_pulang'].':00'
                 : null,
+            'wajib_selfie' => $request->boolean('wajib_selfie'),
+            'maks_akurasi_gps_meter' => filled($validated['maks_akurasi_gps_meter'] ?? null)
+                ? (int) $validated['maks_akurasi_gps_meter']
+                : null,
+            'blokir_multi_akun_perangkat' => $request->boolean('blokir_multi_akun_perangkat'),
+            'wajib_wifi_kantor' => $request->boolean('wajib_wifi_kantor'),
+            'daftar_ip_kantor' => filled($validated['daftar_ip_kantor'] ?? null)
+                ? trim((string) $validated['daftar_ip_kantor'])
+                : null,
         ]);
 
-        return back()->with('success', 'Pengaturan jam kerja absensi berhasil disimpan.');
+        return back()->with('success', 'Pengaturan jam kerja dan keamanan absensi berhasil disimpan.');
     }
 
     /**
@@ -494,6 +611,300 @@ class AbsensiController extends Controller
         });
 
         return back()->with('success', 'Pembagian shift Tim A / Tim B pegawai berhasil diperbarui.');
+    }
+
+    /**
+     * Execute the full security validation pipeline for check-in or check-out.
+     *
+     * @param  array<string, mixed>  $validated
+     * @return array{
+     *     error: ?JsonResponse,
+     *     latitude: float,
+     *     longitude: float,
+     *     accuracy: ?float,
+     *     resolved: array{lokasi: ?Lokasi, jarak: ?int, valid: bool},
+     *     device_hash: string,
+     *     foto_path: ?string,
+     *     is_anomali: bool,
+     *     catatan_anomali: ?string,
+     *     multi_account_other: ?Absensi
+     * }
+     */
+    private function runSecurityChecks(
+        SubmitAbsensiRequest $request,
+        array $validated,
+        User $user,
+        ?Pegawai $pegawai,
+        AbsensiPengaturan $pengaturan,
+        Carbon $now,
+        string $tipe,
+        AbsensiSecurityService $securityService,
+        AbsensiSelfieService $selfieService,
+    ): array {
+        $today = $now->toDateString();
+        $latitude = (float) $validated['latitude'];
+        $longitude = (float) $validated['longitude'];
+        $accuracy = isset($validated['accuracy']) ? (float) $validated['accuracy'] : null;
+        $deviceHash = $securityService->resolveDeviceHash($request, $validated['device_id'] ?? null);
+
+        $emptyFailure = static fn (string $message): array => [
+            'error' => response()->json(['message' => $message], 422),
+            'latitude' => $latitude,
+            'longitude' => $longitude,
+            'accuracy' => $accuracy,
+            'resolved' => ['lokasi' => null, 'jarak' => null, 'valid' => false],
+            'device_hash' => $deviceHash,
+            'foto_path' => null,
+            'is_anomali' => false,
+            'catatan_anomali' => null,
+            'multi_account_other' => null,
+        ];
+
+        // 1. Time window checks
+        if ($tipe === 'masuk' && $pengaturan->batas_awal_masuk !== null && $now->format('H:i:s') < $pengaturan->batas_awal_masuk) {
+            $batasAwal = substr((string) $pengaturan->batas_awal_masuk, 0, 5);
+            $msg = "Presensi masuk baru dapat dilakukan mulai pukul {$batasAwal} WIB.";
+            $securityService->recordAudit(
+                tipeEvent: TipeEventAudit::GagalBatasWaktu,
+                tingkat: TingkatAnomali::Peringatan,
+                deskripsi: $msg,
+                userId: $user->id,
+                pegawaiId: $pegawai?->id,
+                actorUserId: $user->id,
+                request: $request,
+                deviceHash: $deviceHash,
+                latitude: $latitude,
+                longitude: $longitude,
+                akurasiGps: $accuracy,
+                metadata: ['tipe' => $tipe, 'waktu' => $now->format('H:i:s'), 'batas_awal_masuk' => $pengaturan->batas_awal_masuk],
+            );
+
+            return $emptyFailure($msg);
+        }
+
+        if ($tipe === 'keluar' && $pengaturan->batas_akhir_pulang !== null && $now->format('H:i:s') > $pengaturan->batas_akhir_pulang) {
+            $batasAkhir = substr((string) $pengaturan->batas_akhir_pulang, 0, 5);
+            $msg = "Batas akhir presensi keluar pukul {$batasAkhir} WIB telah terlewati.";
+            $securityService->recordAudit(
+                tipeEvent: TipeEventAudit::GagalBatasWaktu,
+                tingkat: TingkatAnomali::Peringatan,
+                deskripsi: $msg,
+                userId: $user->id,
+                pegawaiId: $pegawai?->id,
+                actorUserId: $user->id,
+                request: $request,
+                deviceHash: $deviceHash,
+                latitude: $latitude,
+                longitude: $longitude,
+                akurasiGps: $accuracy,
+                metadata: ['tipe' => $tipe, 'waktu' => $now->format('H:i:s'), 'batas_akhir_pulang' => $pengaturan->batas_akhir_pulang],
+            );
+
+            return $emptyFailure($msg);
+        }
+
+        // 2. GPS radius & accuracy
+        $resolved = $this->resolveNearestLokasi($latitude, $longitude);
+        if (! $resolved['valid'] && $resolved['lokasi']?->radius_meter !== null) {
+            $msg = "Lokasi di luar radius {$resolved['lokasi']->radius_meter} meter dari {$resolved['lokasi']->nama_lokasi}.";
+            $securityService->recordAudit(
+                tipeEvent: TipeEventAudit::GagalRadius,
+                tingkat: TingkatAnomali::Peringatan,
+                deskripsi: $msg,
+                userId: $user->id,
+                pegawaiId: $pegawai?->id,
+                actorUserId: $user->id,
+                request: $request,
+                deviceHash: $deviceHash,
+                latitude: $latitude,
+                longitude: $longitude,
+                akurasiGps: $accuracy,
+                metadata: ['tipe' => $tipe, 'jarak_meter' => $resolved['jarak'], 'lokasi' => $resolved['lokasi']->nama_lokasi],
+            );
+
+            return $emptyFailure($msg);
+        }
+
+        $accuracyCheck = $securityService->validateGpsAccuracy($accuracy, $pengaturan);
+        if (! $accuracyCheck['valid']) {
+            $msg = $accuracyCheck['message'] ?? 'Akurasi GPS tidak memenuhi syarat keamanan.';
+            $securityService->recordAudit(
+                tipeEvent: TipeEventAudit::GagalAkurasiGps,
+                tingkat: TingkatAnomali::Peringatan,
+                deskripsi: $msg,
+                userId: $user->id,
+                pegawaiId: $pegawai?->id,
+                actorUserId: $user->id,
+                request: $request,
+                deviceHash: $deviceHash,
+                latitude: $latitude,
+                longitude: $longitude,
+                akurasiGps: $accuracy,
+                metadata: ['tipe' => $tipe, 'maks_akurasi_gps_meter' => $pengaturan->maks_akurasi_gps_meter],
+            );
+
+            return $emptyFailure($msg);
+        }
+
+        // 3. Office WiFi / IP check
+        $clientIp = (string) $request->ip();
+        if (! $securityService->validateOfficeIp($clientIp, $pengaturan)) {
+            $msg = 'Presensi hanya diperbolehkan melalui jaringan WiFi / IP kantor Puskesmas.';
+            $securityService->recordAudit(
+                tipeEvent: TipeEventAudit::GagalIpKantor,
+                tingkat: TingkatAnomali::Peringatan,
+                deskripsi: "{$msg} (IP: {$clientIp})",
+                userId: $user->id,
+                pegawaiId: $pegawai?->id,
+                actorUserId: $user->id,
+                request: $request,
+                deviceHash: $deviceHash,
+                latitude: $latitude,
+                longitude: $longitude,
+                akurasiGps: $accuracy,
+                metadata: ['tipe' => $tipe, 'ip' => $clientIp],
+            );
+
+            return $emptyFailure($msg);
+        }
+
+        // 4. Multi-account device detection
+        $otherRecord = $securityService->detectMultiAccountDevice($deviceHash, $user->id, $today);
+        $isAnomali = false;
+        $catatanAnomali = null;
+
+        if ($otherRecord !== null) {
+            $otherName = $otherRecord->pegawai?->nama ?? $otherRecord->user?->name ?? 'pegawai lain';
+
+            if ($pengaturan->blokir_multi_akun_perangkat) {
+                $msg = "Perangkat ini sudah digunakan oleh {$otherName} pada hari yang sama. Presensi diblokir oleh kebijakan keamanan.";
+                $securityService->recordAudit(
+                    tipeEvent: TipeEventAudit::MultiAkunPerangkat,
+                    tingkat: TingkatAnomali::Kritis,
+                    deskripsi: $msg,
+                    userId: $user->id,
+                    pegawaiId: $pegawai?->id,
+                    actorUserId: $user->id,
+                    request: $request,
+                    deviceHash: $deviceHash,
+                    latitude: $latitude,
+                    longitude: $longitude,
+                    akurasiGps: $accuracy,
+                    metadata: ['tipe' => $tipe, 'diblokir' => true, 'akun_lain_user_id' => $otherRecord->user_id],
+                );
+
+                return $emptyFailure($msg);
+            }
+
+            $isAnomali = true;
+            $catatanAnomali = "Perangkat yang sama digunakan oleh {$otherName} pada hari yang sama ({$tipe}).";
+        }
+
+        // 5. Selfie verification & storage
+        $fotoBase64 = $validated['foto_selfie'] ?? null;
+        $fotoPath = null;
+
+        if ($pengaturan->wajib_selfie && ! filled($fotoBase64)) {
+            $msg = 'Foto selfie langsung wajib diambil sebelum melakukan presensi.';
+            $securityService->recordAudit(
+                tipeEvent: TipeEventAudit::GagalSelfie,
+                tingkat: TingkatAnomali::Peringatan,
+                deskripsi: $msg,
+                userId: $user->id,
+                pegawaiId: $pegawai?->id,
+                actorUserId: $user->id,
+                request: $request,
+                deviceHash: $deviceHash,
+                latitude: $latitude,
+                longitude: $longitude,
+                akurasiGps: $accuracy,
+                metadata: ['tipe' => $tipe, 'alasan' => 'kosong'],
+            );
+
+            return $emptyFailure($msg);
+        }
+
+        if (filled($fotoBase64)) {
+            try {
+                $fotoPath = $selfieService->storeBase64Selfie((string) $fotoBase64, $user->id, $today, $tipe);
+            } catch (InvalidArgumentException $exception) {
+                $msg = $exception->getMessage();
+                $securityService->recordAudit(
+                    tipeEvent: TipeEventAudit::GagalSelfie,
+                    tingkat: TingkatAnomali::Peringatan,
+                    deskripsi: $msg,
+                    userId: $user->id,
+                    pegawaiId: $pegawai?->id,
+                    actorUserId: $user->id,
+                    request: $request,
+                    deviceHash: $deviceHash,
+                    latitude: $latitude,
+                    longitude: $longitude,
+                    akurasiGps: $accuracy,
+                    metadata: ['tipe' => $tipe, 'alasan' => 'format_tidak_valid'],
+                );
+
+                return $emptyFailure($msg);
+            }
+        }
+
+        return [
+            'error' => null,
+            'latitude' => $latitude,
+            'longitude' => $longitude,
+            'accuracy' => $accuracy,
+            'resolved' => $resolved,
+            'device_hash' => $deviceHash,
+            'foto_path' => $fotoPath,
+            'is_anomali' => $isAnomali,
+            'catatan_anomali' => $catatanAnomali,
+            'multi_account_other' => $otherRecord,
+        ];
+    }
+
+    private function recordMultiAccountFlagAudit(
+        AbsensiSecurityService $securityService,
+        SubmitAbsensiRequest $request,
+        User $user,
+        ?Pegawai $pegawai,
+        Absensi $absensi,
+        Absensi $otherRecord,
+        string $deviceHash,
+        float $latitude,
+        float $longitude,
+        ?float $accuracy,
+        string $tipe,
+    ): void {
+        $otherName = $otherRecord->pegawai?->nama ?? $otherRecord->user?->name ?? 'pegawai lain';
+
+        $securityService->recordAudit(
+            tipeEvent: TipeEventAudit::MultiAkunPerangkat,
+            tingkat: TingkatAnomali::Peringatan,
+            deskripsi: "Terdeteksi penggunaan 1 perangkat bersama {$otherName} saat presensi {$tipe}.",
+            userId: $user->id,
+            pegawaiId: $pegawai?->id,
+            absensiId: $absensi->id,
+            actorUserId: $user->id,
+            request: $request,
+            deviceHash: $deviceHash,
+            latitude: $latitude,
+            longitude: $longitude,
+            akurasiGps: $accuracy,
+            metadata: ['tipe' => $tipe, 'diblokir' => false, 'akun_lain_user_id' => $otherRecord->user_id],
+        );
+    }
+
+    private function mergeAnomalyNote(?string $existing, ?string $new): ?string
+    {
+        if (! filled($new)) {
+            return $existing;
+        }
+
+        if (! filled($existing)) {
+            return $new;
+        }
+
+        return "{$existing} | {$new}";
     }
 
     /**

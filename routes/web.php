@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Absensi\AbsensiAuditController;
 use App\Http\Controllers\Absensi\AbsensiController;
+use App\Http\Controllers\Absensi\AbsensiPengajuanController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Master\JabatanController;
@@ -47,17 +49,40 @@ Route::post('logout', [LoginController::class, 'logout'])
 $registerAbsensiRoutes = static function (): void {
     Route::prefix('absensi')->name('absensi.')->group(function (): void {
         Route::get('/', [AbsensiController::class, 'absensiPage'])->name('dashboard');
-        Route::post('/cek-lokasi', [AbsensiController::class, 'cekLokasi'])->name('cek-lokasi');
-        Route::post('/masuk', [AbsensiController::class, 'masuk'])->name('masuk');
-        Route::post('/keluar', [AbsensiController::class, 'keluar'])->name('keluar');
+        Route::post('/cek-lokasi', [AbsensiController::class, 'cekLokasi'])
+            ->middleware('throttle:absensi-check')
+            ->name('cek-lokasi');
+        Route::post('/masuk', [AbsensiController::class, 'masuk'])
+            ->middleware('throttle:absensi-submit')
+            ->name('masuk');
+        Route::post('/keluar', [AbsensiController::class, 'keluar'])
+            ->middleware('throttle:absensi-submit')
+            ->name('keluar');
         Route::get('/data', [AbsensiController::class, 'index'])->name('index');
+        Route::get('/foto/{absensi}/{tipe}', [AbsensiController::class, 'foto'])
+            ->whereIn('tipe', ['masuk', 'keluar'])
+            ->name('foto');
         Route::get('/rekap', [AbsensiController::class, 'rekap'])->name('rekap');
         Route::get('/rekap/export', [AbsensiController::class, 'exportRekap'])->name('rekap.export');
+
+        Route::prefix('pengajuan')->name('pengajuan.')->group(function (): void {
+            Route::get('/', [AbsensiPengajuanController::class, 'index'])->name('index');
+            Route::get('/buat', [AbsensiPengajuanController::class, 'create'])->name('create');
+            Route::post('/', [AbsensiPengajuanController::class, 'store'])->name('store');
+            Route::get('/{pengajuan}/lampiran', [AbsensiPengajuanController::class, 'lampiran'])->name('lampiran');
+        });
 
         Route::middleware('role:admin,programmer,kapus,kepala_tu')->group(function (): void {
             Route::get('/pengaturan', [AbsensiController::class, 'pengaturan'])->name('pengaturan');
             Route::put('/pengaturan', [AbsensiController::class, 'updatePengaturan'])->name('pengaturan.update');
             Route::put('/pengaturan/shift', [AbsensiController::class, 'updateShiftPegawai'])->name('pengaturan.shift');
+
+            Route::post('/pengajuan/{pengajuan}/setujui', [AbsensiPengajuanController::class, 'approve'])->name('pengajuan.approve');
+            Route::post('/pengajuan/{pengajuan}/tolak', [AbsensiPengajuanController::class, 'reject'])->name('pengajuan.reject');
+
+            Route::get('/audit', [AbsensiAuditController::class, 'index'])->name('audit.index');
+            Route::post('/audit/{auditLog}/tinjau', [AbsensiAuditController::class, 'markReviewed'])->name('audit.review');
+            Route::post('/audit/tinjau-semua', [AbsensiAuditController::class, 'markAllReviewed'])->name('audit.review-all');
         });
     });
 };

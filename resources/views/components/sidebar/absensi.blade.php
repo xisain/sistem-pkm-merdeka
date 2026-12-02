@@ -40,6 +40,12 @@
             'href' => $resolveAbsensiRoute('rekap'),
             'active' => request()->routeIs('absensi.rekap*', '*.absensi.rekap*'),
         ],
+        [
+            'label' => 'Pengajuan',
+            'icon' => 'fa-file-signature',
+            'href' => $resolveAbsensiRoute('pengajuan.index'),
+            'active' => request()->routeIs('absensi.pengajuan*', '*.absensi.pengajuan*'),
+        ],
     ];
 
     if (auth()->user()?->hasRole('admin', 'programmer', 'kapus', 'kepala_tu')) {
@@ -48,6 +54,12 @@
             'icon' => 'fa-clock',
             'href' => $resolveAbsensiRoute('pengaturan'),
             'active' => request()->routeIs('absensi.pengaturan*', '*.absensi.pengaturan*'),
+        ];
+        $absensiItems[] = [
+            'label' => 'Audit & Anomali',
+            'icon' => 'fa-shield-halved',
+            'href' => $resolveAbsensiRoute('audit.index'),
+            'active' => request()->routeIs('absensi.audit*', '*.absensi.audit*'),
         ];
     }
 @endphp

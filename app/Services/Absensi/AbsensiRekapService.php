@@ -13,6 +13,18 @@ class AbsensiRekapService
     private const string TIMEZONE = 'Asia/Jakarta';
 
     /**
+     * Status-to-code mapping for approved non-present attendance statuses.
+     *
+     * @var array<string, string>
+     */
+    private const array NON_HADIR_CODES = [
+        'Izin' => 'I',
+        'Sakit' => 'S',
+        'Cuti' => 'C',
+        'Dinas Luar' => 'DL',
+    ];
+
+    /**
      * Build a monthly Excel-style attendance matrix for the given employees.
      *
      * @param  Collection<int, Pegawai>  $pegawais
@@ -34,7 +46,8 @@ class AbsensiRekapService
      *             terlambat: bool,
      *             pulang_cepat: bool,
      *             is_working_day: bool,
-     *             status: ?string
+     *             status: ?string,
+     *             kode_status: ?string
      *         }>,
      *         summary: array{
      *             hadir: int,
@@ -42,7 +55,11 @@ class AbsensiRekapService
      *             terlambat: int,
      *             pulang_cepat: int,
      *             belum_pulang: int,
-     *             tidak_hadir: int
+     *             tidak_hadir: int,
+     *             izin: int,
+     *             sakit: int,
+     *             cuti: int,
+     *             dinas_luar: int
      *         }
      *     }>
      * }
@@ -127,6 +144,10 @@ class AbsensiRekapService
             $pulangCepatCount = 0;
             $belumPulang = 0;
             $tidakHadir = 0;
+            $izinCount = 0;
+            $sakitCount = 0;
+            $cutiCount = 0;
+            $dinasLuarCount = 0;
 
             foreach ($days as $dayInfo) {
                 $day = $dayInfo['day'];
@@ -139,6 +160,10 @@ class AbsensiRekapService
 
                 $masukShort = $jamMasukRaw !== null ? substr($jamMasukRaw, 0, 5) : null;
                 $keluarShort = $jamKeluarRaw !== null ? substr($jamKeluarRaw, 0, 5) : null;
+
+                $kodeStatus = $record?->status !== null
+                    ? (self::NON_HADIR_CODES[$record->status] ?? null)
+                    : null;
 
                 $isTerlambat = $record !== null && (
                     $record->status === 'Terlambat'
@@ -166,6 +191,14 @@ class AbsensiRekapService
                     if ($isPulangCepat) {
                         $pulangCepatCount++;
                     }
+                } elseif ($kodeStatus !== null) {
+                    match ($record?->status) {
+                        'Izin' => $izinCount++,
+                        'Sakit' => $sakitCount++,
+                        'Cuti' => $cutiCount++,
+                        'Dinas Luar' => $dinasLuarCount++,
+                        default => null,
+                    };
                 } elseif ($schedule['is_working_day'] && $dayInfo['date'] <= $todayDate) {
                     $tidakHadir++;
                 }
@@ -177,6 +210,7 @@ class AbsensiRekapService
                     'pulang_cepat' => $isPulangCepat,
                     'is_working_day' => $schedule['is_working_day'],
                     'status' => $record?->status,
+                    'kode_status' => $kodeStatus,
                 ];
             }
 
@@ -190,6 +224,10 @@ class AbsensiRekapService
                     'pulang_cepat' => $pulangCepatCount,
                     'belum_pulang' => $belumPulang,
                     'tidak_hadir' => $tidakHadir,
+                    'izin' => $izinCount,
+                    'sakit' => $sakitCount,
+                    'cuti' => $cutiCount,
+                    'dinas_luar' => $dinasLuarCount,
                 ],
             ];
         }
@@ -230,6 +268,10 @@ class AbsensiRekapService
         $headers[] = 'Terlambat';
         $headers[] = 'Pulang Cepat';
         $headers[] = 'Belum Pulang';
+        $headers[] = 'Izin';
+        $headers[] = 'Sakit';
+        $headers[] = 'Cuti';
+        $headers[] = 'Dinas Luar';
 
         $handle = fopen('php://temp', 'r+');
 
@@ -255,7 +297,7 @@ class AbsensiRekapService
 
             foreach ($matrix['days'] as $dayInfo) {
                 $cell = $row['cells'][$dayInfo['day']];
-                $line[] = $cell['masuk'] ?? '-';
+                $line[] = $cell['masuk'] ?? ($cell['kode_status'] ?? '-');
                 $line[] = $cell['keluar'] ?? '-';
             }
 
@@ -263,6 +305,10 @@ class AbsensiRekapService
             $line[] = (string) $summary['terlambat'];
             $line[] = (string) $summary['pulang_cepat'];
             $line[] = (string) $summary['belum_pulang'];
+            $line[] = (string) $summary['izin'];
+            $line[] = (string) $summary['sakit'];
+            $line[] = (string) $summary['cuti'];
+            $line[] = (string) $summary['dinas_luar'];
 
             fputcsv($handle, $line);
         }

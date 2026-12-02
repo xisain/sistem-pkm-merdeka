@@ -11,7 +11,7 @@
         $hasActiveFilter = request()->hasAny(['search', 'unit_id', 'shift_tim']);
     @endphp
 
-    <div class="max-w-7xl mx-auto px-0 sm:px-2 lg:px-4 py-2 sm:py-4 pb-24 md:pb-6 space-y-4 sm:space-y-6">
+    <div class=" mx-auto px-0 sm:px-2 lg:px-4 py-2 sm:py-4 pb-24 md:pb-6 space-y-4 sm:space-y-6">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
             <div>
                 <h1 class="text-xl sm:text-2xl font-bold text-ttdk-black tracking-tight">
@@ -202,6 +202,122 @@
                                 class="w-full min-h-11 px-3 py-2 text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('jam_pulang_sabtu') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
                             >
                             @error('jam_pulang_sabtu')
+                                <p class="mt-1 text-xs text-ttdk-error-500">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    </div>
+                </div>
+
+                <div class="border-t border-ttdk-neutral-100 pt-5 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-sm font-bold text-ttdk-black flex items-center gap-2">
+                                <i class="fa-solid fa-shield-halved text-ttdk-brand-700" aria-hidden="true"></i>
+                                <span>Keamanan &amp; Anti-Kecurangan Absensi</span>
+                            </h3>
+                            <p class="text-xs text-ttdk-neutral-500 mt-0.5">
+                                Aktifkan aturan validasi secara bertahap sesuai kesiapan perangkat pegawai dan jaringan Puskesmas.
+                            </p>
+                        </div>
+
+                        <div class="inline-flex items-center gap-2 rounded-xl bg-ttdk-neutral-50 border border-ttdk-neutral-200 px-3 py-1.5 text-xs">
+                            <span class="text-ttdk-neutral-500">IP Anda saat ini:</span>
+                            <code id="current-client-ip" class="font-mono font-bold text-ttdk-black">{{ request()->ip() }}</code>
+                            <button
+                                type="button"
+                                onclick="navigator.clipboard?.writeText('{{ request()->ip() }}'); this.textContent='Tersalin';"
+                                class="text-ttdk-brand-700 font-semibold hover:underline cursor-pointer"
+                            >
+                                Salin
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                        <label class="flex items-start gap-3 rounded-xl border border-ttdk-neutral-200 p-3.5 cursor-pointer hover:bg-ttdk-neutral-50/70 transition-colors">
+                            <input type="hidden" name="wajib_selfie" value="0">
+                            <input
+                                type="checkbox"
+                                name="wajib_selfie"
+                                value="1"
+                                {{ old('wajib_selfie', $pengaturan->wajib_selfie) ? 'checked' : '' }}
+                                class="mt-0.5 h-4 w-4 rounded border-ttdk-neutral-300 text-ttdk-brand-700 focus:ring-ttdk-brand-default/30"
+                            >
+                            <div>
+                                <p class="text-xs font-bold text-ttdk-black">Wajib Foto Selfie Langsung</p>
+                                <p class="text-[11px] text-ttdk-neutral-500 mt-0.5">
+                                    Pegawai wajib mengambil foto kamera langsung saat presensi masuk/keluar (membutuhkan HTTPS).
+                                </p>
+                            </div>
+                        </label>
+
+                        <label class="flex items-start gap-3 rounded-xl border border-ttdk-neutral-200 p-3.5 cursor-pointer hover:bg-ttdk-neutral-50/70 transition-colors">
+                            <input type="hidden" name="blokir_multi_akun_perangkat" value="0">
+                            <input
+                                type="checkbox"
+                                name="blokir_multi_akun_perangkat"
+                                value="1"
+                                {{ old('blokir_multi_akun_perangkat', $pengaturan->blokir_multi_akun_perangkat) ? 'checked' : '' }}
+                                class="mt-0.5 h-4 w-4 rounded border-ttdk-neutral-300 text-ttdk-brand-700 focus:ring-ttdk-brand-default/30"
+                            >
+                            <div>
+                                <p class="text-xs font-bold text-ttdk-black">Blokir Multi-Akun 1 Perangkat</p>
+                                <p class="text-[11px] text-ttdk-neutral-500 mt-0.5">
+                                    Jika mati, pemakaian 1 perangkat oleh &gt;1 akun tetap tercatat sebagai anomali di Audit. Jika aktif, langsung diblokir.
+                                </p>
+                            </div>
+                        </label>
+
+                        <label class="flex items-start gap-3 rounded-xl border border-ttdk-neutral-200 p-3.5 cursor-pointer hover:bg-ttdk-neutral-50/70 transition-colors">
+                            <input type="hidden" name="wajib_wifi_kantor" value="0">
+                            <input
+                                type="checkbox"
+                                name="wajib_wifi_kantor"
+                                value="1"
+                                {{ old('wajib_wifi_kantor', $pengaturan->wajib_wifi_kantor) ? 'checked' : '' }}
+                                class="mt-0.5 h-4 w-4 rounded border-ttdk-neutral-300 text-ttdk-brand-700 focus:ring-ttdk-brand-default/30"
+                            >
+                            <div>
+                                <p class="text-xs font-bold text-ttdk-black">Wajib WiFi / IP Kantor</p>
+                                <p class="text-[11px] text-ttdk-neutral-500 mt-0.5">
+                                    Hanya izinkan presensi dari daftar IP / CIDR jaringan Puskesmas di bawah ini.
+                                </p>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label for="maks_akurasi_gps_meter" class="block text-xs font-semibold text-ttdk-neutral-700 mb-1.5">
+                                Batas Maks Akurasi GPS (Meter)
+                            </label>
+                            <input
+                                type="number"
+                                id="maks_akurasi_gps_meter"
+                                name="maks_akurasi_gps_meter"
+                                min="10"
+                                max="5000"
+                                placeholder="Kosongkan untuk bebas"
+                                value="{{ old('maks_akurasi_gps_meter', $pengaturan->maks_akurasi_gps_meter) }}"
+                                class="w-full min-h-11 px-3 py-2 text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('maks_akurasi_gps_meter') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                            >
+                            @error('maks_akurasi_gps_meter')
+                                <p class="mt-1 text-xs text-ttdk-error-500">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div class="md:col-span-2">
+                            <label for="daftar_ip_kantor" class="block text-xs font-semibold text-ttdk-neutral-700 mb-1.5">
+                                Daftar IP / CIDR WiFi Kantor (Pisahkan koma atau baris baru)
+                            </label>
+                            <textarea
+                                id="daftar_ip_kantor"
+                                name="daftar_ip_kantor"
+                                rows="2"
+                                placeholder="Contoh: 192.168.1.0/24, 103.10.20.30"
+                                class="w-full px-3 py-2 text-sm font-mono border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('daftar_ip_kantor') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                            >{{ old('daftar_ip_kantor', $pengaturan->daftar_ip_kantor) }}</textarea>
+                            @error('daftar_ip_kantor')
                                 <p class="mt-1 text-xs text-ttdk-error-500">{{ $message }}</p>
                             @enderror
                         </div>

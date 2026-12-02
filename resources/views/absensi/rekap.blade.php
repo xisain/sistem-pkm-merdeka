@@ -168,6 +168,10 @@
                     <span class="w-2.5 h-2.5 rounded-sm bg-ttdk-neutral-100 border border-ttdk-neutral-200"></span>
                     <span>Libur / Non-Shift</span>
                 </span>
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="font-mono font-bold text-ttdk-blue-700">I / S / C / DL</span>
+                    <span>= Izin / Sakit / Cuti / Dinas Luar</span>
+                </span>
             </div>
 
             {{-- Tampilan Kartu Mobile --}}
@@ -215,6 +219,25 @@
                             <div class="rounded-xl bg-ttdk-neutral-100 p-2 text-center">
                                 <p class="text-[10px] font-semibold uppercase text-ttdk-neutral-600">Blm Plg</p>
                                 <p class="text-xs font-bold text-ttdk-neutral-700 tabular-nums mt-0.5">{{ $summary['belum_pulang'] }}</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-4 gap-1.5">
+                            <div class="rounded-xl bg-ttdk-blue-100/60 p-1.5 text-center">
+                                <p class="text-[10px] font-semibold text-ttdk-blue-700">Izin</p>
+                                <p class="text-xs font-bold text-ttdk-blue-700 tabular-nums">{{ $summary['izin'] }}</p>
+                            </div>
+                            <div class="rounded-xl bg-ttdk-blue-100/60 p-1.5 text-center">
+                                <p class="text-[10px] font-semibold text-ttdk-blue-700">Sakit</p>
+                                <p class="text-xs font-bold text-ttdk-blue-700 tabular-nums">{{ $summary['sakit'] }}</p>
+                            </div>
+                            <div class="rounded-xl bg-ttdk-blue-100/60 p-1.5 text-center">
+                                <p class="text-[10px] font-semibold text-ttdk-blue-700">Cuti</p>
+                                <p class="text-xs font-bold text-ttdk-blue-700 tabular-nums">{{ $summary['cuti'] }}</p>
+                            </div>
+                            <div class="rounded-xl bg-ttdk-blue-100/60 p-1.5 text-center">
+                                <p class="text-[10px] font-semibold text-ttdk-blue-700">DL</p>
+                                <p class="text-xs font-bold text-ttdk-blue-700 tabular-nums">{{ $summary['dinas_luar'] }}</p>
                             </div>
                         </div>
                     </div>
@@ -274,8 +297,20 @@
                             <th rowspan="2" scope="col" class="px-2.5 py-2 text-center font-bold text-(--ttdk-text-icon-status-warning-strong) uppercase border-r border-ttdk-neutral-200 bg-ttdk-warning-100/50">
                                 Pulang Cepat
                             </th>
-                            <th rowspan="2" scope="col" class="px-2.5 py-2 text-center font-bold text-ttdk-neutral-600 uppercase bg-ttdk-neutral-100/60">
+                            <th rowspan="2" scope="col" class="px-2.5 py-2 text-center font-bold text-ttdk-neutral-600 uppercase border-r border-ttdk-neutral-200 bg-ttdk-neutral-100/60">
                                 Blm Plg
+                            </th>
+                            <th rowspan="2" scope="col" class="px-2 py-2 text-center font-bold text-ttdk-blue-700 uppercase border-r border-ttdk-neutral-200 bg-ttdk-blue-100/40" title="Izin">
+                                I
+                            </th>
+                            <th rowspan="2" scope="col" class="px-2 py-2 text-center font-bold text-ttdk-blue-700 uppercase border-r border-ttdk-neutral-200 bg-ttdk-blue-100/40" title="Sakit">
+                                S
+                            </th>
+                            <th rowspan="2" scope="col" class="px-2 py-2 text-center font-bold text-ttdk-blue-700 uppercase border-r border-ttdk-neutral-200 bg-ttdk-blue-100/40" title="Cuti">
+                                C
+                            </th>
+                            <th rowspan="2" scope="col" class="px-2 py-2 text-center font-bold text-ttdk-blue-700 uppercase bg-ttdk-blue-100/40" title="Dinas Luar">
+                                DL
                             </th>
                         </tr>
 
@@ -320,20 +355,25 @@
                                 @foreach ($days as $dayInfo)
                                     @php
                                         $cell = $row['cells'][$dayInfo['day']];
+                                        $kodeStatus = $cell['kode_status'] ?? null;
                                         $offBg = ! $cell['is_working_day'] ? 'bg-ttdk-neutral-100/75 text-ttdk-neutral-400' : '';
                                         $masukClass = $cell['masuk'] !== null
                                             ? ($cell['terlambat']
                                                 ? 'bg-ttdk-error-100/70 text-ttdk-error-700 font-bold'
                                                 : 'bg-ttdk-brand-subtle/40 text-ttdk-brand-800 font-semibold')
-                                            : $offBg;
+                                            : ($kodeStatus !== null
+                                                ? 'bg-ttdk-blue-100/70 text-ttdk-blue-700 font-bold'
+                                                : $offBg);
                                         $keluarClass = $cell['keluar'] !== null
                                             ? ($cell['pulang_cepat']
                                                 ? 'bg-ttdk-warning-100/80 text-(--ttdk-text-icon-status-warning-strong) font-bold'
                                                 : 'bg-ttdk-brand-subtle/40 text-ttdk-brand-800 font-semibold')
-                                            : $offBg;
+                                            : ($kodeStatus !== null
+                                                ? 'bg-ttdk-blue-100/40 text-ttdk-blue-700'
+                                                : $offBg);
                                     @endphp
                                     <td class="px-1.5 py-2 text-center font-mono tabular-nums border-r border-ttdk-neutral-100 {{ $masukClass }}">
-                                        {{ $cell['masuk'] ?? '-' }}
+                                        {{ $cell['masuk'] ?? ($kodeStatus ?? '-') }}
                                     </td>
                                     <td class="px-1.5 py-2 text-center font-mono tabular-nums border-r border-ttdk-neutral-200 {{ $keluarClass }}">
                                         {{ $cell['keluar'] ?? '-' }}
@@ -349,13 +389,25 @@
                                 <td class="px-2.5 py-2 text-center font-bold tabular-nums border-r border-ttdk-neutral-200 {{ $summary['pulang_cepat'] > 0 ? 'text-(--ttdk-text-icon-status-warning-strong) bg-ttdk-warning-100/40' : 'text-ttdk-neutral-400' }}">
                                     {{ $summary['pulang_cepat'] }}
                                 </td>
-                                <td class="px-2.5 py-2 text-center font-bold tabular-nums {{ $summary['belum_pulang'] > 0 ? 'text-ttdk-neutral-800 bg-ttdk-neutral-100' : 'text-ttdk-neutral-400' }}">
+                                <td class="px-2.5 py-2 text-center font-bold tabular-nums border-r border-ttdk-neutral-200 {{ $summary['belum_pulang'] > 0 ? 'text-ttdk-neutral-800 bg-ttdk-neutral-100' : 'text-ttdk-neutral-400' }}">
                                     {{ $summary['belum_pulang'] }}
+                                </td>
+                                <td class="px-2 py-2 text-center font-bold tabular-nums border-r border-ttdk-neutral-200 {{ $summary['izin'] > 0 ? 'text-ttdk-blue-700 bg-ttdk-blue-100/30' : 'text-ttdk-neutral-400' }}">
+                                    {{ $summary['izin'] }}
+                                </td>
+                                <td class="px-2 py-2 text-center font-bold tabular-nums border-r border-ttdk-neutral-200 {{ $summary['sakit'] > 0 ? 'text-ttdk-blue-700 bg-ttdk-blue-100/30' : 'text-ttdk-neutral-400' }}">
+                                    {{ $summary['sakit'] }}
+                                </td>
+                                <td class="px-2 py-2 text-center font-bold tabular-nums border-r border-ttdk-neutral-200 {{ $summary['cuti'] > 0 ? 'text-ttdk-blue-700 bg-ttdk-blue-100/30' : 'text-ttdk-neutral-400' }}">
+                                    {{ $summary['cuti'] }}
+                                </td>
+                                <td class="px-2 py-2 text-center font-bold tabular-nums {{ $summary['dinas_luar'] > 0 ? 'text-ttdk-blue-700 bg-ttdk-blue-100/30' : 'text-ttdk-neutral-400' }}">
+                                    {{ $summary['dinas_luar'] }}
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="{{ 6 + (count($days) * 2) }}" class="px-5 py-16 text-center">
+                                <td colspan="{{ 10 + (count($days) * 2) }}" class="px-5 py-16 text-center">
                                     <div class="flex flex-col items-center gap-3">
                                         <div class="w-14 h-14 rounded-full bg-ttdk-brand-subtle flex items-center justify-center text-ttdk-brand-600">
                                             <i class="fa-solid fa-file-lines text-xl" aria-hidden="true"></i>

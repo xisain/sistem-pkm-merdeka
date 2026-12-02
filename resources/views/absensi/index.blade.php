@@ -12,8 +12,18 @@
     @endphp
 
     <div
-        class="max-w-7xl mx-auto px-0 sm:px-2 lg:px-4 py-2 sm:py-4 pb-24 md:pb-6 space-y-4 sm:space-y-6"
-        x-data="{ filterOpen: @js($hasActiveFilter) }"
+        class="mx-auto px-0 sm:px-2 lg:px-4 py-2 sm:py-4 pb-24 md:pb-6 space-y-4 sm:space-y-6"
+        x-data="{
+            filterOpen: @js($hasActiveFilter),
+            fotoModalOpen: false,
+            fotoModalTitle: '',
+            fotoModalUrl: '',
+            openFoto(url, title) {
+                this.fotoModalUrl = url;
+                this.fotoModalTitle = title;
+                this.fotoModalOpen = true;
+            }
+        }"
     >
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
             <div class="flex items-start justify-between gap-3">
@@ -161,10 +171,27 @@
                                     @endif
                                 </p>
                             </div>
-                            <span class="inline-flex items-center rounded-full bg-ttdk-brand-subtle px-2.5 py-1 text-[11px] font-semibold text-ttdk-brand-700 shrink-0">
-                                {{ $item->status }}
-                            </span>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                @if ($item->is_anomali)
+                                    <span
+                                        title="{{ $item->catatan_anomali }}"
+                                        class="inline-flex items-center gap-1 rounded-full bg-ttdk-warning-100 px-2 py-1 text-[10px] font-bold text-(--ttdk-text-icon-status-warning-strong)"
+                                    >
+                                        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                                        <span>Anomali</span>
+                                    </span>
+                                @endif
+                                <span class="inline-flex items-center rounded-full bg-ttdk-brand-subtle px-2.5 py-1 text-[11px] font-semibold text-ttdk-brand-700">
+                                    {{ $item->status }}
+                                </span>
+                            </div>
                         </div>
+
+                        @if ($item->is_anomali && $item->catatan_anomali)
+                            <p class="text-[11px] text-(--ttdk-text-icon-status-warning-strong) bg-ttdk-warning-100/60 rounded-lg px-2.5 py-1.5">
+                                {{ $item->catatan_anomali }}
+                            </p>
+                        @endif
 
                         <div class="grid grid-cols-3 gap-2 rounded-xl bg-ttdk-neutral-50/80 border border-ttdk-neutral-100 p-2.5 text-center">
                             <div>
@@ -187,10 +214,37 @@
                             </div>
                         </div>
 
-                        <p class="text-xs text-ttdk-neutral-500 flex items-center gap-1.5">
-                            <i class="fa-solid fa-location-dot text-[11px] text-ttdk-brand-600 shrink-0" aria-hidden="true"></i>
-                            <span class="truncate">{{ $item->lokasiMasuk?->nama_lokasi ?? 'Area Fleksibel' }}</span>
-                        </p>
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="text-xs text-ttdk-neutral-500 flex items-center gap-1.5 min-w-0">
+                                <i class="fa-solid fa-location-dot text-[11px] text-ttdk-brand-600 shrink-0" aria-hidden="true"></i>
+                                <span class="truncate">{{ $item->lokasiMasuk?->nama_lokasi ?? 'Area Fleksibel' }}</span>
+                            </p>
+
+                            @if ($item->foto_masuk_path || $item->foto_keluar_path)
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    @if ($item->foto_masuk_path)
+                                        <button
+                                            type="button"
+                                            @click="openFoto(@js(route("{$routePrefix}.foto", [$item, 'masuk'])), 'Foto Selfie Masuk')"
+                                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-ttdk-neutral-200 bg-white text-[11px] font-semibold text-ttdk-brand-700 hover:bg-ttdk-brand-subtle cursor-pointer"
+                                        >
+                                            <i class="fa-solid fa-image" aria-hidden="true"></i>
+                                            <span>Masuk</span>
+                                        </button>
+                                    @endif
+                                    @if ($item->foto_keluar_path)
+                                        <button
+                                            type="button"
+                                            @click="openFoto(@js(route("{$routePrefix}.foto", [$item, 'keluar'])), 'Foto Selfie Keluar')"
+                                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-ttdk-neutral-200 bg-white text-[11px] font-semibold text-ttdk-neutral-700 hover:bg-ttdk-neutral-50 cursor-pointer"
+                                        >
+                                            <i class="fa-solid fa-image" aria-hidden="true"></i>
+                                            <span>Keluar</span>
+                                        </button>
+                                    @endif
+                                </div>
+                            @endif
+                        </div>
                     </div>
                 @empty
                     <div class="px-5 py-12 text-center">
@@ -214,6 +268,7 @@
                             <th scope="col" class="px-5 py-3.5 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider">Jam Keluar</th>
                             <th scope="col" class="px-5 py-3.5 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider">Durasi</th>
                             <th scope="col" class="px-5 py-3.5 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider">Lokasi</th>
+                            <th scope="col" class="px-5 py-3.5 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider">Bukti Foto</th>
                             <th scope="col" class="px-5 py-3.5 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider">Status</th>
                         </tr>
                     </thead>
@@ -247,15 +302,59 @@
                                 <td class="px-5 py-4 text-xs text-ttdk-neutral-600">
                                     {{ $item->lokasiMasuk?->nama_lokasi ?? 'Area Fleksibel' }}
                                 </td>
+                                <td class="px-5 py-4 whitespace-nowrap">
+                                    @if ($item->foto_masuk_path || $item->foto_keluar_path)
+                                        <div class="inline-flex items-center gap-1.5">
+                                            @if ($item->foto_masuk_path)
+                                                <button
+                                                    type="button"
+                                                    @click="openFoto(@js(route("{$routePrefix}.foto", [$item, 'masuk'])), 'Foto Selfie Masuk — ' + @js($item->pegawai?->nama ?? $item->user?->name ?? ''))"
+                                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-brand-700 hover:bg-ttdk-brand-subtle transition cursor-pointer"
+                                                >
+                                                    <i class="fa-solid fa-camera" aria-hidden="true"></i>
+                                                    <span>Masuk</span>
+                                                </button>
+                                            @endif
+                                            @if ($item->foto_keluar_path)
+                                                <button
+                                                    type="button"
+                                                    @click="openFoto(@js(route("{$routePrefix}.foto", [$item, 'keluar'])), 'Foto Selfie Keluar — ' + @js($item->pegawai?->nama ?? $item->user?->name ?? ''))"
+                                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-neutral-700 hover:bg-ttdk-neutral-50 transition cursor-pointer"
+                                                >
+                                                    <i class="fa-solid fa-camera" aria-hidden="true"></i>
+                                                    <span>Keluar</span>
+                                                </button>
+                                            @endif
+                                        </div>
+                                    @else
+                                        <span class="text-xs text-ttdk-neutral-400">-</span>
+                                    @endif
+                                </td>
                                 <td class="px-5 py-4">
-                                    <span class="inline-flex items-center rounded-full bg-ttdk-brand-subtle px-2.5 py-1 text-xs font-semibold text-ttdk-brand-700">
-                                        {{ $item->status }}
-                                    </span>
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span class="inline-flex items-center rounded-full bg-ttdk-brand-subtle px-2.5 py-1 text-xs font-semibold text-ttdk-brand-700">
+                                            {{ $item->status }}
+                                        </span>
+                                        @if ($item->is_anomali)
+                                            <span
+                                                title="{{ $item->catatan_anomali }}"
+                                                class="inline-flex items-center gap-1 rounded-full bg-ttdk-warning-100 px-2 py-0.5 text-[11px] font-bold text-(--ttdk-text-icon-status-warning-strong)"
+                                            >
+                                                <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                                                <span>Anomali</span>
+                                            </span>
+                                        @endif
+                                    </div>
+                                    @if ($item->is_anomali && $item->catatan_anomali)
+                                        <p class="text-[11px] text-(--ttdk-text-icon-status-warning-strong) mt-1 max-w-52">
+                                            {{ $item->catatan_anomali }}
+                                        </p>
+                                    @endif
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="px-5 py-16 text-center">
+                                <td colspan="9" class="px-5 py-16 text-center">
                                     <div class="flex flex-col items-center gap-3">
                                         <div class="w-14 h-14 rounded-full bg-ttdk-brand-subtle flex items-center justify-center text-ttdk-brand-600">
                                             <i class="fa-solid fa-clipboard-user text-xl" aria-hidden="true"></i>
@@ -287,6 +386,35 @@
                     </div>
                 </div>
             @endif
+        </div>
+
+        {{-- Modal Preview Foto Selfie --}}
+        <div
+            x-show="fotoModalOpen"
+            x-transition.opacity
+            @keydown.escape.window="fotoModalOpen = false"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ttdk-black/60"
+            style="display: none;"
+        >
+            <div
+                @click.outside="fotoModalOpen = false"
+                class="w-full max-w-md rounded-2xl bg-white shadow-xl border border-ttdk-neutral-100 overflow-hidden"
+            >
+                <div class="flex items-center justify-between px-4 py-3 border-b border-ttdk-neutral-100 bg-ttdk-neutral-50">
+                    <h3 class="text-sm font-bold text-ttdk-black truncate" x-text="fotoModalTitle"></h3>
+                    <button
+                        type="button"
+                        @click="fotoModalOpen = false"
+                        class="w-8 h-8 rounded-lg flex items-center justify-center text-ttdk-neutral-500 hover:bg-ttdk-neutral-200 cursor-pointer"
+                        aria-label="Tutup pratinjau foto"
+                    >
+                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div class="p-4 bg-ttdk-neutral-900 flex items-center justify-center">
+                    <img :src="fotoModalUrl" :alt="fotoModalTitle" class="max-h-96 rounded-xl object-contain">
+                </div>
+            </div>
         </div>
     </div>
 

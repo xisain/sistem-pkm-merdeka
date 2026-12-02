@@ -25,8 +25,10 @@ class SubmitAbsensiRequest extends FormRequest
         return [
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
-            'accuracy' => ['nullable', 'numeric', 'min:0'],
+            'accuracy' => ['nullable', 'numeric'],
             'keterangan' => ['nullable', 'string', 'max:500'],
+            'device_id' => ['nullable', 'string', 'max:120'],
+            'foto_selfie' => ['nullable', 'string'],
         ];
     }
 }

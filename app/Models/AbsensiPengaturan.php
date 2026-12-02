@@ -16,6 +16,11 @@ use Illuminate\Support\Carbon;
     'toleransi_terlambat_menit',
     'batas_awal_masuk',
     'batas_akhir_pulang',
+    'wajib_selfie',
+    'maks_akurasi_gps_meter',
+    'blokir_multi_akun_perangkat',
+    'wajib_wifi_kantor',
+    'daftar_ip_kantor',
 ])]
 class AbsensiPengaturan extends Model
 {
@@ -30,7 +35,27 @@ class AbsensiPengaturan extends Model
     {
         return [
             'toleransi_terlambat_menit' => 'integer',
+            'wajib_selfie' => 'boolean',
+            'maks_akurasi_gps_meter' => 'integer',
+            'blokir_multi_akun_perangkat' => 'boolean',
+            'wajib_wifi_kantor' => 'boolean',
         ];
+    }
+
+    /**
+     * Parse allowed office IP addresses or CIDR ranges into a normalized list.
+     *
+     * @return list<string>
+     */
+    public function parsedAllowedIps(): array
+    {
+        if (! filled($this->daftar_ip_kantor)) {
+            return [];
+        }
+
+        $entries = preg_split('/[\s,;]+/', (string) $this->daftar_ip_kantor) ?: [];
+
+        return array_values(array_filter(array_map('trim', $entries), static fn (string $ip): bool => $ip !== ''));
     }
 
     /**

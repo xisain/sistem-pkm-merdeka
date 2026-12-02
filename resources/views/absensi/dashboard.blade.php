@@ -15,6 +15,7 @@
 
         $sudahMasuk = $jamMasukFormatted !== null;
         $sudahKeluar = $jamKeluarFormatted !== null;
+        $wajibSelfie = (bool) ($pengaturan->wajib_selfie ?? false);
     @endphp
 
     <div class="px-0 sm:px-2 lg:px-4 py-2 sm:py-4 pb-24 md:pb-6 space-y-4 sm:space-y-6">
@@ -190,6 +191,72 @@
                         </div>
 
                         <div class="space-y-3">
+                            {{-- Panel Kamera Selfie Langsung --}}
+                            <div class="rounded-xl border border-ttdk-neutral-200 bg-ttdk-neutral-50/70 p-3.5 sm:p-4 space-y-3">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <div class="w-8 h-8 rounded-lg bg-ttdk-brand-subtle text-ttdk-brand-700 flex items-center justify-center shrink-0">
+                                            <i class="fa-solid fa-camera text-xs" aria-hidden="true"></i>
+                                        </div>
+                                        <div class="min-w-0">
+                                            <p class="text-xs font-bold text-ttdk-black truncate">
+                                                Kamera Selfie Langsung
+                                                @if ($wajibSelfie)
+                                                    <span class="text-ttdk-error-600">*</span>
+                                                @endif
+                                            </p>
+                                            <p class="text-[11px] text-ttdk-neutral-500 truncate">
+                                                {{ $wajibSelfie ? 'Wajib ambil foto langsung sebelum presensi.' : 'Opsional — foto langsung dari kamera perangkat.' }}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <span
+                                        id="selfie-badge"
+                                        class="text-[11px] font-semibold px-2.5 py-1 rounded-full shrink-0 {{ $wajibSelfie ? 'bg-ttdk-warning-100 text-(--ttdk-text-icon-status-warning-strong)' : 'bg-ttdk-neutral-100 text-ttdk-neutral-600' }}"
+                                    >
+                                        {{ $wajibSelfie ? 'Wajib Foto' : 'Opsional' }}
+                                    </span>
+                                </div>
+
+                                <div id="selfie-preview-wrapper" class="hidden relative overflow-hidden rounded-xl border border-ttdk-neutral-200 bg-ttdk-black aspect-video max-h-64 mx-auto">
+                                    <video id="selfie-video" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
+                                    <img id="selfie-snapshot" alt="Pratinjau foto selfie presensi" class="w-full h-full object-cover hidden">
+                                    <canvas id="selfie-canvas" class="hidden"></canvas>
+                                </div>
+
+                                <p id="selfie-error" class="hidden text-xs text-ttdk-error-600 font-medium"></p>
+
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <button
+                                        type="button"
+                                        id="btn-start-camera"
+                                        @disabled($sudahMasuk && $sudahKeluar)
+                                        class="min-h-10 inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-neutral-800 hover:bg-ttdk-neutral-50 transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                                    >
+                                        <i class="fa-solid fa-video text-ttdk-brand-600" aria-hidden="true"></i>
+                                        <span>Buka Kamera</span>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        id="btn-capture-selfie"
+                                        class="hidden min-h-10 inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-ttdk-brand-700 text-white text-xs font-semibold hover:bg-ttdk-brand-800 transition cursor-pointer"
+                                    >
+                                        <i class="fa-solid fa-camera-retro" aria-hidden="true"></i>
+                                        <span>Ambil Foto</span>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        id="btn-retake-selfie"
+                                        class="hidden min-h-10 inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-neutral-700 hover:bg-ttdk-neutral-50 transition cursor-pointer"
+                                    >
+                                        <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+                                        <span>Ulangi Foto</span>
+                                    </button>
+                                </div>
+                            </div>
+
                             <button
                                 type="button"
                                 id="btn-check-location"
@@ -371,11 +438,32 @@ document.addEventListener('DOMContentLoaded', function () {
         csrfToken: @js(csrf_token()),
     };
 
+    const DEVICE_STORAGE_KEY = 'pkm_absensi_device_id';
+    function getOrCreateDeviceId() {
+        try {
+            let id = localStorage.getItem(DEVICE_STORAGE_KEY);
+            if (!id) {
+                id = (window.crypto && typeof window.crypto.randomUUID === 'function')
+                    ? window.crypto.randomUUID()
+                    : `dev-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+                localStorage.setItem(DEVICE_STORAGE_KEY, id);
+            }
+            return id;
+        } catch (e) {
+            return `fallback-${navigator.userAgent.length}`;
+        }
+    }
+
     let state = {
         sudahMasuk: @js($sudahMasuk),
         sudahKeluar: @js($sudahKeluar),
+        wajibSelfie: @js($wajibSelfie),
         locationValid: false,
         currentLocation: null,
+        currentLokasiName: null,
+        selfieDataUrl: null,
+        cameraStream: null,
+        deviceId: getOrCreateDeviceId(),
         loading: false,
     };
 
@@ -428,6 +516,132 @@ document.addEventListener('DOMContentLoaded', function () {
     const feedbackMessage = document.getElementById('feedback-message');
     const shiftStatusBadge = document.getElementById('shift-status-badge');
 
+    const selfieBadge = document.getElementById('selfie-badge');
+    const selfiePreviewWrapper = document.getElementById('selfie-preview-wrapper');
+    const selfieVideo = document.getElementById('selfie-video');
+    const selfieSnapshot = document.getElementById('selfie-snapshot');
+    const selfieCanvas = document.getElementById('selfie-canvas');
+    const selfieError = document.getElementById('selfie-error');
+    const btnStartCamera = document.getElementById('btn-start-camera');
+    const btnCaptureSelfie = document.getElementById('btn-capture-selfie');
+    const btnRetakeSelfie = document.getElementById('btn-retake-selfie');
+
+    function stopCameraStream() {
+        if (state.cameraStream) {
+            state.cameraStream.getTracks().forEach((track) => track.stop());
+            state.cameraStream = null;
+        }
+    }
+
+    function setSelfieError(message) {
+        if (!message) {
+            selfieError.textContent = '';
+            selfieError.classList.add('hidden');
+            return;
+        }
+        selfieError.textContent = message;
+        selfieError.classList.remove('hidden');
+    }
+
+    async function startCamera() {
+        setSelfieError(null);
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            setSelfieError('Browser tidak mendukung akses kamera langsung (atau halaman belum menggunakan HTTPS).');
+            return;
+        }
+
+        try {
+            stopCameraStream();
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 720 } },
+                audio: false,
+            });
+            state.cameraStream = stream;
+            state.selfieDataUrl = null;
+            selfieVideo.srcObject = stream;
+            selfiePreviewWrapper.classList.remove('hidden');
+            selfieVideo.classList.remove('hidden');
+            selfieSnapshot.classList.add('hidden');
+            btnStartCamera.classList.add('hidden');
+            btnCaptureSelfie.classList.remove('hidden');
+            btnRetakeSelfie.classList.add('hidden');
+            syncButtons();
+        } catch (err) {
+            setSelfieError('Izin kamera ditolak atau kamera tidak ditemukan pada perangkat Anda.');
+        }
+    }
+
+    function captureSelfie() {
+        if (!state.cameraStream || !selfieVideo.videoWidth) {
+            setSelfieError('Kamera belum siap. Tunggu beberapa saat lalu coba lagi.');
+            return;
+        }
+
+        const maxDim = 720;
+        const vw = selfieVideo.videoWidth;
+        const vh = selfieVideo.videoHeight;
+        const scale = Math.min(1, maxDim / Math.max(vw, vh));
+        const cw = Math.round(vw * scale);
+        const ch = Math.round(vh * scale);
+
+        selfieCanvas.width = cw;
+        selfieCanvas.height = ch;
+
+        const ctx = selfieCanvas.getContext('2d');
+        ctx.drawImage(selfieVideo, 0, 0, cw, ch);
+
+        // Watermark WIB & lokasi
+        const wibNow = new Intl.DateTimeFormat('id-ID', {
+            timeZone: 'Asia/Jakarta',
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false,
+        }).format(new Date()).replaceAll('.', ':');
+        const locLabel = state.currentLokasiName || 'PKM Merdeka Bogor';
+
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+        ctx.fillRect(0, ch - 36, cw, 36);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillText(`${wibNow} WIB • ${locLabel}`, 10, ch - 14);
+
+        const dataUrl = selfieCanvas.toDataURL('image/jpeg', 0.75);
+        state.selfieDataUrl = dataUrl;
+
+        stopCameraStream();
+        selfieVideo.classList.add('hidden');
+        selfieSnapshot.src = dataUrl;
+        selfieSnapshot.classList.remove('hidden');
+        btnCaptureSelfie.classList.add('hidden');
+        btnRetakeSelfie.classList.remove('hidden');
+
+        selfieBadge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full shrink-0 bg-ttdk-brand-subtle text-ttdk-brand-700';
+        selfieBadge.textContent = 'Foto Siap';
+        syncButtons();
+    }
+
+    function resetSelfieState() {
+        stopCameraStream();
+        state.selfieDataUrl = null;
+        selfiePreviewWrapper.classList.add('hidden');
+        selfieVideo.classList.add('hidden');
+        selfieSnapshot.classList.add('hidden');
+        btnStartCamera.classList.remove('hidden');
+        btnCaptureSelfie.classList.add('hidden');
+        btnRetakeSelfie.classList.add('hidden');
+        selfieBadge.className = `text-[11px] font-semibold px-2.5 py-1 rounded-full shrink-0 ${
+            state.wajibSelfie
+                ? 'bg-ttdk-warning-100 text-(--ttdk-text-icon-status-warning-strong)'
+                : 'bg-ttdk-neutral-100 text-ttdk-neutral-600'
+        }`;
+        selfieBadge.textContent = state.wajibSelfie ? 'Wajib Foto' : 'Opsional';
+    }
+
     function showFeedback(type, message) {
         const isSuccess = type === 'success';
         feedbackBox.className = `flex items-start justify-between gap-3 px-4 py-3.5 rounded-xl border text-sm transition-all ${
@@ -444,9 +658,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function syncButtons() {
         const completed = state.sudahMasuk && state.sudahKeluar;
+        const selfieReady = !state.wajibSelfie || Boolean(state.selfieDataUrl);
         btnCheckLocation.disabled = state.loading || completed;
-        btnMasuk.disabled = state.loading || !state.locationValid || state.sudahMasuk;
-        btnKeluar.disabled = state.loading || !state.locationValid || !state.sudahMasuk || state.sudahKeluar;
+        btnStartCamera.disabled = state.loading || completed;
+        btnMasuk.disabled = state.loading || !state.locationValid || !selfieReady || state.sudahMasuk;
+        btnKeluar.disabled = state.loading || !state.locationValid || !selfieReady || !state.sudahMasuk || state.sudahKeluar;
     }
 
     function setLocationStatus(type, title, description) {
@@ -566,6 +782,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             state.currentLocation = { latitude, longitude, accuracy };
+            state.currentLokasiName = result.lokasi || null;
             state.locationValid = true;
 
             setLocationStatus(
@@ -630,6 +847,8 @@ document.addEventListener('DOMContentLoaded', function () {
                     latitude: state.currentLocation.latitude,
                     longitude: state.currentLocation.longitude,
                     accuracy: state.currentLocation.accuracy,
+                    device_id: state.deviceId,
+                    foto_selfie: state.selfieDataUrl,
                 }),
             });
 
@@ -680,6 +899,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             state.locationValid = false;
             state.currentLocation = null;
+            resetSelfieState();
 
             setLocationStatus(
                 'idle',
@@ -713,6 +933,9 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
+    btnStartCamera.addEventListener('click', startCamera);
+    btnCaptureSelfie.addEventListener('click', captureSelfie);
+    btnRetakeSelfie.addEventListener('click', startCamera);
     btnCheckLocation.addEventListener('click', checkLocation);
     btnMasuk.addEventListener('click', () => submitAttendance('masuk'));
     btnKeluar.addEventListener('click', () => submitAttendance('keluar'));
