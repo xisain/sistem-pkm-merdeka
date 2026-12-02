@@ -12,7 +12,7 @@
     @endphp
 
     <div
-        class="max-w-3xl mx-auto px-0 sm:px-2 lg:px-4 py-2 sm:py-4 pb-24 md:pb-6 space-y-4 sm:space-y-6"
+        class="max-w-3xl mx-auto px-0 sm:px-2 lg:px-4 py-1 sm:py-4 pb-24 md:pb-6 space-y-3 sm:space-y-6"
         x-data="{
             jenis: @js($defaultJenis),
             get isKoreksi() {
@@ -20,12 +20,12 @@
             }
         }"
     >
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-4">
             <div>
-                <h1 class="text-xl sm:text-2xl font-bold text-ttdk-black tracking-tight">
+                <h1 class="text-lg sm:text-2xl font-bold text-ttdk-black tracking-tight">
                     Buat Pengajuan Absensi
                 </h1>
-                <p class="text-xs sm:text-sm text-ttdk-neutral-600 mt-0.5 sm:mt-1">
+                <p class="hidden sm:block text-xs sm:text-sm text-ttdk-neutral-600 mt-1">
                     Ajukan Izin, Sakit, Cuti, Dinas Luar, atau Koreksi Jam Masuk/Keluar.
                 </p>
             </div>
@@ -44,7 +44,7 @@
                 method="POST"
                 action="{{ route("{$routePrefix}.pengajuan.store") }}"
                 enctype="multipart/form-data"
-                class="p-5 sm:p-6 space-y-5"
+                class="p-4 sm:p-6 space-y-4 sm:space-y-5"
             >
                 @csrf
 
@@ -155,16 +155,16 @@
                     @enderror
                 </div>
 
-                <div class="flex justify-end gap-2 pt-2">
+                <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
                     <a
                         href="{{ route("{$routePrefix}.pengajuan.index") }}"
-                        class="min-h-11 inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-ttdk-neutral-700 bg-ttdk-neutral-100 rounded-xl hover:bg-ttdk-neutral-200 transition-colors"
+                        class="w-full sm:w-auto min-h-11 inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-ttdk-neutral-700 bg-ttdk-neutral-100 rounded-xl hover:bg-ttdk-neutral-200 transition-colors"
                     >
                         Batal
                     </a>
                     <button
                         type="submit"
-                        class="min-h-11 inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-ttdk-brand-700 rounded-xl hover:bg-ttdk-brand-800 transition-colors cursor-pointer"
+                        class="w-full sm:w-auto min-h-11 inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-ttdk-brand-700 rounded-xl hover:bg-ttdk-brand-800 transition-colors cursor-pointer"
                     >
                         <i class="fa-solid fa-paper-plane text-xs" aria-hidden="true"></i>
                         <span>Kirim Pengajuan</span>

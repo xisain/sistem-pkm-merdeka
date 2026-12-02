@@ -12,16 +12,16 @@
     @endphp
 
     <div
-        class="max-w-7xl mx-auto px-0 sm:px-2 lg:px-4 py-2 sm:py-4 pb-24 md:pb-6 space-y-4 sm:space-y-6"
+        class="max-w-7xl mx-auto px-0 sm:px-2 lg:px-4 py-1 sm:py-4 pb-24 md:pb-6 space-y-3 sm:space-y-6"
         x-data="{ filterOpen: @js($hasActiveFilter) }"
     >
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 sm:gap-4">
             <div class="flex items-start justify-between gap-3">
                 <div>
-                    <h1 class="text-xl sm:text-2xl font-bold text-ttdk-black tracking-tight">
+                    <h1 class="text-lg sm:text-2xl font-bold text-ttdk-black tracking-tight">
                         Audit &amp; Anomali Absensi
                     </h1>
-                    <p class="text-xs sm:text-sm text-ttdk-neutral-600 mt-0.5 sm:mt-1">
+                    <p class="hidden sm:block text-xs sm:text-sm text-ttdk-neutral-600 mt-1">
                         Pemantauan percobaan presensi gagal, indikasi multi-akun perangkat, dan riwayat persetujuan pengajuan.
                     </p>
                 </div>
@@ -41,35 +41,35 @@
         </div>
 
         {{-- Ringkasan KPI --}}
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm p-4">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+            <div class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm p-3 sm:p-4">
                 <p class="text-[11px] font-semibold uppercase tracking-wide text-ttdk-neutral-500">Belum Ditinjau</p>
-                <p class="text-2xl font-extrabold text-ttdk-black tabular-nums mt-1">{{ $summary['belum_ditinjau'] }}</p>
+                <p class="text-xl sm:text-2xl font-extrabold text-ttdk-black tabular-nums mt-0.5 sm:mt-1">{{ $summary['belum_ditinjau'] }}</p>
             </div>
-            <div class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm p-4">
-                <p class="text-[11px] font-semibold uppercase tracking-wide text-ttdk-error-600">Kritis (Belum Ditinjau)</p>
-                <p class="text-2xl font-extrabold text-ttdk-error-700 tabular-nums mt-1">{{ $summary['kritis_belum_ditinjau'] }}</p>
+            <div class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm p-3 sm:p-4">
+                <p class="text-[11px] font-semibold uppercase tracking-wide text-ttdk-error-600">Kritis</p>
+                <p class="text-xl sm:text-2xl font-extrabold text-ttdk-error-700 tabular-nums mt-0.5 sm:mt-1">{{ $summary['kritis_belum_ditinjau'] }}</p>
             </div>
-            <div class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm p-4">
-                <p class="text-[11px] font-semibold uppercase tracking-wide text-(--ttdk-text-icon-status-warning-strong)">Peringatan (Belum Ditinjau)</p>
-                <p class="text-2xl font-extrabold text-(--ttdk-text-icon-status-warning-strong) tabular-nums mt-1">{{ $summary['peringatan_belum_ditinjau'] }}</p>
+            <div class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm p-3 sm:p-4">
+                <p class="text-[11px] font-semibold uppercase tracking-wide text-(--ttdk-text-icon-status-warning-strong)">Peringatan</p>
+                <p class="text-xl sm:text-2xl font-extrabold text-(--ttdk-text-icon-status-warning-strong) tabular-nums mt-0.5 sm:mt-1">{{ $summary['peringatan_belum_ditinjau'] }}</p>
             </div>
-            <div class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm p-4">
-                <p class="text-[11px] font-semibold uppercase tracking-wide text-ttdk-brand-700">Total Event Audit</p>
-                <p class="text-2xl font-extrabold text-ttdk-brand-700 tabular-nums mt-1">{{ $summary['total_event'] }}</p>
+            <div class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm p-3 sm:p-4">
+                <p class="text-[11px] font-semibold uppercase tracking-wide text-ttdk-brand-700">Total Event</p>
+                <p class="text-xl sm:text-2xl font-extrabold text-ttdk-brand-700 tabular-nums mt-0.5 sm:mt-1">{{ $summary['total_event'] }}</p>
             </div>
         </div>
 
         <div class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm overflow-hidden">
-            <div class="px-4 sm:px-5 py-3.5 border-b border-ttdk-neutral-100 bg-ttdk-neutral-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="px-4 sm:px-5 py-3.5 border-b border-ttdk-neutral-100 bg-ttdk-neutral-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
                 <h2 class="text-sm font-bold text-ttdk-black">Daftar Log Audit &amp; Anomali</h2>
 
                 @if ($summary['belum_ditinjau'] > 0)
-                    <form method="POST" action="{{ route("{$routePrefix}.audit.review-all") }}">
+                    <form method="POST" action="{{ route("{$routePrefix}.audit.review-all") }}" class="w-full sm:w-auto">
                         @csrf
                         <button
                             type="submit"
-                            class="min-h-10 inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-ttdk-brand-700 rounded-xl hover:bg-ttdk-brand-800 transition-colors cursor-pointer"
+                            class="w-full sm:w-auto min-h-11 inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-ttdk-brand-700 rounded-xl hover:bg-ttdk-brand-800 transition-colors cursor-pointer"
                         >
                             <i class="fa-solid fa-check-double text-xs" aria-hidden="true"></i>
                             <span>Tandai Semua Sudah Ditinjau</span>
@@ -205,7 +205,7 @@
                             @if (! $log->sudah_ditinjau)
                                 <form method="POST" action="{{ route("{$routePrefix}.audit.review", $log) }}">
                                     @csrf
-                                    <button type="submit" class="px-3 py-1.5 rounded-lg bg-ttdk-brand-700 text-white text-xs font-semibold cursor-pointer">
+                                    <button type="submit" class="min-h-10 px-3.5 py-2 rounded-xl bg-ttdk-brand-700 text-white text-xs font-semibold cursor-pointer">
                                         Tandai Ditinjau
                                     </button>
                                 </form>

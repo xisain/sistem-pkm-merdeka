@@ -37,10 +37,10 @@
                 </button>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2.5">
+            <div class="flex flex-wrap items-center gap-2">
                 <a
                     href="{{ route("{$routePrefix}.rekap.export", request()->only(['bulan', 'unit_id', 'search'])) }}"
-                    class="min-h-10 inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-ttdk-brand-700 bg-white border border-ttdk-brand-200 rounded-xl hover:bg-ttdk-brand-subtle transition-colors shrink-0"
+                    class="w-full sm:w-auto min-h-11 sm:min-h-10 inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-ttdk-brand-700 bg-white border border-ttdk-brand-200 rounded-xl hover:bg-ttdk-brand-subtle transition-colors shrink-0"
                 >
                     <i class="fa-solid fa-file-excel text-sm" aria-hidden="true"></i>
                     <span>Unduh Excel (CSV)</span>
@@ -204,38 +204,35 @@
                         </div>
 
                         <div class="grid grid-cols-4 gap-1.5">
-                            <div class="rounded-xl bg-ttdk-brand-subtle/60 p-2 text-center">
-                                <p class="text-[10px] font-semibold uppercase text-ttdk-brand-700">Hadir</p>
-                                <p class="text-xs font-bold text-ttdk-brand-700 tabular-nums mt-0.5">{{ $summary['hadir'] }}</p>
+                            <div class="rounded-lg bg-ttdk-brand-subtle/60 px-1.5 py-1.5 text-center">
+                                <p class="text-[10px] font-semibold text-ttdk-brand-700">Hadir</p>
+                                <p class="text-xs font-bold text-ttdk-brand-700 tabular-nums">{{ $summary['hadir'] }}</p>
                             </div>
-                            <div class="rounded-xl bg-ttdk-error-100/70 p-2 text-center">
-                                <p class="text-[10px] font-semibold uppercase text-ttdk-error-700">Telat</p>
-                                <p class="text-xs font-bold text-ttdk-error-700 tabular-nums mt-0.5">{{ $summary['terlambat'] }}</p>
+                            <div class="rounded-lg bg-ttdk-error-100/70 px-1.5 py-1.5 text-center">
+                                <p class="text-[10px] font-semibold text-ttdk-error-700">Telat</p>
+                                <p class="text-xs font-bold text-ttdk-error-700 tabular-nums">{{ $summary['terlambat'] }}</p>
                             </div>
-                            <div class="rounded-xl bg-ttdk-warning-100 p-2 text-center">
-                                <p class="text-[10px] font-semibold uppercase text-(--ttdk-text-icon-status-warning-strong)">Cepat</p>
-                                <p class="text-xs font-bold text-(--ttdk-text-icon-status-warning-strong) tabular-nums mt-0.5">{{ $summary['pulang_cepat'] }}</p>
+                            <div class="rounded-lg bg-ttdk-warning-100 px-1.5 py-1.5 text-center">
+                                <p class="text-[10px] font-semibold text-(--ttdk-text-icon-status-warning-strong)">Cepat</p>
+                                <p class="text-xs font-bold text-(--ttdk-text-icon-status-warning-strong) tabular-nums">{{ $summary['pulang_cepat'] }}</p>
                             </div>
-                            <div class="rounded-xl bg-ttdk-neutral-100 p-2 text-center">
-                                <p class="text-[10px] font-semibold uppercase text-ttdk-neutral-600">Blm Plg</p>
-                                <p class="text-xs font-bold text-ttdk-neutral-700 tabular-nums mt-0.5">{{ $summary['belum_pulang'] }}</p>
+                            <div class="rounded-lg bg-ttdk-neutral-100 px-1.5 py-1.5 text-center">
+                                <p class="text-[10px] font-semibold text-ttdk-neutral-600">Blm Plg</p>
+                                <p class="text-xs font-bold text-ttdk-neutral-700 tabular-nums">{{ $summary['belum_pulang'] }}</p>
                             </div>
-                        </div>
-
-                        <div class="grid grid-cols-4 gap-1.5">
-                            <div class="rounded-xl bg-ttdk-blue-100/60 p-1.5 text-center">
+                            <div class="rounded-lg bg-ttdk-blue-100/60 px-1.5 py-1.5 text-center">
                                 <p class="text-[10px] font-semibold text-ttdk-blue-700">Izin</p>
                                 <p class="text-xs font-bold text-ttdk-blue-700 tabular-nums">{{ $summary['izin'] }}</p>
                             </div>
-                            <div class="rounded-xl bg-ttdk-blue-100/60 p-1.5 text-center">
+                            <div class="rounded-lg bg-ttdk-blue-100/60 px-1.5 py-1.5 text-center">
                                 <p class="text-[10px] font-semibold text-ttdk-blue-700">Sakit</p>
                                 <p class="text-xs font-bold text-ttdk-blue-700 tabular-nums">{{ $summary['sakit'] }}</p>
                             </div>
-                            <div class="rounded-xl bg-ttdk-blue-100/60 p-1.5 text-center">
+                            <div class="rounded-lg bg-ttdk-blue-100/60 px-1.5 py-1.5 text-center">
                                 <p class="text-[10px] font-semibold text-ttdk-blue-700">Cuti</p>
                                 <p class="text-xs font-bold text-ttdk-blue-700 tabular-nums">{{ $summary['cuti'] }}</p>
                             </div>
-                            <div class="rounded-xl bg-ttdk-blue-100/60 p-1.5 text-center">
+                            <div class="rounded-lg bg-ttdk-blue-100/60 px-1.5 py-1.5 text-center">
                                 <p class="text-[10px] font-semibold text-ttdk-blue-700">DL</p>
                                 <p class="text-xs font-bold text-ttdk-blue-700 tabular-nums">{{ $summary['dinas_luar'] }}</p>
                             </div>

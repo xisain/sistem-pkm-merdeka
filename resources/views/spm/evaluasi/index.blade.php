@@ -10,7 +10,7 @@
             : 'admin.spm';
     @endphp
 
-    <div class="max-w-7xl mx-auto px-2 sm:px-4 py-4">
+    <div class="mx-auto px-2 sm:px-4 py-4">
         @if (session('success'))
             <div role="status" class="mb-5 flex items-center gap-3 px-4 py-3.5 bg-ttdk-success-100 border border-(--ttdk-stroke-status-success)/30 rounded-xl text-sm">
                 <i class="fa-solid fa-circle-check text-ttdk-success-500 text-base shrink-0" aria-hidden="true"></i>

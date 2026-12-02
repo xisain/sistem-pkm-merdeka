@@ -10,7 +10,7 @@
             : 'admin.spm';
     @endphp
 
-    <div class="max-w-7xl mx-auto px-2 sm:px-4 py-4">
+    <div class=" mx-auto px-2 sm:px-4 py-4">
         <div class="mb-6">
             <h1 class="text-2xl font-bold text-ttdk-black tracking-tight">
                 Riwayat Perubahan Data SPM

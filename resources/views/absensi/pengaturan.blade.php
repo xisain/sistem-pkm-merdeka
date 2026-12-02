@@ -9,15 +9,21 @@
             ? \Illuminate\Support\Str::before($currentRouteName, '.absensi.').'.absensi'
             : 'absensi';
         $hasActiveFilter = request()->hasAny(['search', 'unit_id', 'shift_tim']);
+        $defaultMobileTab = $errors->hasAny(['wajib_selfie', 'maks_akurasi_gps_meter', 'daftar_ip_kantor'])
+            ? 'keamanan'
+            : (request()->hasAny(['search', 'unit_id', 'shift_tim', 'page']) ? 'shift' : 'jadwal');
     @endphp
 
-    <div class=" mx-auto px-0 sm:px-2 lg:px-4 py-2 sm:py-4 pb-24 md:pb-6 space-y-4 sm:space-y-6">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+    <div
+        class="max-w-7xl mx-auto px-0 sm:px-2 lg:px-4 py-1 sm:py-4 pb-24 md:pb-6 space-y-3 sm:space-y-6"
+        x-data="{ mobileTab: @js($defaultMobileTab) }"
+    >
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 sm:gap-4">
             <div>
-                <h1 class="text-xl sm:text-2xl font-bold text-ttdk-black tracking-tight">
+                <h1 class="text-lg sm:text-2xl font-bold text-ttdk-black tracking-tight">
                     Pengaturan Jam &amp; Shift Absensi
                 </h1>
-                <p class="text-xs sm:text-sm text-ttdk-neutral-600 mt-0.5 sm:mt-1">
+                <p class="hidden sm:block text-xs sm:text-sm text-ttdk-neutral-600 mt-1">
                     Atur jam masuk, jam pulang per hari, serta penempatan shift Sabtu Tim A dan Tim B.
                 </p>
             </div>
@@ -25,12 +31,49 @@
             @include('absensi.partials.nav', ['routePrefix' => $routePrefix, 'active' => 'pengaturan', 'placement' => 'top'])
         </div>
 
-        {{-- Kartu 1: Pengaturan Jam Kerja & Aturan Shift --}}
-        <div class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm overflow-hidden">
-            <div class="px-5 py-4 border-b border-ttdk-neutral-100 bg-ttdk-neutral-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        {{-- Mobile Segmented Tab Bar --}}
+        <div class="md:hidden grid grid-cols-3 gap-1 rounded-xl bg-white border border-ttdk-neutral-200 p-1 shadow-ttdk-sm" role="tablist" aria-label="Kategori Pengaturan Absensi">
+            <button
+                type="button"
+                role="tab"
+                :aria-selected="mobileTab === 'jadwal'"
+                @click="mobileTab = 'jadwal'"
+                class="min-h-10 px-2 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                :class="mobileTab === 'jadwal' ? 'bg-ttdk-brand-700 text-white' : 'text-ttdk-neutral-600'"
+            >
+                Jam Kerja
+            </button>
+            <button
+                type="button"
+                role="tab"
+                :aria-selected="mobileTab === 'keamanan'"
+                @click="mobileTab = 'keamanan'"
+                class="min-h-10 px-2 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                :class="mobileTab === 'keamanan' ? 'bg-ttdk-brand-700 text-white' : 'text-ttdk-neutral-600'"
+            >
+                Keamanan
+            </button>
+            <button
+                type="button"
+                role="tab"
+                :aria-selected="mobileTab === 'shift'"
+                @click="mobileTab = 'shift'"
+                class="min-h-10 px-2 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                :class="mobileTab === 'shift' ? 'bg-ttdk-brand-700 text-white' : 'text-ttdk-neutral-600'"
+            >
+                Shift Tim
+            </button>
+        </div>
+
+        {{-- Kartu 1: Pengaturan Jam Kerja & Keamanan --}}
+        <div
+            x-show="mobileTab === 'jadwal' || mobileTab === 'keamanan'"
+            class="md:block! bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm overflow-hidden"
+        >
+            <div class="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-ttdk-neutral-100 bg-ttdk-neutral-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                    <h2 class="text-base font-bold text-ttdk-black">
-                        Konfigurasi Jam Kerja Resmi
+                    <h2 class="text-sm sm:text-base font-bold text-ttdk-black">
+                        Konfigurasi Jam Kerja &amp; Keamanan
                     </h2>
                     <p class="text-xs text-ttdk-neutral-500 mt-0.5">
                         Pulang cepat tetap diperbolehkan dan otomatis ditandai pada rekap absensi bulanan.
@@ -45,12 +88,13 @@
             <form
                 method="POST"
                 action="{{ route("{$routePrefix}.pengaturan.update") }}"
-                class="p-5 sm:p-6 space-y-6"
+                class="p-4 sm:p-6 space-y-5 sm:space-y-6"
             >
                 @csrf
                 @method('PUT')
 
-                <div class="rounded-xl border border-ttdk-brand-100 bg-ttdk-brand-subtle/40 p-4 text-xs text-ttdk-neutral-700 space-y-1.5">
+                <div x-show="mobileTab === 'jadwal'" class="md:block! space-y-5 sm:space-y-6">
+                <div class="rounded-xl border border-ttdk-brand-100 bg-ttdk-brand-subtle/40 p-3.5 sm:p-4 text-xs text-ttdk-neutral-700 space-y-1.5">
                     <p class="font-bold text-ttdk-brand-800">
                         <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>
                         Aturan Shift Sabtu Tim A &amp; Tim B
@@ -207,8 +251,9 @@
                         </div>
                     </div>
                 </div>
+                </div>
 
-                <div class="border-t border-ttdk-neutral-100 pt-5 space-y-4">
+                <div x-show="mobileTab === 'keamanan'" class="md:block! md:border-t md:border-ttdk-neutral-100 md:pt-5 space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
                             <h3 class="text-sm font-bold text-ttdk-black flex items-center gap-2">
@@ -327,31 +372,49 @@
                 <div class="flex justify-end pt-2">
                     <button
                         type="submit"
-                        class="min-h-11 inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-ttdk-brand-700 rounded-xl hover:bg-ttdk-brand-800 transition-colors cursor-pointer"
+                        class="w-full sm:w-auto min-h-11 inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-ttdk-brand-700 rounded-xl hover:bg-ttdk-brand-800 transition-colors cursor-pointer"
                     >
                         <i class="fa-solid fa-floppy-disk text-xs" aria-hidden="true"></i>
-                        <span>Simpan Pengaturan Jam</span>
+                        <span>Simpan Pengaturan Jam &amp; Keamanan</span>
                     </button>
                 </div>
             </form>
         </div>
 
         {{-- Kartu 2: Pembagian Tim Shift Pegawai --}}
-        <div class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm overflow-hidden">
-            <div class="px-5 py-4 border-b border-ttdk-neutral-100 bg-ttdk-neutral-50/50 space-y-4">
-                <div>
-                    <h2 class="text-base font-bold text-ttdk-black">
-                        Pembagian Shift Pegawai (Tim A &amp; Tim B)
-                    </h2>
-                    <p class="text-xs text-ttdk-neutral-500 mt-0.5">
-                        Tetapkan tiap pegawai ke Tim A (Sabtu Ganjil), Tim B (Sabtu Genap), atau Non-Shift.
-                    </p>
+        <div
+            x-show="mobileTab === 'shift'"
+            x-data="{ shiftFilterOpen: @js($hasActiveFilter) }"
+            class="md:block! bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm overflow-hidden"
+        >
+            <div class="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-ttdk-neutral-100 bg-ttdk-neutral-50/50 space-y-3 sm:space-y-4">
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <h2 class="text-sm sm:text-base font-bold text-ttdk-black">
+                            Pembagian Shift Pegawai (Tim A &amp; Tim B)
+                        </h2>
+                        <p class="text-xs text-ttdk-neutral-500 mt-0.5">
+                            Tetapkan tiap pegawai ke Tim A (Sabtu Ganjil), Tim B (Sabtu Genap), atau Non-Shift.
+                        </p>
+                    </div>
+
+                    <button
+                        type="button"
+                        @click="shiftFilterOpen = !shiftFilterOpen"
+                        :aria-expanded="shiftFilterOpen"
+                        class="md:hidden min-h-10 px-3 inline-flex items-center gap-1.5 rounded-xl border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-neutral-800 shrink-0 cursor-pointer"
+                    >
+                        <i class="fa-solid fa-sliders text-xs text-ttdk-brand-600" aria-hidden="true"></i>
+                        <span>Filter</span>
+                    </button>
                 </div>
 
                 <form
+                    x-show="shiftFilterOpen"
+                    x-transition
                     method="GET"
                     action="{{ route("{$routePrefix}.pengaturan") }}"
-                    class="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end gap-3"
+                    class="md:grid! md:grid-cols-2 lg:flex lg:flex-wrap lg:items-end grid grid-cols-1 sm:grid-cols-2 gap-3"
                 >
                     <div class="lg:flex-1 lg:min-w-52 lg:max-w-xs">
                         <label for="search" class="block text-xs font-semibold text-ttdk-neutral-600 mb-1">
@@ -429,65 +492,57 @@
                 @csrf
                 @method('PUT')
 
-                <div class="overflow-x-auto">
-                    <table class="w-full text-sm">
-                        <thead>
-                            <tr class="border-b border-ttdk-neutral-100 bg-ttdk-neutral-50/80 text-left">
-                                <th scope="col" class="px-5 py-3 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider w-12">#</th>
-                                <th scope="col" class="px-5 py-3 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider">Pegawai</th>
-                                <th scope="col" class="px-5 py-3 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider">Jabatan &amp; Klaster</th>
-                                <th scope="col" class="px-5 py-3 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider w-64">Tim Shift Sabtu</th>
-                            </tr>
-                        </thead>
+                <div class="hidden md:grid md:grid-cols-12 gap-4 px-5 py-3 border-b border-ttdk-neutral-100 bg-ttdk-neutral-50/80 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider">
+                    <div class="md:col-span-1">#</div>
+                    <div class="md:col-span-4">Pegawai</div>
+                    <div class="md:col-span-4">Jabatan &amp; Klaster</div>
+                    <div class="md:col-span-3">Tim Shift Sabtu</div>
+                </div>
 
-                        <tbody class="divide-y divide-ttdk-neutral-100">
-                            @forelse ($pegawais as $index => $pegawai)
-                                <tr class="hover:bg-ttdk-brand-subtle/30 transition-colors">
-                                    <td class="px-5 py-3.5 text-xs font-medium text-ttdk-neutral-500">
-                                        {{ $pegawais->firstItem() + $index }}
-                                    </td>
-                                    <td class="px-5 py-3.5">
-                                        <p class="font-semibold text-ttdk-black">{{ $pegawai->nama }}</p>
-                                        <p class="text-xs text-ttdk-neutral-500 font-mono">
-                                            NIP: {{ $pegawai->nip ?? '-' }}
-                                        </p>
-                                    </td>
-                                    <td class="px-5 py-3.5">
-                                        <p class="font-medium text-ttdk-neutral-900">{{ $pegawai->jabatan?->nama_jabatan ?? '-' }}</p>
-                                        <p class="text-xs text-ttdk-neutral-500">{{ $pegawai->unit?->nama_unit ?? '-' }}</p>
-                                    </td>
-                                    <td class="px-5 py-3.5">
-                                        <select
-                                            name="shifts[{{ $pegawai->id }}]"
-                                            aria-label="Tim shift untuk {{ $pegawai->nama }}"
-                                            class="w-full min-h-10 py-1.5 pl-3 pr-8 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20"
-                                        >
-                                            <option value="" {{ $pegawai->shift_tim === null ? 'selected' : '' }}>Non-Shift</option>
-                                            <option value="A" {{ $pegawai->shift_tim === 'A' ? 'selected' : '' }}>Tim A (Sabtu Ganjil)</option>
-                                            <option value="B" {{ $pegawai->shift_tim === 'B' ? 'selected' : '' }}>Tim B (Sabtu Genap)</option>
-                                        </select>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="4" class="px-5 py-12 text-center text-sm text-ttdk-neutral-500">
-                                        Belum ada data pegawai yang cocok dengan filter.
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
+                <div class="divide-y divide-ttdk-neutral-100">
+                    @forelse ($pegawais as $index => $pegawai)
+                        <div class="p-4 md:px-5 md:py-3.5 grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-start md:items-center hover:bg-ttdk-brand-subtle/30 transition-colors">
+                            <div class="hidden md:block md:col-span-1 text-xs font-medium text-ttdk-neutral-500">
+                                {{ $pegawais->firstItem() + $index }}
+                            </div>
+                            <div class="md:col-span-4 min-w-0">
+                                <p class="text-sm font-semibold text-ttdk-black truncate">{{ $pegawai->nama }}</p>
+                                <p class="text-xs text-ttdk-neutral-500 font-mono">
+                                    NIP: {{ $pegawai->nip ?? '-' }}
+                                </p>
+                            </div>
+                            <div class="md:col-span-4 min-w-0">
+                                <p class="text-xs sm:text-sm font-medium text-ttdk-neutral-900 truncate">{{ $pegawai->jabatan?->nama_jabatan ?? '-' }}</p>
+                                <p class="text-xs text-ttdk-neutral-500 truncate">{{ $pegawai->unit?->nama_unit ?? '-' }}</p>
+                            </div>
+                            <div class="md:col-span-3 w-full">
+                                <select
+                                    name="shifts[{{ $pegawai->id }}]"
+                                    aria-label="Tim shift untuk {{ $pegawai->nama }}"
+                                    class="w-full min-h-11 py-2 pl-3 pr-8 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20"
+                                >
+                                    <option value="" {{ $pegawai->shift_tim === null ? 'selected' : '' }}>Non-Shift</option>
+                                    <option value="A" {{ $pegawai->shift_tim === 'A' ? 'selected' : '' }}>Tim A (Sabtu Ganjil)</option>
+                                    <option value="B" {{ $pegawai->shift_tim === 'B' ? 'selected' : '' }}>Tim B (Sabtu Genap)</option>
+                                </select>
+                            </div>
+                        </div>
+                    @empty
+                        <div class="px-5 py-12 text-center text-sm text-ttdk-neutral-500">
+                            Belum ada data pegawai yang cocok dengan filter.
+                        </div>
+                    @endforelse
                 </div>
 
                 @if ($pegawais->isNotEmpty())
-                    <div class="px-5 py-4 border-t border-ttdk-neutral-100 bg-ttdk-neutral-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="px-4 sm:px-5 py-3.5 sm:py-4 border-t border-ttdk-neutral-100 bg-ttdk-neutral-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div class="text-xs text-ttdk-neutral-500">
                             Menampilkan {{ $pegawais->firstItem() }}–{{ $pegawais->lastItem() }} dari {{ $pegawais->total() }} pegawai
                         </div>
 
                         <button
                             type="submit"
-                            class="min-h-10 inline-flex items-center justify-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-ttdk-brand-700 rounded-xl hover:bg-ttdk-brand-800 transition-colors cursor-pointer"
+                            class="w-full sm:w-auto min-h-11 inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-ttdk-brand-700 rounded-xl hover:bg-ttdk-brand-800 transition-colors cursor-pointer"
                         >
                             <i class="fa-solid fa-users-gear text-xs" aria-hidden="true"></i>
                             <span>Simpan Shift Pegawai</span>
