@@ -155,13 +155,13 @@ class SpmRouteAndAuthorizationTest extends TestCase
                         'catatan' => 'Estimasi sasaran tahun 2026',
                     ],
                 ],
-            ])->assertOk();
+            ])->assertRedirect()->assertSessionHas('success');
 
             $this->actingAs($user)->post(route("{$prefix}.target.copy"), [
                 'source_tahun' => 2025,
                 'target_tahun' => 2026,
                 'overwrite_existing' => true,
-            ])->assertOk();
+            ])->assertRedirect()->assertSessionHas('success');
 
             $this->actingAs($user)->get(route("{$prefix}.master.index"))->assertForbidden();
             $this->actingAs($user)->put(route("{$prefix}.master.indikator.update", $indikator), [
@@ -207,12 +207,12 @@ class SpmRouteAndAuthorizationTest extends TestCase
                 'targets' => [
                     ['indikator_id' => $indikator->id, 'jumlah_sasaran' => 250],
                 ],
-            ])->assertOk();
+            ])->assertRedirect()->assertSessionHas('success');
             $this->actingAs($user)->post(route("{$prefix}.target.copy"), [
                 'source_tahun' => 2025,
                 'target_tahun' => 2026,
                 'overwrite_existing' => false,
-            ])->assertOk();
+            ])->assertRedirect()->assertSessionHas('success');
             $this->actingAs($user)->get(route("{$prefix}.master.index"))->assertOk();
             $this->actingAs($user)->put(route("{$prefix}.master.indikator.update", $indikator), [
                 'nama_indikator' => 'Pelayanan Kesehatan Ibu Hamil',
