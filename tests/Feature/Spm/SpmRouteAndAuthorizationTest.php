@@ -220,7 +220,7 @@ class SpmRouteAndAuthorizationTest extends TestCase
                 'satuan_sasaran' => 'Ibu Hamil',
                 'definisi_operasional' => 'Antenatal terpadu sesuai standar.',
                 'is_active' => true,
-            ])->assertOk();
+            ])->assertRedirect()->assertSessionHas('success');
         }
     }
 
@@ -377,6 +377,7 @@ class SpmRouteAndAuthorizationTest extends TestCase
                 'definisi_operasional' => null,
                 'is_active' => false,
             ])
-            ->assertOk();
+            ->assertRedirect()
+            ->assertSessionHas('success');
     }
 }
