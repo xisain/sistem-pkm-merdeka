@@ -232,7 +232,7 @@
                     @if ($canOperateSpm)
                         <a
                             href="{{ route("{$routePrefix}.capaian.index", ['tahun' => $tahun, 'bulan' => $bulan]) }}"
-                            class="text-xs font-semibold text-ttdk-brand-700 hover:underline inline-flex items-center gap-1"
+                            class="inline-flex items-center gap-1.5 min-h-11 sm:min-h-10 px-2 rounded-lg text-xs font-semibold text-ttdk-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-ttdk-brand-600"
                         >
                             <span>Kelola di Input Capaian</span>
                             <i class="fa-solid fa-chevron-right text-[10px]" aria-hidden="true"></i>
@@ -307,7 +307,7 @@
                 @if ($canOperateSpm)
                     <a
                         href="{{ route("{$routePrefix}.target.index", ['tahun' => $tahun]) }}"
-                        class="text-xs font-semibold text-ttdk-brand-700 hover:underline shrink-0"
+                        class="inline-flex items-center gap-1.5 min-h-11 sm:min-h-10 px-2 rounded-lg text-xs font-semibold text-ttdk-brand-700 hover:underline shrink-0 focus-visible:outline-2 focus-visible:outline-ttdk-brand-600"
                     >
                         Lengkapi Target Tahunan
                     </a>

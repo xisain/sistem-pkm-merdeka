@@ -98,17 +98,20 @@ class SpmExportService
             return '';
         }
 
-        $stringValue = (string) $value;
+        if (is_int($value) || is_float($value)) {
+            return (string) $value;
+        }
 
-        if ($stringValue === '') {
+        if ($value === '') {
             return '';
         }
 
-        if (in_array($stringValue[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
-            return "'".$stringValue;
+        if (in_array($value[0], ['=', '+', '-', '@', "\t", "\r", "\n"], true)
+            || preg_match('/^\s*[=+\-@]/', $value) === 1) {
+            return "'".$value;
         }
 
-        return $stringValue;
+        return $value;
     }
 
     private function formatPersen(float $value): string

@@ -387,6 +387,9 @@ class SpmDashboardAndRekapTest extends TestCase
         $this->assertSame("'@SUM(1,2)", $exportService->sanitizeCsvCell('@SUM(1,2)'));
         $this->assertSame("'\tpayload", $exportService->sanitizeCsvCell("\tpayload"));
         $this->assertSame("'\rpayload", $exportService->sanitizeCsvCell("\rpayload"));
+        $this->assertSame("'\n=1+1", $exportService->sanitizeCsvCell("\n=1+1"));
+        $this->assertSame("' =SUM(A1)", $exportService->sanitizeCsvCell(' =SUM(A1)'));
+        $this->assertSame("'  +cmd", $exportService->sanitizeCsvCell('  +cmd'));
 
         $this->assertSame('', $exportService->sanitizeCsvCell(null));
         $this->assertSame('', $exportService->sanitizeCsvCell(''));
