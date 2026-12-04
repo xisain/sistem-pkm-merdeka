@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RoleSeeders::class,
             MasterSeeders::class,
+            SpmSeeder::class,
             AbsensiSeeder::class,
         ]);
 
