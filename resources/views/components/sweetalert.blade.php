@@ -31,43 +31,4 @@
             }
         });
     };
-
-    document.addEventListener('DOMContentLoaded', () => {
-        @if (session('success'))
-            window.showOperationAlert({
-                icon: 'success',
-                title: 'Berhasil',
-                text: @js(session('success')),
-                reload: true,
-            });
-        @elseif (session('error'))
-            window.showOperationAlert({
-                icon: 'error',
-                title: 'Gagal',
-                text: @js(session('error')),
-                reload: true,
-            });
-        @elseif (session('warning'))
-            window.showOperationAlert({
-                icon: 'warning',
-                title: 'Perhatian',
-                text: @js(session('warning')),
-                reload: false,
-            });
-        @elseif (session('info'))
-            window.showOperationAlert({
-                icon: 'info',
-                title: 'Informasi',
-                text: @js(session('info')),
-                reload: false,
-            });
-        @elseif ($errors->any())
-            window.showOperationAlert({
-                icon: 'error',
-                title: 'Terjadi Kesalahan',
-                text: @js($errors->first()),
-                reload: false,
-            });
-        @endif
-    });
 </script>

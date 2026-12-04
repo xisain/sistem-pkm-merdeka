@@ -1,7 +1,7 @@
 
 @extends('layouts.auth')
 
-@section('title', 'Login')
+@section('title', 'Masuk — PKM Merdeka')
 @section('image_title', 'Selamat Datang')
 @section('image_subtitle', 'Masuk untuk mengakses dashboard dan layanan terpadu PKM Merdeka.')
 @section('page_title', 'Masuk ke Akun')
@@ -58,17 +58,17 @@
                 @enderror
             </div>
 
-            {{-- Password --}}
+            {{-- Kata Sandi --}}
             <div class="flex flex-col gap-2">
                 <label for="password" class="form-label">
-                    Password
+                    Kata Sandi
                 </label>
 
                 <input
                     id="password"
                     name="password"
                     type="password"
-                    placeholder="Enter your password"
+                    placeholder="Masukkan kata sandi"
                     autocomplete="current-password"
                     class="form-input"
                 >
@@ -78,7 +78,7 @@
                 @enderror
             </div>
 
-            {{-- Remember & Forgot Password --}}
+            {{-- Ingat Saya --}}
             <div class="flex items-center justify-between">
                 <label class="flex items-center gap-2 cursor-pointer">
                     <input
@@ -89,16 +89,9 @@
                     >
 
                     <span class="text-sm text-ttdk-neutral-700">
-                        Remember me
+                        Ingat saya
                     </span>
                 </label>
-
-                <a
-                    href="#"
-                    class="text-sm font-medium text-ttdk-blue-700 hover:underline"
-                >
-                    Forgot password?
-                </a>
             </div>
 
         </div>
@@ -108,11 +101,19 @@
             type="submit"
             class="btn-primary"
         >
-            Sign In
+            Masuk
         </button>
 
-        <p class="text-center text-sm text-ttdk-neutral-600">
-            Don't have an account?
-        </p>
+        @if (Route::has('register'))
+            <p class="text-center text-sm text-ttdk-neutral-600">
+                Belum punya akun?
+                <a
+                    href="{{ route('register') }}"
+                    class="font-semibold text-ttdk-brand-700 hover:underline"
+                >
+                    Daftar sekarang
+                </a>
+            </p>
+        @endif
     </form>
 @endsection

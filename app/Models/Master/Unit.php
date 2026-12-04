@@ -2,7 +2,6 @@
 
 namespace App\Models\Master;
 
-use App\Models\SPM\Indikator;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -31,10 +30,5 @@ class Unit extends Model
     public function pegawai(): HasMany
     {
         return $this->hasMany(Pegawai::class, 'unit_id');
-    }
-
-    public function indikatorSpm(): HasMany
-    {
-        return $this->hasMany(Indikator::class, 'unit_id');
     }
 }

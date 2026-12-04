@@ -7,8 +7,27 @@
 @source '../**/*.js';
 
 @theme inline {
+    /* Typography Families */
     --font-sans: var(--ttdk-font-sans);
     --font-mono: var(--ttdk-font-mono);
+
+    /* Typography Sizes (Manrope Scale) */
+    --text-ttdk-9: var(--ttdk-font-size-9);
+    --text-ttdk-10: var(--ttdk-font-size-10);
+    --text-ttdk-12: var(--ttdk-font-size-12);
+    --text-ttdk-14: var(--ttdk-font-size-14);
+    --text-ttdk-16: var(--ttdk-font-size-16);
+    --text-ttdk-18: var(--ttdk-font-size-18);
+    --text-ttdk-20: var(--ttdk-font-size-20);
+    --text-ttdk-24: var(--ttdk-font-size-24);
+    --text-ttdk-32: var(--ttdk-font-size-32);
+    --text-ttdk-48: var(--ttdk-font-size-48);
+    --text-ttdk-64: var(--ttdk-font-size-64);
+
+    /* Typography Line Heights */
+    --leading-ttdk-tight: var(--ttdk-line-height-tight);
+    --leading-ttdk-heading: var(--ttdk-line-height-heading);
+    --leading-ttdk-body: var(--ttdk-line-height-body);
 
     /* TTDK Dynamic Brand Scale */
     --color-ttdk-brand-100: var(--ttdk-brand-100);
@@ -23,8 +42,20 @@
     --color-ttdk-brand-default: var(--ttdk-brand-default);
     --color-ttdk-brand-strong: var(--ttdk-brand-strong);
     --color-ttdk-brand-subtle: var(--ttdk-brand-subtle);
+    --color-ttdk-brand-subtle-dark: var(--ttdk-brand-subtle-dark);
 
-    /* TTDK Brand Blue Scale */
+    /* TTDK Brand Green Scale (Explicit) */
+    --color-ttdk-brand-green-100: var(--ttdk-color-brand-green-100);
+    --color-ttdk-brand-green-200: var(--ttdk-color-brand-green-200);
+    --color-ttdk-brand-green-300: var(--ttdk-color-brand-green-300);
+    --color-ttdk-brand-green-400: var(--ttdk-color-brand-green-400);
+    --color-ttdk-brand-green-500: var(--ttdk-color-brand-green-500);
+    --color-ttdk-brand-green-600: var(--ttdk-color-brand-green-600);
+    --color-ttdk-brand-green-700: var(--ttdk-color-brand-green-700);
+    --color-ttdk-brand-green-800: var(--ttdk-color-brand-green-800);
+    --color-ttdk-brand-green-900: var(--ttdk-color-brand-green-900);
+
+    /* TTDK Brand Blue Scale (Preserves existing ttdk-blue-* & adds explicit alias) */
     --color-ttdk-blue-100: var(--ttdk-color-brand-blue-100);
     --color-ttdk-blue-200: var(--ttdk-color-brand-blue-200);
     --color-ttdk-blue-300: var(--ttdk-color-brand-blue-300);
@@ -34,6 +65,16 @@
     --color-ttdk-blue-700: var(--ttdk-color-brand-blue-700);
     --color-ttdk-blue-800: var(--ttdk-color-brand-blue-800);
     --color-ttdk-blue-900: var(--ttdk-color-brand-blue-900);
+
+    --color-ttdk-brand-blue-100: var(--ttdk-color-brand-blue-100);
+    --color-ttdk-brand-blue-200: var(--ttdk-color-brand-blue-200);
+    --color-ttdk-brand-blue-300: var(--ttdk-color-brand-blue-300);
+    --color-ttdk-brand-blue-400: var(--ttdk-color-brand-blue-400);
+    --color-ttdk-brand-blue-500: var(--ttdk-color-brand-blue-500);
+    --color-ttdk-brand-blue-600: var(--ttdk-color-brand-blue-600);
+    --color-ttdk-brand-blue-700: var(--ttdk-color-brand-blue-700);
+    --color-ttdk-brand-blue-800: var(--ttdk-color-brand-blue-800);
+    --color-ttdk-brand-blue-900: var(--ttdk-color-brand-blue-900);
 
     /* TTDK Neutral Scale */
     --color-ttdk-neutral-50: var(--ttdk-color-neutral-50);
@@ -48,21 +89,340 @@
     --color-ttdk-neutral-900: var(--ttdk-color-neutral-900);
     --color-ttdk-black: var(--ttdk-color-neutral-black);
     --color-ttdk-white: var(--ttdk-color-neutral-white);
+    --color-ttdk-sidebar-bg: var(--ttdk-color-sidebar-bg);
 
-    /* TTDK Status Colors */
+    /* TTDK Status Shorthands (Error, Success, Warning, Info) */
+    --color-ttdk-error-50: var(--ttdk-color-red-50);
     --color-ttdk-error-100: var(--ttdk-color-red-100);
+    --color-ttdk-error-200: var(--ttdk-color-red-200);
+    --color-ttdk-error-300: var(--ttdk-color-red-300);
+    --color-ttdk-error-400: var(--ttdk-color-red-400);
     --color-ttdk-error-500: var(--ttdk-color-red-500);
+    --color-ttdk-error-600: var(--ttdk-color-red-600);
     --color-ttdk-error-700: var(--ttdk-color-red-700);
+    --color-ttdk-error-800: var(--ttdk-color-red-800);
+    --color-ttdk-error-900: var(--ttdk-color-red-900);
+
+    --color-ttdk-success-50: var(--ttdk-color-green-50);
     --color-ttdk-success-100: var(--ttdk-color-green-100);
+    --color-ttdk-success-200: var(--ttdk-color-green-200);
+    --color-ttdk-success-300: var(--ttdk-color-green-300);
+    --color-ttdk-success-400: var(--ttdk-color-green-400);
     --color-ttdk-success-500: var(--ttdk-color-green-500);
+    --color-ttdk-success-600: var(--ttdk-color-green-600);
+    --color-ttdk-success-700: var(--ttdk-color-green-700);
+    --color-ttdk-success-800: var(--ttdk-color-green-800);
+    --color-ttdk-success-900: var(--ttdk-color-green-900);
+
+    --color-ttdk-warning-50: var(--ttdk-color-yellow-50);
     --color-ttdk-warning-100: var(--ttdk-color-yellow-100);
+    --color-ttdk-warning-200: var(--ttdk-color-yellow-200);
+    --color-ttdk-warning-300: var(--ttdk-color-yellow-300);
+    --color-ttdk-warning-400: var(--ttdk-color-yellow-400);
     --color-ttdk-warning-500: var(--ttdk-color-yellow-500);
+    --color-ttdk-warning-600: var(--ttdk-color-yellow-600);
+    --color-ttdk-warning-700: var(--ttdk-color-yellow-700);
+    --color-ttdk-warning-800: var(--ttdk-color-yellow-800);
+    --color-ttdk-warning-900: var(--ttdk-color-yellow-900);
+
+    --color-ttdk-info-50: var(--ttdk-color-blue-50);
+    --color-ttdk-info-100: var(--ttdk-color-blue-100);
+    --color-ttdk-info-200: var(--ttdk-color-blue-200);
+    --color-ttdk-info-300: var(--ttdk-color-blue-300);
+    --color-ttdk-info-400: var(--ttdk-color-blue-400);
+    --color-ttdk-info-500: var(--ttdk-color-blue-500);
+    --color-ttdk-info-600: var(--ttdk-color-blue-600);
+    --color-ttdk-info-700: var(--ttdk-color-blue-700);
+    --color-ttdk-info-800: var(--ttdk-color-blue-800);
+    --color-ttdk-info-900: var(--ttdk-color-blue-900);
+
+    /* TTDK Primitive Palettes (Full 50-900 Scales) */
+    --color-ttdk-primitive-blue-50: var(--ttdk-color-blue-50);
+    --color-ttdk-primitive-blue-100: var(--ttdk-color-blue-100);
+    --color-ttdk-primitive-blue-200: var(--ttdk-color-blue-200);
+    --color-ttdk-primitive-blue-300: var(--ttdk-color-blue-300);
+    --color-ttdk-primitive-blue-400: var(--ttdk-color-blue-400);
+    --color-ttdk-primitive-blue-500: var(--ttdk-color-blue-500);
+    --color-ttdk-primitive-blue-600: var(--ttdk-color-blue-600);
+    --color-ttdk-primitive-blue-700: var(--ttdk-color-blue-700);
+    --color-ttdk-primitive-blue-800: var(--ttdk-color-blue-800);
+    --color-ttdk-primitive-blue-900: var(--ttdk-color-blue-900);
+
+    --color-ttdk-coral-50: var(--ttdk-color-coral-50);
+    --color-ttdk-coral-100: var(--ttdk-color-coral-100);
+    --color-ttdk-coral-200: var(--ttdk-color-coral-200);
+    --color-ttdk-coral-300: var(--ttdk-color-coral-300);
+    --color-ttdk-coral-400: var(--ttdk-color-coral-400);
+    --color-ttdk-coral-500: var(--ttdk-color-coral-500);
+    --color-ttdk-coral-600: var(--ttdk-color-coral-600);
+    --color-ttdk-coral-700: var(--ttdk-color-coral-700);
+    --color-ttdk-coral-800: var(--ttdk-color-coral-800);
+    --color-ttdk-coral-900: var(--ttdk-color-coral-900);
+
+    --color-ttdk-green-50: var(--ttdk-color-green-50);
+    --color-ttdk-green-100: var(--ttdk-color-green-100);
+    --color-ttdk-green-200: var(--ttdk-color-green-200);
+    --color-ttdk-green-300: var(--ttdk-color-green-300);
+    --color-ttdk-green-400: var(--ttdk-color-green-400);
+    --color-ttdk-green-500: var(--ttdk-color-green-500);
+    --color-ttdk-green-600: var(--ttdk-color-green-600);
+    --color-ttdk-green-700: var(--ttdk-color-green-700);
+    --color-ttdk-green-800: var(--ttdk-color-green-800);
+    --color-ttdk-green-900: var(--ttdk-color-green-900);
+
+    --color-ttdk-indigo-50: var(--ttdk-color-indigo-50);
+    --color-ttdk-indigo-100: var(--ttdk-color-indigo-100);
+    --color-ttdk-indigo-200: var(--ttdk-color-indigo-200);
+    --color-ttdk-indigo-300: var(--ttdk-color-indigo-300);
+    --color-ttdk-indigo-400: var(--ttdk-color-indigo-400);
+    --color-ttdk-indigo-500: var(--ttdk-color-indigo-500);
+    --color-ttdk-indigo-600: var(--ttdk-color-indigo-600);
+    --color-ttdk-indigo-700: var(--ttdk-color-indigo-700);
+    --color-ttdk-indigo-800: var(--ttdk-color-indigo-800);
+    --color-ttdk-indigo-900: var(--ttdk-color-indigo-900);
+
+    --color-ttdk-lime-50: var(--ttdk-color-lime-50);
+    --color-ttdk-lime-100: var(--ttdk-color-lime-100);
+    --color-ttdk-lime-200: var(--ttdk-color-lime-200);
+    --color-ttdk-lime-300: var(--ttdk-color-lime-300);
+    --color-ttdk-lime-400: var(--ttdk-color-lime-400);
+    --color-ttdk-lime-500: var(--ttdk-color-lime-500);
+    --color-ttdk-lime-600: var(--ttdk-color-lime-600);
+    --color-ttdk-lime-700: var(--ttdk-color-lime-700);
+    --color-ttdk-lime-800: var(--ttdk-color-lime-800);
+    --color-ttdk-lime-900: var(--ttdk-color-lime-900);
+
+    --color-ttdk-orange-50: var(--ttdk-color-orange-50);
+    --color-ttdk-orange-100: var(--ttdk-color-orange-100);
+    --color-ttdk-orange-200: var(--ttdk-color-orange-200);
+    --color-ttdk-orange-300: var(--ttdk-color-orange-300);
+    --color-ttdk-orange-400: var(--ttdk-color-orange-400);
+    --color-ttdk-orange-500: var(--ttdk-color-orange-500);
+    --color-ttdk-orange-600: var(--ttdk-color-orange-600);
+    --color-ttdk-orange-700: var(--ttdk-color-orange-700);
+    --color-ttdk-orange-800: var(--ttdk-color-orange-800);
+    --color-ttdk-orange-900: var(--ttdk-color-orange-900);
+
+    --color-ttdk-pink-50: var(--ttdk-color-pink-50);
+    --color-ttdk-pink-100: var(--ttdk-color-pink-100);
+    --color-ttdk-pink-200: var(--ttdk-color-pink-200);
+    --color-ttdk-pink-300: var(--ttdk-color-pink-300);
+    --color-ttdk-pink-400: var(--ttdk-color-pink-400);
+    --color-ttdk-pink-500: var(--ttdk-color-pink-500);
+    --color-ttdk-pink-600: var(--ttdk-color-pink-600);
+    --color-ttdk-pink-700: var(--ttdk-color-pink-700);
+    --color-ttdk-pink-800: var(--ttdk-color-pink-800);
+    --color-ttdk-pink-900: var(--ttdk-color-pink-900);
+
+    --color-ttdk-purple-50: var(--ttdk-color-purple-50);
+    --color-ttdk-purple-100: var(--ttdk-color-purple-100);
+    --color-ttdk-purple-200: var(--ttdk-color-purple-200);
+    --color-ttdk-purple-300: var(--ttdk-color-purple-300);
+    --color-ttdk-purple-400: var(--ttdk-color-purple-400);
+    --color-ttdk-purple-500: var(--ttdk-color-purple-500);
+    --color-ttdk-purple-600: var(--ttdk-color-purple-600);
+    --color-ttdk-purple-700: var(--ttdk-color-purple-700);
+    --color-ttdk-purple-800: var(--ttdk-color-purple-800);
+    --color-ttdk-purple-900: var(--ttdk-color-purple-900);
+
+    --color-ttdk-red-50: var(--ttdk-color-red-50);
+    --color-ttdk-red-100: var(--ttdk-color-red-100);
+    --color-ttdk-red-200: var(--ttdk-color-red-200);
+    --color-ttdk-red-300: var(--ttdk-color-red-300);
+    --color-ttdk-red-400: var(--ttdk-color-red-400);
+    --color-ttdk-red-500: var(--ttdk-color-red-500);
+    --color-ttdk-red-600: var(--ttdk-color-red-600);
+    --color-ttdk-red-700: var(--ttdk-color-red-700);
+    --color-ttdk-red-800: var(--ttdk-color-red-800);
+    --color-ttdk-red-900: var(--ttdk-color-red-900);
+
+    --color-ttdk-skin-100: var(--ttdk-color-skin-100);
+    --color-ttdk-skin-200: var(--ttdk-color-skin-200);
+    --color-ttdk-skin-300: var(--ttdk-color-skin-300);
+    --color-ttdk-skin-400: var(--ttdk-color-skin-400);
+    --color-ttdk-skin-500: var(--ttdk-color-skin-500);
+    --color-ttdk-skin-600: var(--ttdk-color-skin-600);
+    --color-ttdk-skin-700: var(--ttdk-color-skin-700);
+    --color-ttdk-skin-800: var(--ttdk-color-skin-800);
+    --color-ttdk-skin-900: var(--ttdk-color-skin-900);
+
+    --color-ttdk-turquoise-50: var(--ttdk-color-turqoise-50);
+    --color-ttdk-turquoise-100: var(--ttdk-color-turqoise-100);
+    --color-ttdk-turquoise-200: var(--ttdk-color-turqoise-200);
+    --color-ttdk-turquoise-300: var(--ttdk-color-turqoise-300);
+    --color-ttdk-turquoise-400: var(--ttdk-color-turqoise-400);
+    --color-ttdk-turquoise-500: var(--ttdk-color-turqoise-500);
+    --color-ttdk-turquoise-600: var(--ttdk-color-turqoise-600);
+    --color-ttdk-turquoise-700: var(--ttdk-color-turqoise-700);
+    --color-ttdk-turquoise-800: var(--ttdk-color-turqoise-800);
+    --color-ttdk-turquoise-900: var(--ttdk-color-turqoise-900);
+
+    --color-ttdk-violet-50: var(--ttdk-color-violet-50);
+    --color-ttdk-violet-100: var(--ttdk-color-violet-100);
+    --color-ttdk-violet-200: var(--ttdk-color-violet-200);
+    --color-ttdk-violet-300: var(--ttdk-color-violet-300);
+    --color-ttdk-violet-400: var(--ttdk-color-violet-400);
+    --color-ttdk-violet-500: var(--ttdk-color-violet-500);
+    --color-ttdk-violet-600: var(--ttdk-color-violet-600);
+    --color-ttdk-violet-700: var(--ttdk-color-violet-700);
+    --color-ttdk-violet-800: var(--ttdk-color-violet-800);
+    --color-ttdk-violet-900: var(--ttdk-color-violet-900);
+
+    --color-ttdk-yellow-50: var(--ttdk-color-yellow-50);
+    --color-ttdk-yellow-100: var(--ttdk-color-yellow-100);
+    --color-ttdk-yellow-200: var(--ttdk-color-yellow-200);
+    --color-ttdk-yellow-300: var(--ttdk-color-yellow-300);
+    --color-ttdk-yellow-400: var(--ttdk-color-yellow-400);
+    --color-ttdk-yellow-500: var(--ttdk-color-yellow-500);
+    --color-ttdk-yellow-600: var(--ttdk-color-yellow-600);
+    --color-ttdk-yellow-700: var(--ttdk-color-yellow-700);
+    --color-ttdk-yellow-800: var(--ttdk-color-yellow-800);
+    --color-ttdk-yellow-900: var(--ttdk-color-yellow-900);
+
+    /* TTDK Semantic Surfaces & Backgrounds (Theme-Aware) */
+    --color-ttdk-bg-page: var(--ttdk-bg-page);
+    --color-ttdk-bg-primary: var(--ttdk-bg-base-primary);
+    --color-ttdk-bg-card: var(--ttdk-bg-card);
+    --color-ttdk-bg-inverse: var(--ttdk-bg-inverse);
+    --color-ttdk-bg-overlay: var(--ttdk-bg-overlay);
+    --color-ttdk-bg-disabled: var(--ttdk-bg-secondary-disabled);
+    --color-ttdk-bg-tertiary: var(--ttdk-bg-tertiary);
+    --color-ttdk-bg-stay-black: var(--ttdk-bg-stay-black);
+    --color-ttdk-bg-stay-white: var(--ttdk-bg-stay-white);
+    --color-ttdk-bg-error: var(--ttdk-bg-status-error);
+    --color-ttdk-bg-error-strong: var(--ttdk-bg-status-error-strong);
+    --color-ttdk-bg-error-subtle: var(--ttdk-bg-status-error-subtle);
+    --color-ttdk-bg-info: var(--ttdk-bg-status-info);
+    --color-ttdk-bg-info-strong: var(--ttdk-bg-status-info-strong);
+    --color-ttdk-bg-info-subtle: var(--ttdk-bg-status-info-subtle);
+    --color-ttdk-bg-success: var(--ttdk-bg-status-success);
+    --color-ttdk-bg-success-strong: var(--ttdk-bg-status-success-strong);
+    --color-ttdk-bg-success-subtle: var(--ttdk-bg-status-success-subtle);
+    --color-ttdk-bg-warning: var(--ttdk-bg-status-warning);
+    --color-ttdk-bg-warning-strong: var(--ttdk-bg-status-warning-strong);
+    --color-ttdk-bg-warning-subtle: var(--ttdk-bg-status-warning-subtle);
+
+    /* TTDK Semantic Text & Icon (Theme-Aware) */
+    --color-ttdk-text-primary: var(--ttdk-text-icon-primary);
+    --color-ttdk-text-secondary: var(--ttdk-text-icon-secondary);
+    --color-ttdk-text-disabled: var(--ttdk-text-icon-disabled);
+    --color-ttdk-text-inverse: var(--ttdk-text-icon-inverse);
+    --color-ttdk-text-stay-black: var(--ttdk-text-icon-stay-black);
+    --color-ttdk-text-stay-white: var(--ttdk-text-icon-stay-white);
+    --color-ttdk-text-error: var(--ttdk-text-icon-status-error);
+    --color-ttdk-text-error-strong: var(--ttdk-text-icon-status-error-strong);
+    --color-ttdk-text-info: var(--ttdk-text-icon-status-info);
+    --color-ttdk-text-info-strong: var(--ttdk-text-icon-status-info-strong);
+    --color-ttdk-text-success: var(--ttdk-text-icon-status-success);
+    --color-ttdk-text-success-strong: var(--ttdk-text-icon-status-success-strong);
+    --color-ttdk-text-warning: var(--ttdk-text-icon-status-warning);
+    --color-ttdk-text-warning-strong: var(--ttdk-text-icon-status-warning-strong);
+
+    /* TTDK Semantic Stroke & Border (Theme-Aware) */
+    --color-ttdk-stroke-subtle: var(--ttdk-stroke-subtle);
+    --color-ttdk-stroke-divider: var(--ttdk-stroke-divider);
+    --color-ttdk-stroke-strong: var(--ttdk-stroke-strong);
+    --color-ttdk-stroke-inverse: var(--ttdk-stroke-inverse);
+    --color-ttdk-stroke-focus: var(--ttdk-stroke-border-focus);
+    --color-ttdk-stroke-stay-black: var(--ttdk-stroke-stay-black);
+    --color-ttdk-stroke-stay-white: var(--ttdk-stroke-stay-white);
+    --color-ttdk-stroke-error: var(--ttdk-stroke-status-error);
+    --color-ttdk-stroke-info: var(--ttdk-stroke-status-info);
+    --color-ttdk-stroke-success: var(--ttdk-stroke-status-success);
+    --color-ttdk-stroke-warning: var(--ttdk-stroke-status-warning);
+
+    /* TTDK Chart Colors */
+    --color-ttdk-chart-01: var(--ttdk-chart-categorical-data-01);
+    --color-ttdk-chart-02: var(--ttdk-chart-categorical-data-02);
+    --color-ttdk-chart-03: var(--ttdk-chart-categorical-data-03);
+    --color-ttdk-chart-04: var(--ttdk-chart-categorical-data-04);
+    --color-ttdk-chart-05: var(--ttdk-chart-categorical-data-05);
+    --color-ttdk-chart-06: var(--ttdk-chart-categorical-data-06);
+    --color-ttdk-chart-07: var(--ttdk-chart-categorical-data-07);
+    --color-ttdk-chart-08: var(--ttdk-chart-categorical-data-08);
+    --color-ttdk-chart-09: var(--ttdk-chart-categorical-data-09);
+    --color-ttdk-chart-10: var(--ttdk-chart-categorical-data-10);
+    --color-ttdk-chart-risk-01: var(--ttdk-chart-risk-01);
+    --color-ttdk-chart-risk-02: var(--ttdk-chart-risk-02);
+    --color-ttdk-chart-risk-03: var(--ttdk-chart-risk-03);
+    --color-ttdk-chart-risk-04: var(--ttdk-chart-risk-04);
+    --color-ttdk-chart-risk-05: var(--ttdk-chart-risk-05);
+    --color-ttdk-chart-risk-06: var(--ttdk-chart-risk-06);
+    --color-ttdk-chart-risk-07: var(--ttdk-chart-risk-07);
+    --color-ttdk-chart-risk-08: var(--ttdk-chart-risk-08);
+    --color-ttdk-chart-set-01: var(--ttdk-chart-set-data-01);
+    --color-ttdk-chart-set-02: var(--ttdk-chart-set-data-02);
+    --color-ttdk-chart-set-03: var(--ttdk-chart-set-data-03);
+    --color-ttdk-chart-set-04: var(--ttdk-chart-set-data-04);
+    --color-ttdk-chart-set-05: var(--ttdk-chart-set-data-05);
+    --color-ttdk-chart-set-06: var(--ttdk-chart-set-data-06);
+    --color-ttdk-chart-set-07: var(--ttdk-chart-set-data-07);
+    --color-ttdk-chart-single-primary: var(--ttdk-chart-single-data-primary);
+
+    /* TTDK Spacing Scale (Prefixed so default Tailwind spacing stays intact) */
+    --spacing-ttdk-none: var(--ttdk-spacing-none);
+    --spacing-ttdk-xxxs: var(--ttdk-spacing-xxxs);
+    --spacing-ttdk-xxs: var(--ttdk-spacing-xxs);
+    --spacing-ttdk-xs: var(--ttdk-spacing-xs);
+    --spacing-ttdk-sm: var(--ttdk-spacing-sm);
+    --spacing-ttdk-md: var(--ttdk-spacing-md);
+    --spacing-ttdk-lg: var(--ttdk-spacing-lg);
+    --spacing-ttdk-xl: var(--ttdk-spacing-xl);
+    --spacing-ttdk-xxl: var(--ttdk-spacing-xxl);
+    --spacing-ttdk-3xl: var(--ttdk-spacing-3xl);
+    --spacing-ttdk-4xl: var(--ttdk-spacing-4xl);
+    --spacing-ttdk-5xl: var(--ttdk-spacing-5xl);
+    --spacing-ttdk-6xl: var(--ttdk-spacing-6xl);
+    --spacing-ttdk-7xl: var(--ttdk-spacing-7xl);
+    --spacing-ttdk-0: var(--ttdk-spacing-0);
+    --spacing-ttdk-2: var(--ttdk-spacing-2);
+    --spacing-ttdk-4: var(--ttdk-spacing-4);
+    --spacing-ttdk-8: var(--ttdk-spacing-8);
+    --spacing-ttdk-12: var(--ttdk-spacing-12);
+    --spacing-ttdk-16: var(--ttdk-spacing-16);
+    --spacing-ttdk-24: var(--ttdk-spacing-24);
+    --spacing-ttdk-32: var(--ttdk-spacing-32);
+    --spacing-ttdk-48: var(--ttdk-spacing-48);
+    --spacing-ttdk-64: var(--ttdk-spacing-64);
+    --spacing-ttdk-80: var(--ttdk-spacing-80);
+    --spacing-ttdk-128: var(--ttdk-spacing-128);
+    --spacing-ttdk-256: var(--ttdk-spacing-256);
+    --spacing-ttdk-1000: var(--ttdk-spacing-1000);
+
+    /* TTDK Border Radius Scale */
+    --radius-ttdk-none: var(--ttdk-radius-none);
+    --radius-ttdk-xs: var(--ttdk-radius-xs);
+    --radius-ttdk-sm: var(--ttdk-radius-sm);
+    --radius-ttdk-md: var(--ttdk-radius-md);
+    --radius-ttdk-lg: var(--ttdk-radius-lg);
+    --radius-ttdk-xl: var(--ttdk-radius-xl);
+    --radius-ttdk-round: var(--ttdk-radius-round);
+    --radius-ttdk-full: var(--ttdk-radius-full);
+    --radius-ttdk-input-none: var(--ttdk-radius-input-none);
+    --radius-ttdk-input-xs: var(--ttdk-radius-input-xs);
+    --radius-ttdk-input-sm: var(--ttdk-radius-input-sm);
+    --radius-ttdk-input-md: var(--ttdk-radius-input-md);
+    --radius-ttdk-input-lg: var(--ttdk-radius-input-lg);
+    --radius-ttdk-input-xl: var(--ttdk-radius-input-xl);
+    --radius-ttdk-input-2xl: var(--ttdk-radius-input-2xl);
+    --radius-ttdk-input-round: var(--ttdk-radius-input-round);
+    --radius-ttdk-input-full: var(--ttdk-radius-input-full);
 
     /* TTDK Shadows */
     --shadow-ttdk-sm: var(--ttdk-shadow-sm);
     --shadow-ttdk-md: var(--ttdk-shadow-md);
     --shadow-ttdk-lg: var(--ttdk-shadow-lg);
+    --shadow-ttdk-top: var(--ttdk-shadow-top);
+    --shadow-ttdk-bottom: var(--ttdk-shadow-bottom);
     --shadow-ttdk-right: var(--ttdk-shadow-right);
+    --shadow-ttdk-left: var(--ttdk-shadow-left);
+
+    /* TTDK Responsive Breakpoints (Prefixed so default sm/md/lg/xl stay intact) */
+    --breakpoint-ttdk-xs: 0px;
+    --breakpoint-ttdk-sm: 600px;
+    --breakpoint-ttdk-md: 900px;
+    --breakpoint-ttdk-lg: 1200px;
+    --breakpoint-ttdk-xl: 1536px;
 }
 
 @layer base {
@@ -95,4 +455,10 @@
     transition: width 0.25s cubic-bezier(0.23, 1, 0.32, 1),
         margin-left 0.25s cubic-bezier(0.23, 1, 0.32, 1),
         transform 0.25s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sidebar-transition {
+        transition: none;
+    }
 }

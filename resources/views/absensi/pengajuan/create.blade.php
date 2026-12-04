@@ -20,6 +20,8 @@
             }
         }"
     >
+        @include('components.flash-alerts')
+
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-4">
             <div>
                 <h1 class="text-lg sm:text-2xl font-bold text-ttdk-black tracking-tight">

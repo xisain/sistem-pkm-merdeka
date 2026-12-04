@@ -15,6 +15,8 @@
         class="max-w-7xl mx-auto px-0 sm:px-2 lg:px-4 py-1 sm:py-4 pb-24 md:pb-6 space-y-3 sm:space-y-6"
         x-data="{ filterOpen: @js($hasActiveFilter) }"
     >
+        @include('components.flash-alerts')
+
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-4">
             <div>
                 <h1 class="text-lg sm:text-2xl font-bold text-ttdk-black tracking-tight">
@@ -43,8 +45,6 @@
                     <i class="fa-solid fa-sliders text-xs text-ttdk-brand-600" aria-hidden="true"></i>
                     <span>Filter</span>
                 </button>
-
-                @include('absensi.partials.nav', ['routePrefix' => $routePrefix, 'active' => 'pengajuan', 'placement' => 'top'])
             </div>
         </div>
 

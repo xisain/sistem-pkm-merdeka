@@ -1,11 +1,16 @@
 /**
  * Official Design Tokens — SATUSEHAT Design System (TTDK Kemenkes RI)
+ * Source: https://satusehat.kemkes.go.id/design-system/overview
  * Extracted for native Laravel Blade + Tailwind CSS v4 + Alpine.js usage
  * without requiring @ttdk-design-system/library-{react,vue,svelte}.
  */
 
 :root {
-    /* Primitive Palette — Blue */
+    /* ==========================================================================
+       1. PRIMITIVE COLOR PALETTES (16 Scales + Convenience Tokens)
+       ========================================================================== */
+
+    /* Primitive Palette — Blue (Status Info) */
     --ttdk-color-blue-50: #fafcff;
     --ttdk-color-blue-100: #ecf3fe;
     --ttdk-color-blue-200: #dceafe;
@@ -51,7 +56,7 @@
     --ttdk-color-coral-800: #2f1604;
     --ttdk-color-coral-900: #170b02;
 
-    /* Primitive Palette — Green */
+    /* Primitive Palette — Green (Status Success) */
     --ttdk-color-green-50: #fafffa;
     --ttdk-color-green-100: #edfded;
     --ttdk-color-green-200: #e0fae0;
@@ -87,7 +92,7 @@
     --ttdk-color-lime-800: #202d06;
     --ttdk-color-lime-900: #141d02;
 
-    /* Primitive Palette — Neutral */
+    /* Primitive Palette — Neutral / Greyscale */
     --ttdk-color-neutral-white: #ffffff;
     --ttdk-color-neutral-50: #f1f2f3;
     --ttdk-color-neutral-100: #e4e5e7;
@@ -101,7 +106,7 @@
     --ttdk-color-neutral-900: #232323;
     --ttdk-color-neutral-black: #141313;
 
-    /* Primitive Palette — Orange */
+    /* Primitive Palette — Orange (Warning Accent) */
     --ttdk-color-orange-50: #fffcfa;
     --ttdk-color-orange-100: #ffefeb;
     --ttdk-color-orange-200: #ffe1d7;
@@ -113,7 +118,31 @@
     --ttdk-color-orange-800: #2f0e04;
     --ttdk-color-orange-900: #1d0802;
 
-    /* Primitive Palette — Red */
+    /* Primitive Palette — Pink */
+    --ttdk-color-pink-50: #fff5fa;
+    --ttdk-color-pink-100: #fdedf5;
+    --ttdk-color-pink-200: #fcdcec;
+    --ttdk-color-pink-300: #f79cc8;
+    --ttdk-color-pink-400: #f155a0;
+    --ttdk-color-pink-500: #e9358b;
+    --ttdk-color-pink-600: #a51359;
+    --ttdk-color-pink-700: #4b112d;
+    --ttdk-color-pink-800: #36061d;
+    --ttdk-color-pink-900: #1d020f;
+
+    /* Primitive Palette — Purple */
+    --ttdk-color-purple-50: #fdfaff;
+    --ttdk-color-purple-100: #faf5fe;
+    --ttdk-color-purple-200: #efddfd;
+    --ttdk-color-purple-300: #cc9ef0;
+    --ttdk-color-purple-400: #b56bf0;
+    --ttdk-color-purple-500: #8935cb;
+    --ttdk-color-purple-600: #631f99;
+    --ttdk-color-purple-700: #3e135f;
+    --ttdk-color-purple-800: #1c042f;
+    --ttdk-color-purple-900: #11021d;
+
+    /* Primitive Palette — Red (Destructive / Error) */
     --ttdk-color-red-50: #fffafa;
     --ttdk-color-red-100: #fdeded;
     --ttdk-color-red-200: #ffe0e0;
@@ -125,7 +154,18 @@
     --ttdk-color-red-800: #2a0303;
     --ttdk-color-red-900: #1d0202;
 
-    /* Primitive Palette — Turquoise */
+    /* Primitive Palette — Skin / Flesh Tone */
+    --ttdk-color-skin-100: #fbe8e0;
+    --ttdk-color-skin-200: #ffd8be;
+    --ttdk-color-skin-300: #f3b398;
+    --ttdk-color-skin-400: #ffb1a5;
+    --ttdk-color-skin-500: #d88880;
+    --ttdk-color-skin-600: #c28f7a;
+    --ttdk-color-skin-700: #926b5b;
+    --ttdk-color-skin-800: #61483d;
+    --ttdk-color-skin-900: #31241e;
+
+    /* Primitive Palette — Turquoise (Official spelling: turqoise) */
     --ttdk-color-turqoise-50: #effbfb;
     --ttdk-color-turqoise-100: #d7f4f6;
     --ttdk-color-turqoise-200: #8edfe5;
@@ -137,7 +177,19 @@
     --ttdk-color-turqoise-800: #04252f;
     --ttdk-color-turqoise-900: #02161d;
 
-    /* Primitive Palette — Yellow */
+    /* Primitive Palette — Violet */
+    --ttdk-color-violet-50: #fbfaff;
+    --ttdk-color-violet-100: #f7f6fe;
+    --ttdk-color-violet-200: #e2ddfd;
+    --ttdk-color-violet-300: #ad9efa;
+    --ttdk-color-violet-400: #8770ff;
+    --ttdk-color-violet-500: #583aee;
+    --ttdk-color-violet-600: #3b1fc6;
+    --ttdk-color-violet-700: #271a68;
+    --ttdk-color-violet-800: #140f2e;
+    --ttdk-color-violet-900: #06021d;
+
+    /* Primitive Palette — Yellow (Status Warning) */
     --ttdk-color-yellow-50: #fffefa;
     --ttdk-color-yellow-100: #fff9eb;
     --ttdk-color-yellow-200: #fff8d5;
@@ -149,7 +201,14 @@
     --ttdk-color-yellow-800: #312102;
     --ttdk-color-yellow-900: #1c1402;
 
-    /* Active Brand Alias (Defaults to Brand Green) */
+    /* Convenience & Special Colors */
+    --ttdk-color-white: var(--ttdk-color-neutral-white);
+    --ttdk-color-black: var(--ttdk-color-neutral-black);
+    --ttdk-color-sidebar-bg: #0a0c29;
+
+    /* ==========================================================================
+       2. ACTIVE BRAND ALIASES (Defaults to Brand Green)
+       ========================================================================== */
     --ttdk-brand-100: var(--ttdk-color-brand-green-100);
     --ttdk-brand-200: var(--ttdk-color-brand-green-200);
     --ttdk-brand-300: var(--ttdk-color-brand-green-300);
@@ -163,10 +222,13 @@
     --ttdk-brand-strong: var(--ttdk-color-brand-green-600);
     --ttdk-brand-subtle: var(--ttdk-color-brand-green-100);
     --ttdk-brand-subtle-dark: var(--ttdk-color-brand-green-900);
+    --ttdk-brand-brand-default: var(--ttdk-brand-default);
+    --ttdk-brand-brand-strong: var(--ttdk-brand-strong);
+    --ttdk-brand-brand-subtle: var(--ttdk-brand-subtle);
 
-    /* Semantic Surface & Background Tokens */
-    --ttdk-color-white: var(--ttdk-color-neutral-white);
-    --ttdk-color-black: var(--ttdk-color-neutral-black);
+    /* ==========================================================================
+       3. SEMANTIC SURFACE & BACKGROUND TOKENS
+       ========================================================================== */
     --ttdk-bg-page: #f4f5f7;
     --ttdk-bg-base-primary: var(--ttdk-color-neutral-white);
     --ttdk-bg-card: var(--ttdk-color-neutral-white);
@@ -185,9 +247,13 @@
     --ttdk-bg-status-warning: var(--ttdk-color-yellow-400);
     --ttdk-bg-status-warning-strong: var(--ttdk-color-yellow-700);
     --ttdk-bg-status-warning-subtle: var(--ttdk-color-yellow-200);
+    --ttdk-bg-stay-black: var(--ttdk-color-neutral-black);
+    --ttdk-bg-stay-white: var(--ttdk-color-neutral-white);
     --ttdk-bg-tertiary: var(--ttdk-color-neutral-800);
 
-    /* Semantic Stroke & Border Tokens */
+    /* ==========================================================================
+       4. SEMANTIC STROKE & BORDER TOKENS
+       ========================================================================== */
     --ttdk-stroke-border-focus: var(--ttdk-brand-default);
     --ttdk-stroke-divider: var(--ttdk-color-neutral-200);
     --ttdk-stroke-inverse: var(--ttdk-color-neutral-black);
@@ -195,10 +261,17 @@
     --ttdk-stroke-status-info: var(--ttdk-color-blue-500);
     --ttdk-stroke-status-success: var(--ttdk-color-green-500);
     --ttdk-stroke-status-warning: var(--ttdk-color-yellow-400);
+    --ttdk-stroke-stay-black: var(--ttdk-color-neutral-black);
+    --ttdk-stroke-stay-white: var(--ttdk-color-neutral-white);
     --ttdk-stroke-strong: var(--ttdk-color-neutral-500);
     --ttdk-stroke-subtle: var(--ttdk-color-neutral-100);
+    --ttdk-stroke-width-thin: 1px;
+    --ttdk-stroke-width-med: 2px;
+    --ttdk-stroke-width-thick: 4px;
 
-    /* Semantic Text & Icon Tokens */
+    /* ==========================================================================
+       5. SEMANTIC TEXT & ICON TOKENS
+       ========================================================================== */
     --ttdk-text-icon-disabled: var(--ttdk-color-neutral-400);
     --ttdk-text-icon-inverse: var(--ttdk-color-neutral-white);
     --ttdk-text-icon-primary: var(--ttdk-color-neutral-black);
@@ -211,20 +284,84 @@
     --ttdk-text-icon-status-success-strong: var(--ttdk-color-green-700);
     --ttdk-text-icon-status-warning: var(--ttdk-color-coral-400);
     --ttdk-text-icon-status-warning-strong: var(--ttdk-color-yellow-700);
+    --ttdk-text-icon-stay-black: var(--ttdk-color-neutral-black);
+    --ttdk-text-icon-stay-white: var(--ttdk-color-neutral-white);
 
-    /* Spacing Scale */
-    --ttdk-spacing-0: 0px;
-    --ttdk-spacing-2: 2px;
-    --ttdk-spacing-4: 4px;
-    --ttdk-spacing-8: 8px;
-    --ttdk-spacing-12: 12px;
-    --ttdk-spacing-16: 16px;
-    --ttdk-spacing-24: 24px;
-    --ttdk-spacing-32: 32px;
-    --ttdk-spacing-48: 48px;
-    --ttdk-spacing-64: 64px;
+    /* ==========================================================================
+       6. SHIMMER & SHADOW ELEVATION TOKENS
+       ========================================================================== */
+    --ttdk-shimmer-shadow-elevation: #1413131a;
+    --ttdk-shimmer-shadow-shimmer-base: var(--ttdk-color-neutral-100);
+    --ttdk-shimmer-shadow-shimmer-highlight: var(--ttdk-color-neutral-50);
 
-    /* Border Radius Scale */
+    /* ==========================================================================
+       7. CHART & DATA VISUALIZATION TOKENS
+       ========================================================================== */
+    --ttdk-chart-categorical-data-01: var(--ttdk-color-indigo-400);
+    --ttdk-chart-categorical-data-02: var(--ttdk-color-violet-400);
+    --ttdk-chart-categorical-data-03: var(--ttdk-color-red-400);
+    --ttdk-chart-categorical-data-04: var(--ttdk-color-turqoise-400);
+    --ttdk-chart-categorical-data-05: var(--ttdk-color-orange-400);
+    --ttdk-chart-categorical-data-06: var(--ttdk-color-yellow-400);
+    --ttdk-chart-categorical-data-07: var(--ttdk-color-blue-500);
+    --ttdk-chart-categorical-data-08: var(--ttdk-color-pink-400);
+    --ttdk-chart-categorical-data-09: var(--ttdk-color-green-400);
+    --ttdk-chart-categorical-data-10: var(--ttdk-color-purple-400);
+
+    --ttdk-chart-risk-01: var(--ttdk-color-green-600);
+    --ttdk-chart-risk-02: var(--ttdk-color-green-500);
+    --ttdk-chart-risk-03: var(--ttdk-color-lime-400);
+    --ttdk-chart-risk-04: var(--ttdk-color-yellow-400);
+    --ttdk-chart-risk-05: var(--ttdk-color-coral-400);
+    --ttdk-chart-risk-06: var(--ttdk-color-orange-400);
+    --ttdk-chart-risk-07: var(--ttdk-color-red-500);
+    --ttdk-chart-risk-08: var(--ttdk-color-red-600);
+
+    --ttdk-chart-set-data-01: var(--ttdk-brand-200);
+    --ttdk-chart-set-data-02: var(--ttdk-brand-300);
+    --ttdk-chart-set-data-03: var(--ttdk-brand-400);
+    --ttdk-chart-set-data-04: var(--ttdk-brand-500);
+    --ttdk-chart-set-data-05: var(--ttdk-brand-600);
+    --ttdk-chart-set-data-06: var(--ttdk-brand-700);
+    --ttdk-chart-set-data-07: var(--ttdk-brand-800);
+    --ttdk-chart-single-data-primary: var(--ttdk-brand-500);
+
+    /* ==========================================================================
+       8. SPACING SCALE (T-Shirt + Numeric Aliases)
+       ========================================================================== */
+    --ttdk-spacing-none: 0px;
+    --ttdk-spacing-xxxs: 2px;
+    --ttdk-spacing-xxs: 4px;
+    --ttdk-spacing-xs: 8px;
+    --ttdk-spacing-sm: 12px;
+    --ttdk-spacing-md: 16px;
+    --ttdk-spacing-lg: 24px;
+    --ttdk-spacing-xl: 32px;
+    --ttdk-spacing-xxl: 48px;
+    --ttdk-spacing-3xl: 64px;
+    --ttdk-spacing-4xl: 80px;
+    --ttdk-spacing-5xl: 128px;
+    --ttdk-spacing-6xl: 256px;
+    --ttdk-spacing-7xl: 1000px;
+
+    --ttdk-spacing-0: var(--ttdk-spacing-none);
+    --ttdk-spacing-2: var(--ttdk-spacing-xxxs);
+    --ttdk-spacing-4: var(--ttdk-spacing-xxs);
+    --ttdk-spacing-8: var(--ttdk-spacing-xs);
+    --ttdk-spacing-12: var(--ttdk-spacing-sm);
+    --ttdk-spacing-16: var(--ttdk-spacing-md);
+    --ttdk-spacing-24: var(--ttdk-spacing-lg);
+    --ttdk-spacing-32: var(--ttdk-spacing-xl);
+    --ttdk-spacing-48: var(--ttdk-spacing-xxl);
+    --ttdk-spacing-64: var(--ttdk-spacing-3xl);
+    --ttdk-spacing-80: var(--ttdk-spacing-4xl);
+    --ttdk-spacing-128: var(--ttdk-spacing-5xl);
+    --ttdk-spacing-256: var(--ttdk-spacing-6xl);
+    --ttdk-spacing-1000: var(--ttdk-spacing-7xl);
+
+    /* ==========================================================================
+       9. BORDER RADIUS & CARD SIZE TOKENS
+       ========================================================================== */
     --ttdk-radius-none: 0px;
     --ttdk-radius-xs: 6px;
     --ttdk-radius-sm: 8px;
@@ -234,7 +371,25 @@
     --ttdk-radius-round: 50px;
     --ttdk-radius-full: 9999px;
 
-    /* Elevation Shadows */
+    --ttdk-radius-input-none: 0px;
+    --ttdk-radius-input-xs: 2px;
+    --ttdk-radius-input-sm: 4px;
+    --ttdk-radius-input-md: 6px;
+    --ttdk-radius-input-lg: 8px;
+    --ttdk-radius-input-xl: 12px;
+    --ttdk-radius-input-2xl: 16px;
+    --ttdk-radius-input-round: 50px;
+    --ttdk-radius-input-full: 9999px;
+
+    --ttdk-card-size-1-1: 1128px;
+    --ttdk-card-size-1-2: 552px;
+    --ttdk-card-size-1-3: 360px;
+    --ttdk-card-size-1-4: 264px;
+    --ttdk-card-size-mobile: 328px;
+
+    /* ==========================================================================
+       10. ELEVATION SHADOWS
+       ========================================================================== */
     --ttdk-shadow-sm: 0px 1px 10px 0px #00000014;
     --ttdk-shadow-md: 0px 1px 15px 0px #0000001a;
     --ttdk-shadow-lg: 0px 4px 12px 0px #30313533;
@@ -243,7 +398,9 @@
     --ttdk-shadow-right: 4px 0px 16px 0px #00000014;
     --ttdk-shadow-left: -4px 0px 16px 0px #00000014;
 
-    /* Typography */
+    /* ==========================================================================
+       11. TYPOGRAPHY (Manrope + Monospace)
+       ========================================================================== */
     --ttdk-font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
     --ttdk-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     --ttdk-font-weight-regular: 400;
@@ -251,6 +408,36 @@
     --ttdk-font-weight-semibold: 600;
     --ttdk-font-weight-bold: 700;
     --ttdk-font-weight-extrabold: 800;
+    --ttdk-font-size-9: 9px;
+    --ttdk-font-size-10: 10px;
+    --ttdk-font-size-12: 12px;
+    --ttdk-font-size-14: 14px;
+    --ttdk-font-size-16: 16px;
+    --ttdk-font-size-18: 18px;
+    --ttdk-font-size-20: 20px;
+    --ttdk-font-size-24: 24px;
+    --ttdk-font-size-32: 32px;
+    --ttdk-font-size-48: 48px;
+    --ttdk-font-size-64: 64px;
+    --ttdk-line-height-tight: 100%;
+    --ttdk-line-height-heading: 125%;
+    --ttdk-line-height-body: 150%;
+
+    /* ==========================================================================
+       12. RESPONSIVE BREAKPOINTS & GRID SYSTEM
+       ========================================================================== */
+    --ttdk-screen-xs: 0px;
+    --ttdk-screen-sm: 600px;
+    --ttdk-screen-md: 900px;
+    --ttdk-screen-lg: 1200px;
+    --ttdk-screen-xl: 1536px;
+
+    --ttdk-grid-mobile-column: 4;
+    --ttdk-grid-mobile-gutter: 16px;
+    --ttdk-grid-mobile-margin: 16px;
+    --ttdk-grid-desktop-column: 12;
+    --ttdk-grid-desktop-gutter: 24px;
+    --ttdk-grid-desktop-margin: 32px;
 }
 
 /* Optional Brand Variant: <html data-brand="primary-blue"> */
@@ -280,10 +467,52 @@
     --ttdk-bg-inverse: var(--ttdk-color-neutral-white);
     --ttdk-bg-overlay: #1413131a;
     --ttdk-bg-secondary-disabled: var(--ttdk-color-neutral-800);
+    --ttdk-bg-status-error: var(--ttdk-color-red-500);
+    --ttdk-bg-status-error-strong: var(--ttdk-color-red-300);
+    --ttdk-bg-status-error-subtle: var(--ttdk-color-red-700);
+    --ttdk-bg-status-info: var(--ttdk-color-blue-500);
+    --ttdk-bg-status-info-strong: var(--ttdk-color-blue-300);
+    --ttdk-bg-status-info-subtle: var(--ttdk-color-blue-700);
+    --ttdk-bg-status-success: var(--ttdk-color-green-500);
+    --ttdk-bg-status-success-strong: var(--ttdk-color-green-200);
+    --ttdk-bg-status-success-subtle: var(--ttdk-color-green-700);
+    --ttdk-bg-status-warning: var(--ttdk-color-yellow-400);
+    --ttdk-bg-status-warning-strong: var(--ttdk-color-yellow-300);
+    --ttdk-bg-status-warning-subtle: var(--ttdk-color-yellow-700);
+    --ttdk-bg-stay-black: var(--ttdk-color-neutral-black);
+    --ttdk-bg-stay-white: var(--ttdk-color-neutral-white);
+    --ttdk-bg-tertiary: var(--ttdk-color-neutral-50);
+    --ttdk-brand-brand-default: var(--ttdk-brand-default);
+    --ttdk-brand-brand-strong: var(--ttdk-brand-subtle);
+    --ttdk-brand-brand-subtle: var(--ttdk-brand-subtle-dark);
+    --ttdk-shimmer-shadow-elevation: #ffffff0d;
+    --ttdk-shimmer-shadow-shimmer-base: var(--ttdk-color-neutral-800);
+    --ttdk-shimmer-shadow-shimmer-highlight: var(--ttdk-color-neutral-700);
+    --ttdk-stroke-border-focus: var(--ttdk-brand-default);
     --ttdk-stroke-divider: var(--ttdk-color-neutral-700);
+    --ttdk-stroke-inverse: var(--ttdk-color-neutral-white);
+    --ttdk-stroke-status-error: var(--ttdk-color-red-300);
+    --ttdk-stroke-status-info: var(--ttdk-color-blue-300);
+    --ttdk-stroke-status-success: var(--ttdk-color-green-300);
+    --ttdk-stroke-status-warning: var(--ttdk-color-yellow-300);
+    --ttdk-stroke-stay-black: var(--ttdk-color-neutral-black);
+    --ttdk-stroke-stay-white: var(--ttdk-color-neutral-white);
+    --ttdk-stroke-strong: var(--ttdk-color-neutral-500);
     --ttdk-stroke-subtle: var(--ttdk-color-neutral-800);
     --ttdk-text-icon-disabled: var(--ttdk-color-neutral-500);
     --ttdk-text-icon-inverse: var(--ttdk-color-neutral-black);
     --ttdk-text-icon-primary: var(--ttdk-color-neutral-white);
     --ttdk-text-icon-secondary: var(--ttdk-color-neutral-400);
+    --ttdk-text-icon-status-error: var(--ttdk-color-red-300);
+    --ttdk-text-icon-status-error-strong: var(--ttdk-color-red-200);
+    --ttdk-text-icon-status-info: var(--ttdk-color-blue-300);
+    --ttdk-text-icon-status-info-strong: var(--ttdk-color-blue-200);
+    --ttdk-text-icon-status-success: var(--ttdk-color-green-300);
+    --ttdk-text-icon-status-success-strong: var(--ttdk-color-green-200);
+    --ttdk-text-icon-status-warning: var(--ttdk-color-yellow-300);
+    --ttdk-text-icon-status-warning-strong: var(--ttdk-color-yellow-200);
+    --ttdk-text-icon-stay-black: var(--ttdk-color-neutral-black);
+    --ttdk-text-icon-stay-white: var(--ttdk-color-neutral-white);
+    --ttdk-chart-categorical-data-07: var(--ttdk-color-blue-400);
+    --ttdk-chart-set-data-07: var(--ttdk-brand-100);
 }

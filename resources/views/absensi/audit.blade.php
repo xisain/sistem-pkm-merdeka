@@ -15,6 +15,8 @@
         class="max-w-7xl mx-auto px-0 sm:px-2 lg:px-4 py-1 sm:py-4 pb-24 md:pb-6 space-y-3 sm:space-y-6"
         x-data="{ filterOpen: @js($hasActiveFilter) }"
     >
+        @include('components.flash-alerts')
+
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 sm:gap-4">
             <div class="flex items-start justify-between gap-3">
                 <div>
@@ -36,8 +38,6 @@
                     <span>Filter</span>
                 </button>
             </div>
-
-            @include('absensi.partials.nav', ['routePrefix' => $routePrefix, 'active' => 'audit', 'placement' => 'top'])
         </div>
 
         {{-- Ringkasan KPI --}}

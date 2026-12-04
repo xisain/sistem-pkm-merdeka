@@ -42,10 +42,11 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
 </head>
-<body class="min-h-screen flex bg-(--ttdk-bg-page) text-(--ttdk-text-icon-primary) font-sans antialiased" x-cloak>
+<body class="min-h-screen flex bg-(--ttdk-bg-page) text-(--ttdk-text-icon-primary) font-sans antialiased">
     {{-- Mobile Backdrop --}}
     <div
         x-show="sidebarOpen"
+        x-cloak
         x-transition.opacity
         @click="sidebarOpen = false"
         class="fixed inset-0 z-30 bg-ttdk-black/40 lg:hidden"

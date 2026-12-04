@@ -45,8 +45,6 @@
                     <i class="fa-solid fa-file-excel text-sm" aria-hidden="true"></i>
                     <span>Unduh Excel (CSV)</span>
                 </a>
-
-                @include('absensi.partials.nav', ['routePrefix' => $routePrefix, 'active' => 'rekap', 'placement' => 'top'])
             </div>
         </div>
 

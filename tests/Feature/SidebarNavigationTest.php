@@ -40,7 +40,7 @@ class SidebarNavigationTest extends TestCase
         $response->assertSeeText('Absensi');
         $response->assertSeeText('Laboratorium');
         $response->assertSeeText('Inventaris');
-        $response->assertSeeText('SPM');
+        $response->assertDontSeeText('SPM');
         $response->assertSeeText('dr. Siti Rahma');
         $response->assertSeeText('siti.rahma@pkm-merdeka.test');
     }
@@ -49,14 +49,12 @@ class SidebarNavigationTest extends TestCase
     {
         $user = $this->createAdminUser();
         Gate::define('access-lab', fn (User $actor): bool => false);
-        Gate::define('access-spm', fn (User $actor): bool => true);
 
         $response = $this->actingAs($user)->get(route('admin.pegawai.index'));
 
         $response->assertOk();
         $response->assertDontSeeText('Laboratorium');
         $response->assertDontSeeText('Hasil Pemeriksaan');
-        $response->assertSeeText('SPM');
     }
 
     public function test_persists_sidebar_open_state_in_session_when_toggled(): void

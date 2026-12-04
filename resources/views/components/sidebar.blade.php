@@ -82,63 +82,16 @@
             @include('components.sidebar.absensi')
             {{-- @include('components.sidebar.lab')
             @include('components.sidebar.inventaris') --}}
-            @include('components.sidebar.spm')
         </nav>
     </div>
 
-    {{-- User Profile & Logout --}}
-    @auth
-        <div class="border-t border-ttdk-neutral-100 p-4">
-            <div class="flex items-center gap-3" :class="{ 'justify-center': !sidebarOpen }">
-                {{-- Avatar --}}
-                <div class="w-9 h-9 rounded-full bg-ttdk-brand-100 border border-ttdk-brand-200 flex items-center justify-center shrink-0 text-ttdk-brand-700 font-semibold text-sm">
-                    {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
-                </div>
-
-                {{-- Name & Email --}}
-                <div
-                    class="flex-1 min-w-0 transition-opacity duration-200"
-                    :class="sidebarOpen ? 'opacity-100' : 'opacity-0 hidden'"
-                >
-                    <p class="text-sm font-semibold text-ttdk-black truncate">{{ auth()->user()->name }}</p>
-                    <p class="text-xs text-ttdk-neutral-500 truncate">{{ auth()->user()->email }}</p>
-                </div>
-
-                {{-- Inline Logout --}}
-                <form method="POST" action="{{ route('logout') }}" :class="{ 'hidden': !sidebarOpen }">
-                    @csrf
-                    <button
-                        type="submit"
-                        title="Keluar"
-                        aria-label="Keluar"
-                        class="text-ttdk-neutral-400 hover:text-(--ttdk-color-red-500) transition-colors p-1.5 rounded-lg hover:bg-(--ttdk-color-red-100)"
-                    >
-                        <i class="fa-solid fa-right-from-bracket text-sm" aria-hidden="true"></i>
-                    </button>
-                </form>
-            </div>
-
-            {{-- Collapsed Logout --}}
-            <form method="POST" action="{{ route('logout') }}" class="mt-2" :class="{ 'hidden': sidebarOpen }">
-                @csrf
-                <button
-                    type="submit"
-                    title="Keluar"
-                    aria-label="Keluar"
-                    class="w-full flex justify-center text-ttdk-neutral-400 hover:text-(--ttdk-color-red-500) transition-colors p-2 rounded-xl hover:bg-(--ttdk-color-red-100)"
-                >
-                    <i class="fa-solid fa-right-from-bracket text-sm" aria-hidden="true"></i>
-                </button>
-            </form>
-        </div>
-    @else
-        <div class="border-t border-ttdk-neutral-100 p-4 text-center">
-            <p class="text-xs text-ttdk-neutral-500 truncate" :class="sidebarOpen ? 'block' : 'hidden'">
-                PKM Merdeka &copy; {{ date('Y') }}
-            </p>
-            <span class="text-[11px] font-semibold text-ttdk-neutral-400" :class="sidebarOpen ? 'hidden' : 'block'">
-                &copy;
-            </span>
-        </div>
-    @endauth
+    {{-- Footer --}}
+    <div class="border-t border-ttdk-neutral-100 p-4 text-center">
+        <p class="text-xs text-ttdk-neutral-500 truncate" :class="sidebarOpen ? 'block' : 'hidden'">
+            PKM Merdeka &copy; {{ date('Y') }}
+        </p>
+        <span class="text-[11px] font-semibold text-ttdk-neutral-400" :class="sidebarOpen ? 'hidden' : 'block'">
+            &copy;
+        </span>
+    </div>
 </aside>

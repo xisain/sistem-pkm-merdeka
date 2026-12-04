@@ -242,6 +242,7 @@
         {{-- Modal Konfirmasi Hapus --}}
         <div
             x-show="deleteModalOpen"
+            x-cloak
             x-transition.opacity
             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ttdk-black/45"
             role="dialog"

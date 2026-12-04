@@ -46,8 +46,6 @@
                     <span>Filter</span>
                 </button>
             </div>
-
-            @include('absensi.partials.nav', ['routePrefix' => $routePrefix, 'active' => 'index', 'placement' => 'top'])
         </div>
 
         <div class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm overflow-hidden">

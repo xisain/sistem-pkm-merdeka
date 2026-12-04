@@ -12,9 +12,9 @@
 |   4. Hapus pola dan contoh field yang tidak digunakan
 |
 | PANDUAN PLACEHOLDER:
-|   - [NamaModul]      : Nama tampil modul, contoh: "Pegawai", "Indikator SPM"
-|   - [namaModul]      : Nama entitas huruf kecil, contoh: "pegawai", "indikator"
-|   - [route.prefix]   : Prefix named route, contoh: 'pegawai', 'spm.indikator'
+|   - [NamaModul]      : Nama tampil modul, contoh: "Pegawai", "Jabatan"
+|   - [namaModul]      : Nama entitas huruf kecil, contoh: "pegawai", "jabatan"
+|   - [route.prefix]   : Prefix named route, contoh: 'pegawai', 'jabatan'
 |
 |=============================================================================
 --}}

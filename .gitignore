@@ -26,6 +26,7 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 .agents
+.agent
 .claude
 AGENTS.md
 CLAUDE.md

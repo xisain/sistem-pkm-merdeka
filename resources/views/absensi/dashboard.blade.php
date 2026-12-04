@@ -30,8 +30,6 @@
                     Pencatatan kehadiran harian berbasis GPS Puskesmas Merdeka Bogor.
                 </p>
             </div>
-
-            @include('absensi.partials.nav', ['routePrefix' => $routePrefix, 'active' => 'dashboard', 'placement' => 'top'])
         </div>
 
         <div
@@ -472,7 +470,7 @@
         class="md:hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-20 pointer-events-none pb-[env(safe-area-inset-bottom)]"
     >
         <div class="inline-flex items-center gap-2 rounded-full bg-ttdk-black/90 text-white backdrop-blur-md shadow-lg border border-white/10 px-3.5 py-1.5 text-xs font-semibold tabular-nums whitespace-nowrap">
-            <span class="w-1.5 h-1.5 rounded-full bg-ttdk-success-500 animate-pulse" aria-hidden="true"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-ttdk-success-500" aria-hidden="true"></span>
             <span>waktu server : <span id="floating-server-clock">{{ $serverClockFormatted }}</span> +7</span>
         </div>
     </div>
@@ -978,7 +976,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 btnCheckLocation.innerHTML = '<i class="fa-solid fa-circle-check"></i><span>Presensi Hari Ini Telah Lengkap</span>';
             } else if (state.sudahMasuk) {
                 shiftStatusBadge.className = 'inline-flex items-center gap-1.5 rounded-full bg-ttdk-brand-subtle px-3 py-1.5 text-xs font-semibold text-ttdk-brand-700';
-                shiftStatusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-ttdk-brand-600 animate-pulse"></span>Sedang Bertugas';
+                shiftStatusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-ttdk-brand-600"></span>Sedang Bertugas';
             }
 
             state.locationValid = false;

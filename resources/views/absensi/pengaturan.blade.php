@@ -18,6 +18,8 @@
         class="max-w-7xl mx-auto px-0 sm:px-2 lg:px-4 py-1 sm:py-4 pb-24 md:pb-6 space-y-3 sm:space-y-6"
         x-data="{ mobileTab: @js($defaultMobileTab) }"
     >
+        @include('components.flash-alerts')
+
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 sm:gap-4">
             <div>
                 <h1 class="text-lg sm:text-2xl font-bold text-ttdk-black tracking-tight">
@@ -27,8 +29,6 @@
                     Atur jam masuk, jam pulang per hari, serta penempatan shift Sabtu Tim A dan Tim B.
                 </p>
             </div>
-
-            @include('absensi.partials.nav', ['routePrefix' => $routePrefix, 'active' => 'pengaturan', 'placement' => 'top'])
         </div>
 
         {{-- Mobile Segmented Tab Bar --}}

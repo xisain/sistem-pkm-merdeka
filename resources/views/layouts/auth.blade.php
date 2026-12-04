@@ -12,7 +12,7 @@
         href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
         rel="stylesheet"
     />
-    <script src="https://kit.fontawesome.com/1d34baef3f.js" crossorigin="anonymous"></script>
+    <script src="https://kit.fontawesome.com/85dac319f7.js" crossorigin="anonymous"></script>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
@@ -32,10 +32,10 @@
                 @else
                     <div class="w-20 h-20 rounded-3xl bg-white border border-ttdk-brand-200 flex items-center justify-center text-ttdk-brand-700 shadow-(--ttdk-shadow-sm) mb-8">
                         <img
-                        src="https://cdn.punyasain.my.id/puskesmas-merdeka/logo.svg"
-                        alt="Logo PKM Merdeka"
-                        class="w-full max-w-60 h-auto mb-8"
-                    >
+                            src="https://cdn.punyasain.my.id/puskesmas-merdeka/logo.svg"
+                            alt="Logo PKM Merdeka"
+                            class="w-12 h-12 object-contain"
+                        >
                     </div>
                 @endif
 
