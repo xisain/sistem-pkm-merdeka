@@ -3,18 +3,88 @@
 namespace App\Http\Controllers\Spm;
 
 use App\Http\Controllers\Controller;
+use App\Services\Spm\SpmExportService;
+use App\Services\Spm\SpmKalkulasiService;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SpmRekapController extends Controller
 {
-    public function index(Request $request): Response
+    /**
+     * @var array<int, string>
+     */
+    private const array MONTH_ABBREVIATIONS = [
+        1 => 'Jan',
+        2 => 'Feb',
+        3 => 'Mar',
+        4 => 'Apr',
+        5 => 'Mei',
+        6 => 'Jun',
+        7 => 'Jul',
+        8 => 'Agu',
+        9 => 'Sep',
+        10 => 'Okt',
+        11 => 'Nov',
+        12 => 'Des',
+    ];
+
+    public function __construct(
+        private readonly SpmKalkulasiService $kalkulasiService,
+        private readonly SpmExportService $exportService,
+    ) {}
+
+    /**
+     * Display the annual 12-month SPM achievement matrix.
+     */
+    public function index(Request $request): View
     {
-        return response('OK', 200);
+        [$tahun, $currentYear] = $this->resolveTahun($request);
+        $rekap = $this->kalkulasiService->getRekapMatriksBulanan($tahun);
+
+        $yearOptions = collect(range(max(2020, $currentYear - 2), min(2100, $currentYear + 2)))
+            ->push($tahun)
+            ->unique()
+            ->sort()
+            ->values()
+            ->all();
+
+        $monthAbbreviations = self::MONTH_ABBREVIATIONS;
+        $rows = $rekap['rows'];
+        $bulanTotals = $rekap['bulan_totals'];
+
+        return view('spm.rekap.index', compact(
+            'tahun',
+            'currentYear',
+            'yearOptions',
+            'monthAbbreviations',
+            'rows',
+            'bulanTotals',
+        ));
     }
 
-    public function export(Request $request): Response
+    /**
+     * Export the annual 12-month SPM achievement matrix as a safe CSV download.
+     */
+    public function export(Request $request): StreamedResponse
     {
-        return response('OK', 200);
+        [$tahun] = $this->resolveTahun($request);
+
+        return $this->exportService->streamRekapBulanan($tahun);
+    }
+
+    /**
+     * @return array{0: int, 1: int}
+     */
+    private function resolveTahun(Request $request): array
+    {
+        $currentYear = Carbon::now('Asia/Jakarta')->year;
+        $requestedYear = $request->integer('tahun');
+        $tahun = ($requestedYear >= 2020 && $requestedYear <= 2100)
+            ? $requestedYear
+            : min(2100, max(2020, $currentYear));
+
+        return [$tahun, $currentYear];
     }
 }
