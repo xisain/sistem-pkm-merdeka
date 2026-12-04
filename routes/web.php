@@ -9,6 +9,11 @@ use App\Http\Controllers\Master\JabatanController;
 use App\Http\Controllers\Master\LokasiController;
 use App\Http\Controllers\Master\PegawaiController;
 use App\Http\Controllers\Master\UnitController;
+use App\Http\Controllers\Spm\SpmCapaianController;
+use App\Http\Controllers\Spm\SpmDashboardController;
+use App\Http\Controllers\Spm\SpmMasterController;
+use App\Http\Controllers\Spm\SpmRekapController;
+use App\Http\Controllers\Spm\SpmTargetController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -96,8 +101,47 @@ $registerPegawaiRoutes = static function (): void {
     Route::resource('pegawai', PegawaiController::class);
 };
 
+$registerSpmRoutes = static function (): void {
+    Route::prefix('spm')->name('spm.')->group(function (): void {
+        // Dapat diakses seluruh role terautentikasi (termasuk pegawai - read only)
+        Route::get('/', [SpmDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/rekap', [SpmRekapController::class, 'index'])->name('rekap.index');
+        Route::get('/rekap/export', [SpmRekapController::class, 'export'])->name('rekap.export');
+
+        // Pengelola operasional & pimpinan
+        Route::middleware('role:admin,programmer,kapus,kepala_tu')->group(function (): void {
+            Route::get('/capaian', [SpmCapaianController::class, 'index'])->name('capaian.index');
+            Route::put('/capaian', [SpmCapaianController::class, 'upsert'])
+                ->middleware('throttle:spm-write')
+                ->name('capaian.upsert');
+            Route::post('/periode/kunci', [SpmCapaianController::class, 'lockPeriode'])
+                ->middleware('throttle:spm-write')
+                ->name('periode.lock');
+            Route::post('/periode/buka', [SpmCapaianController::class, 'unlockPeriode'])
+                ->middleware('throttle:spm-write')
+                ->name('periode.unlock');
+
+            Route::get('/target', [SpmTargetController::class, 'index'])->name('target.index');
+            Route::put('/target', [SpmTargetController::class, 'upsert'])
+                ->middleware('throttle:spm-write')
+                ->name('target.upsert');
+            Route::post('/target/salin', [SpmTargetController::class, 'copyFromYear'])
+                ->middleware('throttle:spm-write')
+                ->name('target.copy');
+        });
+
+        // Khusus admin & programmer
+        Route::middleware('role:admin,programmer')->prefix('master')->name('master.')->group(function (): void {
+            Route::get('/', [SpmMasterController::class, 'index'])->name('index');
+            Route::put('/indikator/{indikator}', [SpmMasterController::class, 'updateIndikator'])
+                ->middleware('throttle:spm-write')
+                ->name('indikator.update');
+        });
+    });
+};
+
 // Protected Role-Based Routes
-Route::middleware(['auth'])->group(function () use ($registerAbsensiRoutes, $registerPegawaiRoutes) {
+Route::middleware(['auth'])->group(function () use ($registerAbsensiRoutes, $registerPegawaiRoutes, $registerSpmRoutes) {
     Route::get('/dashboard', function (Request $request) {
         $user = $request->user()->loadMissing('role');
 
@@ -108,44 +152,49 @@ Route::middleware(['auth'])->group(function () use ($registerAbsensiRoutes, $reg
         return view('master.dashboard');
     })->name('dashboard');
 
-    // Shared Absensi Routes (accessible by all authenticated roles)
+    // Shared Absensi & SPM Routes (accessible by all authenticated roles)
     $registerAbsensiRoutes();
+    $registerSpmRoutes();
 
     Route::prefix('admin')
         ->name('admin.')
         ->middleware('role:admin,programmer')
-        ->group(function () use ($registerAbsensiRoutes, $registerPegawaiRoutes) {
+        ->group(function () use ($registerAbsensiRoutes, $registerPegawaiRoutes, $registerSpmRoutes) {
             $registerPegawaiRoutes();
             Route::resource('unit', UnitController::class);
             Route::resource('jabatan', JabatanController::class);
             Route::resource('lokasi', LokasiController::class);
             $registerAbsensiRoutes();
+            $registerSpmRoutes();
         });
 
     Route::prefix('kepala-puskesmas')
         ->name('kepala-puskesmas.')
         ->middleware('role:kapus')
-        ->group(function () use ($registerAbsensiRoutes, $registerPegawaiRoutes) {
+        ->group(function () use ($registerAbsensiRoutes, $registerPegawaiRoutes, $registerSpmRoutes) {
             $registerPegawaiRoutes();
             $registerAbsensiRoutes();
+            $registerSpmRoutes();
         });
 
     Route::prefix('kepala-tu')
         ->name('kepala-tu.')
         ->middleware('role:kepala_tu')
-        ->group(function () use ($registerAbsensiRoutes, $registerPegawaiRoutes) {
+        ->group(function () use ($registerAbsensiRoutes, $registerPegawaiRoutes, $registerSpmRoutes) {
             $registerPegawaiRoutes();
             $registerAbsensiRoutes();
+            $registerSpmRoutes();
         });
 
     Route::prefix('pegawai')
         ->name('pegawai.')
         ->middleware('role:pegawai')
-        ->group(function () use ($registerAbsensiRoutes) {
+        ->group(function () use ($registerAbsensiRoutes, $registerSpmRoutes) {
             Route::get('/', function () {
                 return view('master.dashboard');
             })->name('dashboard');
             $registerAbsensiRoutes();
+            $registerSpmRoutes();
         });
 });
 

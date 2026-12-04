@@ -29,5 +29,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('absensi-submit', function (Request $request): Limit {
             return Limit::perMinute(12)->by($request->user()?->id ?: $request->ip());
         });
+
+        RateLimiter::for('spm-write', fn (Request $request): Limit => Limit::perMinute(30)->by($request->user()?->id ?: $request->ip()));
     }
 }
