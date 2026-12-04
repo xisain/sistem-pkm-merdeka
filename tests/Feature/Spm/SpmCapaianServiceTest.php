@@ -10,6 +10,7 @@ use App\Models\Spm\SpmTargetTahunan;
 use App\Models\User;
 use App\Services\Spm\SpmCapaianService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -100,12 +101,25 @@ class SpmCapaianServiceTest extends TestCase
             ],
         ], $actor1);
 
-        $lockedPeriode = $service->lockPeriode(2026, 6, $actor1, 'Rekap bulanan sudah diverifikasi');
+        Carbon::setTestNow(Carbon::create(2026, 6, 30, 14, 30, 0, 'Asia/Jakarta'));
+
+        try {
+            $lockedPeriode = $service->lockPeriode(2026, 6, $actor1, 'Rekap bulanan sudah diverifikasi');
+        } finally {
+            Carbon::setTestNow();
+        }
+
+        $freshPeriode = SpmPeriode::query()
+            ->where('tahun', 2026)
+            ->where('bulan', 6)
+            ->firstOrFail();
 
         $this->assertSame(StatusPeriodeSpm::Terkunci, $lockedPeriode->status);
         $this->assertTrue($lockedPeriode->isLocked());
         $this->assertSame($actor1->id, $lockedPeriode->dikunci_oleh);
         $this->assertNotNull($lockedPeriode->dikunci_pada);
+        $this->assertSame('2026-06-30 07:30:00', $freshPeriode->getRawOriginal('dikunci_pada'));
+        $this->assertSame('2026-06-30 14:30:00', $freshPeriode->dikunci_pada?->timezone('Asia/Jakarta')->format('Y-m-d H:i:s'));
         $this->assertSame('Rekap bulanan sudah diverifikasi', $lockedPeriode->catatan_kunci);
 
         try {

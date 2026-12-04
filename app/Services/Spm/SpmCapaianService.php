@@ -148,7 +148,7 @@ class SpmCapaianService
             $periode = $this->lockPeriodeRowForUpdate($tahun, $bulan);
             $periode->status = StatusPeriodeSpm::Terkunci;
             $periode->dikunci_oleh = $actor->id;
-            $periode->dikunci_pada = Carbon::now('Asia/Jakarta');
+            $periode->dikunci_pada = Carbon::now('UTC');
             $periode->catatan_kunci = $this->normalizeNullableText($catatan);
             $periode->save();
 
