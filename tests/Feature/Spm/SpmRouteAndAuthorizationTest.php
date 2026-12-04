@@ -131,19 +131,19 @@ class SpmRouteAndAuthorizationTest extends TestCase
                         'rencana_tindak_lanjut' => 'Koordinasi ulang dengan kader',
                     ],
                 ],
-            ])->assertOk();
+            ])->assertRedirect()->assertSessionHas('success');
 
             $this->actingAs($user)->post(route("{$prefix}.periode.lock"), [
                 'tahun' => 2026,
                 'bulan' => 6,
                 'catatan_kunci' => 'Verifikasi selesai',
-            ])->assertOk();
+            ])->assertRedirect()->assertSessionHas('success');
 
             $this->actingAs($user)->post(route("{$prefix}.periode.unlock"), [
                 'tahun' => 2026,
                 'bulan' => 6,
                 'catatan_kunci' => 'Revisi data triwulan',
-            ])->assertOk();
+            ])->assertRedirect()->assertSessionHas('success');
 
             $this->actingAs($user)->get(route("{$prefix}.target.index"))->assertOk();
             $this->actingAs($user)->put(route("{$prefix}.target.upsert"), [
@@ -192,15 +192,15 @@ class SpmRouteAndAuthorizationTest extends TestCase
                 'items' => [
                     ['indikator_id' => $indikator->id, 'jumlah_dilayani' => 30],
                 ],
-            ])->assertOk();
+            ])->assertRedirect()->assertSessionHas('success');
             $this->actingAs($user)->post(route("{$prefix}.periode.lock"), [
                 'tahun' => 2026,
                 'bulan' => 6,
-            ])->assertOk();
+            ])->assertRedirect()->assertSessionHas('success');
             $this->actingAs($user)->post(route("{$prefix}.periode.unlock"), [
                 'tahun' => 2026,
                 'bulan' => 6,
-            ])->assertOk();
+            ])->assertRedirect()->assertSessionHas('success');
             $this->actingAs($user)->get(route("{$prefix}.target.index"))->assertOk();
             $this->actingAs($user)->put(route("{$prefix}.target.upsert"), [
                 'tahun' => 2026,
@@ -234,7 +234,7 @@ class SpmRouteAndAuthorizationTest extends TestCase
                     'tahun' => 2026,
                     'bulan' => 6,
                 ])
-                ->assertOk();
+                ->assertRedirect();
         }
 
         $this->actingAs($admin)
