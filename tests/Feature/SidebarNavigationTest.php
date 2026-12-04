@@ -12,16 +12,21 @@ class SidebarNavigationTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function createAdminUser(array $attributes = []): User
+    private function createUserWithRole(string $slug, string $nama = 'Pengguna', array $attributes = []): User
     {
         $role = Role::firstOrCreate(
-            ['slug' => 'admin'],
-            ['nama' => 'administrator', 'tugas' => 'Administrator sistem']
+            ['slug' => $slug],
+            ['nama' => $nama, 'tugas' => "Tugas {$nama}"]
         );
 
         return User::factory()->create(array_merge([
             'role_id' => $role->id,
         ], $attributes));
+    }
+
+    private function createAdminUser(array $attributes = []): User
+    {
+        return $this->createUserWithRole('admin', 'administrator', $attributes);
     }
 
     public function test_renders_sidebar_with_all_module_sections_for_authenticated_user(): void
@@ -38,11 +43,52 @@ class SidebarNavigationTest extends TestCase
         $response->assertSeeText('Master Data');
         $response->assertSeeText('Data Pegawai');
         $response->assertSeeText('Absensi');
-        $response->assertSeeText('Laboratorium');
-        $response->assertSeeText('Inventaris');
-        $response->assertDontSeeText('SPM');
+        $response->assertSeeText('SPM Kesehatan');
+        $response->assertSeeText('Dashboard SPM');
+        $response->assertSeeText('Input Capaian');
+        $response->assertSeeText('Target Sasaran');
+        $response->assertSeeText('Rekap Matriks');
+        $response->assertSeeText('Master Indikator');
         $response->assertSeeText('dr. Siti Rahma');
         $response->assertSeeText('siti.rahma@pkm-merdeka.test');
+    }
+
+    public function test_pegawai_sees_read_only_spm_menu_items_only(): void
+    {
+        $pegawai = $this->createUserWithRole('pegawai', 'Pegawai');
+
+        $response = $this->actingAs($pegawai)->get(route('pegawai.dashboard'));
+
+        $response->assertOk();
+        $response->assertSeeText('SPM Kesehatan');
+        $response->assertSeeText('Dashboard SPM');
+        $response->assertSeeText('Rekap Matriks');
+        $response->assertSee(route('pegawai.spm.dashboard'), false);
+        $response->assertDontSeeText('Input Capaian');
+        $response->assertDontSeeText('Target Sasaran');
+        $response->assertDontSeeText('Master Indikator');
+    }
+
+    public function test_kapus_and_kepala_tu_see_operational_spm_menu_items_without_master_indikator(): void
+    {
+        $kapus = $this->createUserWithRole('kapus', 'Kepala Puskesmas');
+        $kepalaTu = $this->createUserWithRole('kepala_tu', 'Kepala Tata Usaha');
+
+        foreach ([
+            [$kapus, route('kepala-puskesmas.pegawai.index'), route('kepala-puskesmas.spm.dashboard')],
+            [$kepalaTu, route('kepala-tu.pegawai.index'), route('kepala-tu.spm.dashboard')],
+        ] as [$actor, $pageUrl, $expectedSpmDashboardUrl]) {
+            $response = $this->actingAs($actor)->get($pageUrl);
+
+            $response->assertOk();
+            $response->assertSeeText('SPM Kesehatan');
+            $response->assertSeeText('Dashboard SPM');
+            $response->assertSeeText('Input Capaian');
+            $response->assertSeeText('Target Sasaran');
+            $response->assertSeeText('Rekap Matriks');
+            $response->assertSee($expectedSpmDashboardUrl, false);
+            $response->assertDontSeeText('Master Indikator');
+        }
     }
 
     public function test_hides_module_section_when_corresponding_gate_denies_access(): void
@@ -55,6 +101,19 @@ class SidebarNavigationTest extends TestCase
         $response->assertOk();
         $response->assertDontSeeText('Laboratorium');
         $response->assertDontSeeText('Hasil Pemeriksaan');
+    }
+
+    public function test_hides_spm_section_when_access_spm_gate_denies_access(): void
+    {
+        $user = $this->createAdminUser();
+        Gate::define('access-spm', fn (User $actor): bool => false);
+
+        $response = $this->actingAs($user)->get(route('admin.pegawai.index'));
+
+        $response->assertOk();
+        $response->assertDontSeeText('SPM Kesehatan');
+        $response->assertDontSeeText('Dashboard SPM');
+        $response->assertDontSeeText('Master Indikator');
     }
 
     public function test_persists_sidebar_open_state_in_session_when_toggled(): void

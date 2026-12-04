@@ -80,6 +80,7 @@
             {{-- Per-Module Partials --}}
             @include('components.sidebar.master')
             @include('components.sidebar.absensi')
+            @include('components.sidebar.spm')
             {{-- @include('components.sidebar.lab')
             @include('components.sidebar.inventaris') --}}
         </nav>
