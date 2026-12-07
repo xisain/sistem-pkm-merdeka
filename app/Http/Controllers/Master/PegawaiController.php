@@ -30,10 +30,12 @@ class PegawaiController extends Controller
         $search = trim((string) $request->string('search'));
         $unitId = (string) $request->string('unit_id');
         $statusKepegawaian = (string) $request->string('status_kepegawaian');
+        $roleId = (string) $request->string('role_id');
 
         $data = Pegawai::query()
             ->with([
-                'user:id,username',
+                'user:id,username,role_id',
+                'user.role:id,nama,slug',
                 'jabatan:id,nama_jabatan,jenis_jabatan',
                 'unit:id,nama_unit',
             ])
@@ -55,24 +57,33 @@ class PegawaiController extends Controller
             ->when($statusKepegawaian !== '', function (Builder $query) use ($statusKepegawaian): void {
                 $query->where('status_kepegawaian', $statusKepegawaian);
             })
+            ->when($roleId !== '', function (Builder $query) use ($roleId): void {
+                $query->whereHas('user', function (Builder $userQuery) use ($roleId): void {
+                    $userQuery->where('role_id', $roleId);
+                });
+            })
             ->orderBy('nama')
             ->paginate(10)
             ->withQueryString();
 
         $units = Unit::query()->orderBy('nama_unit')->get(['id', 'nama_unit']);
+        $roles = Role::query()->orderBy('nama')->get(['id', 'nama', 'slug']);
 
-        return view('master.pegawai.index', compact('data', 'units'));
+        return view('master.pegawai.index', compact('data', 'units', 'roles'));
     }
 
     /**
      * Show the form for creating a new resource.
      */
-    public function create(): View
+    public function create(Request $request): View
     {
         $unit = Unit::query()->orderBy('nama_unit')->get();
         $jabatan = Jabatan::query()->orderBy('nama_jabatan')->get();
+        $roles = Role::query()->orderBy('nama')->get(['id', 'nama', 'slug', 'tugas']);
+        $defaultRoleId = $roles->firstWhere('slug', 'pegawai')?->id;
+        $canAssignRole = $request->user()?->hasRole('admin', 'programmer') ?? false;
 
-        return view('master.pegawai.create', compact('unit', 'jabatan'));
+        return view('master.pegawai.create', compact('unit', 'jabatan', 'roles', 'defaultRoleId', 'canAssignRole'));
     }
 
     /**
@@ -81,9 +92,13 @@ class PegawaiController extends Controller
     public function store(PegawaiRequest $request, PegawaiImportService $importService): RedirectResponse
     {
         $validated = $request->validated();
+        $canAssignRole = $request->user()?->hasRole('admin', 'programmer') ?? false;
 
-        DB::transaction(function () use ($validated, $importService): void {
-            $role = Role::where('slug', 'pegawai')->firstOrFail();
+        DB::transaction(function () use ($validated, $importService, $canAssignRole): void {
+            $role = ($canAssignRole && filled($validated['role_id'] ?? null))
+                ? Role::query()->findOrFail($validated['role_id'])
+                : Role::where('slug', 'pegawai')->firstOrFail();
+
             $username = $importService->generateUniqueUsername(
                 $validated['username'] ?? null,
                 $validated['nip'] ?? null,
@@ -115,18 +130,23 @@ class PegawaiController extends Controller
      */
     public function show(Pegawai $pegawai): View
     {
+        $pegawai->loadMissing(['user.role:id,nama,slug', 'jabatan:id,nama_jabatan', 'unit:id,nama_unit']);
+
         return view('master.pegawai.show', compact('pegawai'));
     }
 
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(Pegawai $pegawai): View
+    public function edit(Request $request, Pegawai $pegawai): View
     {
+        $pegawai->loadMissing('user.role:id,nama,slug');
         $unit = Unit::query()->orderBy('nama_unit')->get();
         $jabatan = Jabatan::query()->orderBy('nama_jabatan')->get();
+        $roles = Role::query()->orderBy('nama')->get(['id', 'nama', 'slug', 'tugas']);
+        $canAssignRole = $request->user()?->hasRole('admin', 'programmer') ?? false;
 
-        return view('master.pegawai.edit', compact('pegawai', 'unit', 'jabatan'));
+        return view('master.pegawai.edit', compact('pegawai', 'unit', 'jabatan', 'roles', 'canAssignRole'));
     }
 
     /**
@@ -135,8 +155,9 @@ class PegawaiController extends Controller
     public function update(PegawaiRequest $request, Pegawai $pegawai): RedirectResponse
     {
         $validated = $request->validated();
+        $canAssignRole = $request->user()?->hasRole('admin', 'programmer') ?? false;
 
-        DB::transaction(function () use ($validated, $pegawai): void {
+        DB::transaction(function () use ($validated, $pegawai, $canAssignRole): void {
             $pegawai->update($this->mapPegawaiAttributes($validated));
 
             if ($pegawai->user !== null) {
@@ -147,6 +168,10 @@ class PegawaiController extends Controller
 
                 if (filled($validated['username'] ?? null)) {
                     $userUpdates['username'] = $validated['username'];
+                }
+
+                if ($canAssignRole && filled($validated['role_id'] ?? null)) {
+                    $userUpdates['role_id'] = $validated['role_id'];
                 }
 
                 $pegawai->user->update($userUpdates);

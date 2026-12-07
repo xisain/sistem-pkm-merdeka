@@ -32,6 +32,7 @@ class PegawaiRequest extends FormRequest
             'nama' => ['required', 'string', 'max:255'],
 
             'user_id' => ['nullable', 'uuid', 'exists:users,id'],
+            'role_id' => ['nullable', 'uuid', 'exists:role,id'],
             'jabatan_id' => ['nullable', 'uuid', 'exists:master_jabatan,id'],
             'unit_id' => ['nullable', 'uuid', 'exists:master_unit,id'],
 
@@ -91,6 +92,7 @@ class PegawaiRequest extends FormRequest
     {
         return [
             'nama' => 'nama lengkap',
+            'role_id' => 'role akun',
             'jabatan_id' => 'jabatan',
             'unit_id' => 'unit',
             'jenis_kelamin' => 'jenis kelamin',

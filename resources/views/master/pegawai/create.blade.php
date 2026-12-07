@@ -940,7 +940,7 @@
                         </div>
 
                         {{-- Username --}}
-                        <div class="md:col-span-2">
+                        <div>
                             <label for="username"
                                 class="block text-sm font-semibold text-ttdk-neutral-800 mb-1.5">
                                 Username Login
@@ -965,6 +965,52 @@
                                     <span>{{ $message }}</span>
                                 </p>
                             @enderror
+                        </div>
+
+                        {{-- Role Akun --}}
+                        <div>
+                            <label for="role_id"
+                                class="block text-sm font-semibold text-ttdk-neutral-800 mb-1.5">
+                                Role Akun
+                            </label>
+
+                            @if ($canAssignRole ?? false)
+                                <div class="relative">
+                                    <select id="role_id"
+                                        name="role_id"
+                                        class="w-full appearance-none px-3.5 py-2.5 pr-10 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('role_id') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black hover:border-ttdk-neutral-300' }}">
+                                        @foreach ($roles ?? [] as $roleOption)
+                                            <option value="{{ $roleOption->id }}" @selected((string) old('role_id', $defaultRoleId ?? '') === (string) $roleOption->id)>
+                                                {{ $roleOption->nama }} ({{ $roleOption->slug }})
+                                            </option>
+                                        @endforeach
+                                    </select>
+
+                                    <span class="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-ttdk-neutral-400">
+                                        <i class="fa-solid fa-chevron-down text-xs" aria-hidden="true"></i>
+                                    </span>
+                                </div>
+                                <p class="mt-1 text-xs text-ttdk-neutral-500">
+                                    Menentukan hak akses awal akun pegawai saat login.
+                                </p>
+                                @error('role_id')
+                                    <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                                        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                                        <span>{{ $message }}</span>
+                                    </p>
+                                @enderror
+                            @else
+                                <input
+                                    type="text"
+                                    value="Pegawai (default)"
+                                    readonly
+                                    disabled
+                                    class="w-full px-3.5 py-2.5 text-sm border border-ttdk-neutral-200 rounded-xl bg-ttdk-neutral-50 text-ttdk-neutral-600 cursor-not-allowed"
+                                >
+                                <p class="mt-1 text-xs text-ttdk-neutral-500">
+                                    Pengubahan role akun hanya dapat dilakukan oleh Admin atau Programmer.
+                                </p>
+                            @endif
                         </div>
                     </div>
 

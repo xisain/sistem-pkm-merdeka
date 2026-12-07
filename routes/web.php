@@ -8,6 +8,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Master\JabatanController;
 use App\Http\Controllers\Master\LokasiController;
 use App\Http\Controllers\Master\PegawaiController;
+use App\Http\Controllers\Master\RoleController;
 use App\Http\Controllers\Master\UnitController;
 use App\Http\Controllers\Spm\SpmCapaianController;
 use App\Http\Controllers\Spm\SpmDashboardController;
@@ -179,6 +180,7 @@ Route::middleware(['auth'])->group(function () use ($registerAbsensiRoutes, $reg
             Route::resource('unit', UnitController::class);
             Route::resource('jabatan', JabatanController::class);
             Route::resource('lokasi', LokasiController::class);
+            Route::resource('role', RoleController::class)->except(['show']);
             $registerAbsensiRoutes();
             $registerSpmRoutes();
         });

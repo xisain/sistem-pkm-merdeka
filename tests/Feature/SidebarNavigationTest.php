@@ -43,6 +43,7 @@ class SidebarNavigationTest extends TestCase
         $response->assertSeeText('PKM Merdeka');
         $response->assertSeeText('Master Data');
         $response->assertSeeText('Data Pegawai');
+        $response->assertSeeText('Data Role');
         $response->assertSeeText('Absensi');
         $response->assertSeeText('SPM Kesehatan');
         $response->assertSeeText('Dashboard SPM');
@@ -108,6 +109,7 @@ class SidebarNavigationTest extends TestCase
             $response->assertSeeText('Target Sasaran');
             $response->assertSeeText('Rekap Matriks');
             $response->assertSee($expectedSpmDashboardUrl, false);
+            $response->assertDontSeeText('Data Role');
             $response->assertDontSeeText('Master Indikator');
         }
     }

@@ -16,6 +16,7 @@
         'admin.unit.*',
         'admin.jabatan.*',
         'admin.lokasi.*',
+        'admin.role.*',
         'kepala-puskesmas.pegawai.*',
         'kepala-tu.pegawai.*',
     );
@@ -44,6 +45,12 @@
             'icon' => 'fa-location-dot',
             'href' => Route::has('admin.lokasi.index') ? route('admin.lokasi.index') : '#',
             'active' => request()->routeIs('*.lokasi.*'),
+        ] : null,
+        $canAccessFullMaster ? [
+            'label' => 'Data Role',
+            'icon' => 'fa-user-shield',
+            'href' => Route::has('admin.role.index') ? route('admin.role.index') : '#',
+            'active' => request()->routeIs('*.role.*'),
         ] : null,
     ]));
 @endphp
