@@ -6,6 +6,7 @@ use App\Enums\Absensi\TingkatAnomali;
 use App\Enums\Absensi\TipeEventAudit;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Absensi\CheckLokasiRequest;
+use App\Http\Requests\Absensi\SubmitAbsensiKeluarRequest;
 use App\Http\Requests\Absensi\SubmitAbsensiRequest;
 use App\Http\Requests\Absensi\UpdateAbsensiPengaturanRequest;
 use App\Http\Requests\Absensi\UpdateShiftPegawaiRequest;
@@ -257,7 +258,7 @@ class AbsensiController extends Controller
      * Record attendance check-out (Presensi Keluar) for today.
      */
     public function keluar(
-        SubmitAbsensiRequest $request,
+        SubmitAbsensiKeluarRequest $request,
         AbsensiSecurityService $securityService,
         AbsensiSelfieService $selfieService,
     ): JsonResponse {
@@ -304,7 +305,7 @@ class AbsensiController extends Controller
 
         $resolved = $check['resolved'];
 
-        $updatedAbsensi = DB::transaction(function () use ($absensi, $now, $check, $resolved, $request): ?Absensi {
+        $updatedAbsensi = DB::transaction(function () use ($absensi, $now, $check, $resolved, $validated, $request): ?Absensi {
             $locked = Absensi::query()
                 ->where('id', $absensi->id)
                 ->lockForUpdate()
@@ -321,6 +322,7 @@ class AbsensiController extends Controller
                 'longitude_keluar' => $check['longitude'],
                 'akurasi_keluar' => $check['accuracy'],
                 'jarak_keluar_meter' => $resolved['jarak'],
+                'kegiatan_harian' => trim((string) $validated['kegiatan_harian']),
                 'foto_keluar_path' => $check['foto_path'],
                 'ip_keluar' => $request->ip(),
                 'user_agent_keluar' => $request->userAgent() ? substr((string) $request->userAgent(), 0, 255) : null,
@@ -373,6 +375,7 @@ class AbsensiController extends Controller
                 'durasi' => $updatedAbsensi->durasiKerja(),
                 'status' => $updatedAbsensi->status,
                 'is_anomali' => $updatedAbsensi->is_anomali,
+                'kegiatan_harian' => $updatedAbsensi->kegiatan_harian,
                 'lokasi_masuk' => $updatedAbsensi->lokasiMasuk?->nama_lokasi,
                 'lokasi_keluar' => $updatedAbsensi->lokasiKeluar?->nama_lokasi,
             ],
@@ -572,6 +575,12 @@ class AbsensiController extends Controller
             'jam_pulang_jumat_sabtu_masuk' => $validated['jam_pulang_jumat_sabtu_masuk'].':00',
             'jam_pulang_jumat_sabtu_libur' => $validated['jam_pulang_jumat_sabtu_libur'].':00',
             'jam_pulang_sabtu' => $validated['jam_pulang_sabtu'].':00',
+            'jam_masuk_kader_pustu' => filled($validated['jam_masuk_kader_pustu'] ?? null)
+                ? $validated['jam_masuk_kader_pustu'].':00'
+                : ($pengaturan->jam_masuk_kader_pustu ?? '07:30:00'),
+            'jam_pulang_kader_pustu' => filled($validated['jam_pulang_kader_pustu'] ?? null)
+                ? $validated['jam_pulang_kader_pustu'].':00'
+                : ($pengaturan->jam_pulang_kader_pustu ?? '12:00:00'),
             'toleransi_terlambat_menit' => (int) $validated['toleransi_terlambat_menit'],
             'batas_awal_masuk' => filled($validated['batas_awal_masuk'] ?? null)
                 ? $validated['batas_awal_masuk'].':00'
@@ -610,7 +619,7 @@ class AbsensiController extends Controller
             }
         });
 
-        return back()->with('success', 'Pembagian shift Tim A / Tim B pegawai berhasil diperbarui.');
+        return back()->with('success', 'Pembagian shift pegawai berhasil diperbarui.');
     }
 
     /**

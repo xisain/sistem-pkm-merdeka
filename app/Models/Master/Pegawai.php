@@ -91,4 +91,17 @@ class Pegawai extends Model
     {
         return $this->hasMany(Absensi::class, 'pegawai_id');
     }
+
+    /**
+     * Format employee shift team into a human-readable label.
+     */
+    public function shiftTimLabel(): string
+    {
+        return match ($this->shift_tim) {
+            'A' => 'Tim A',
+            'B' => 'Tim B',
+            'KADER_PUSTU' => 'Kader Pustu',
+            default => 'Non-Shift',
+        };
+    }
 }

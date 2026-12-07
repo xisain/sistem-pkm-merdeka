@@ -15,6 +15,9 @@
 
         $sudahMasuk = $jamMasukFormatted !== null;
         $sudahKeluar = $jamKeluarFormatted !== null;
+        $presensiLengkap = $sudahMasuk && $sudahKeluar;
+        $isKeluarMode = $sudahMasuk && ! $sudahKeluar;
+        $totalSteps = $isKeluarMode ? 4 : 3;
         $wajibSelfie = (bool) ($pengaturan->wajib_selfie ?? false);
         $lokasiTerakhir = $absensiHariIni?->lokasiKeluar?->nama_lokasi ?? $absensiHariIni?->lokasiMasuk?->nama_lokasi;
         $serverClockFormatted = now('Asia/Jakarta')->format('H:i');
@@ -191,56 +194,104 @@
                             </div>
                         </div>
 
-                        <div class="space-y-2.5 sm:space-y-3">
-                            {{-- Panel Kamera Selfie Langsung --}}
-                            <div
-                                x-data="{ selfieOpen: @js($wajibSelfie) }"
-                                class="rounded-xl border border-ttdk-neutral-200 bg-ttdk-neutral-50/70 p-3 sm:p-4 space-y-2.5"
-                            >
-                                <div class="flex items-center justify-between gap-2">
-                                    <button
-                                        type="button"
-                                        @click="selfieOpen = !selfieOpen"
-                                        class="flex items-center gap-2 min-w-0 text-left cursor-pointer"
-                                    >
-                                        <div class="w-8 h-8 rounded-lg bg-ttdk-brand-subtle text-ttdk-brand-700 flex items-center justify-center shrink-0">
-                                            <i class="fa-solid fa-camera text-xs" aria-hidden="true"></i>
-                                        </div>
-                                        <div class="min-w-0">
-                                            <p class="text-xs font-bold text-ttdk-black truncate">
-                                                Kamera Selfie Langsung
-                                                @if ($wajibSelfie)
-                                                    <span class="text-ttdk-error-600">*</span>
-                                                @endif
-                                            </p>
-                                            <p class="text-[11px] text-ttdk-neutral-500 truncate">
-                                                {{ $wajibSelfie ? 'Wajib foto langsung sebelum presensi.' : 'Ketuk untuk lampirkan selfie (opsional).' }}
-                                            </p>
-                                        </div>
-                                    </button>
-                                    <div class="flex items-center gap-2 shrink-0">
-                                        <span
-                                            id="selfie-badge"
-                                            class="text-[11px] font-semibold px-2 py-0.5 rounded-full {{ $wajibSelfie ? 'bg-ttdk-warning-100 text-(--ttdk-text-icon-status-warning-strong)' : 'bg-ttdk-neutral-100 text-ttdk-neutral-600' }}"
-                                        >
-                                            {{ $wajibSelfie ? 'Wajib Foto' : 'Opsional' }}
-                                        </span>
-                                        @if (! $wajibSelfie)
-                                            <button
-                                                type="button"
-                                                @click="selfieOpen = !selfieOpen"
-                                                :aria-expanded="selfieOpen"
-                                                aria-label="Toggle kamera selfie"
-                                                class="w-8 h-8 rounded-lg flex items-center justify-center text-ttdk-neutral-500 hover:bg-ttdk-neutral-200/70 cursor-pointer"
-                                            >
-                                                <i class="fa-solid fa-chevron-down text-xs transition-transform" :class="selfieOpen && 'rotate-180'" aria-hidden="true"></i>
-                                            </button>
-                                        @endif
+                        @if ($presensiLengkap)
+                            <div class="rounded-2xl border border-ttdk-success-500/30 bg-ttdk-success-100/60 p-4 sm:p-5 space-y-3">
+                                <div class="flex items-start gap-3">
+                                    <div class="w-10 h-10 rounded-xl bg-ttdk-success-500 text-white flex items-center justify-center shrink-0">
+                                        <i class="fa-solid fa-circle-check text-base" aria-hidden="true"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <h3 class="text-sm sm:text-base font-bold text-ttdk-black">
+                                            Presensi Hari Ini Lengkap
+                                        </h3>
+                                        <p class="text-xs text-ttdk-neutral-700 mt-0.5">
+                                            Presensi masuk dan keluar Anda hari ini telah tercatat pada sistem.
+                                        </p>
                                     </div>
                                 </div>
 
-                                <div x-show="selfieOpen" x-transition class="space-y-2.5 pt-1">
-                                    <div id="selfie-preview-wrapper" class="hidden relative overflow-hidden rounded-xl border border-ttdk-neutral-200 bg-ttdk-black aspect-video max-h-56 mx-auto">
+                                @if ($absensiHariIni?->kegiatan_harian)
+                                    <div class="rounded-xl bg-white border border-ttdk-neutral-200 p-3.5 space-y-1">
+                                        <p class="text-[11px] font-bold uppercase tracking-wide text-ttdk-neutral-500 flex items-center gap-1.5">
+                                            <i class="fa-solid fa-clipboard-check text-ttdk-brand-700" aria-hidden="true"></i>
+                                            <span>Kinerja Harian (Kegiatan Hari Ini)</span>
+                                        </p>
+                                        <p class="text-xs sm:text-sm text-ttdk-neutral-800 whitespace-pre-line leading-relaxed">{{ $absensiHariIni->kegiatan_harian }}</p>
+                                    </div>
+                                @endif
+                            </div>
+                        @else
+                            <div id="presensi-wizard" class="rounded-2xl border border-ttdk-neutral-200 bg-ttdk-neutral-50/40 p-3.5 sm:p-5 space-y-4">
+                                {{-- Header Mode & Indikator Step --}}
+                                <div class="space-y-3">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold {{ $isKeluarMode ? 'bg-ttdk-blue-100 text-ttdk-blue-700' : 'bg-ttdk-brand-subtle text-ttdk-brand-700' }}">
+                                            <i class="fa-solid {{ $isKeluarMode ? 'fa-right-from-bracket' : 'fa-right-to-bracket' }}" aria-hidden="true"></i>
+                                            <span>{{ $isKeluarMode ? 'Presensi Keluar' : 'Presensi Masuk' }}</span>
+                                        </span>
+                                        <span id="wizard-step-counter" class="text-[11px] font-semibold text-ttdk-neutral-500 tabular-nums">
+                                            Langkah 1 dari {{ $totalSteps }}
+                                        </span>
+                                    </div>
+
+                                    <nav aria-label="Tahapan Presensi" class="grid {{ $isKeluarMode ? 'grid-cols-4' : 'grid-cols-3' }} gap-1.5 sm:gap-2">
+                                        @php
+                                            $wizardSteps = $isKeluarMode
+                                                ? [
+                                                    1 => ['label' => 'Foto', 'icon' => 'fa-camera'],
+                                                    2 => ['label' => 'Lokasi', 'icon' => 'fa-location-crosshairs'],
+                                                    3 => ['label' => 'Kegiatan', 'icon' => 'fa-clipboard-list'],
+                                                    4 => ['label' => 'Keluar', 'icon' => 'fa-right-from-bracket'],
+                                                ]
+                                                : [
+                                                    1 => ['label' => 'Foto', 'icon' => 'fa-camera'],
+                                                    2 => ['label' => 'Lokasi', 'icon' => 'fa-location-crosshairs'],
+                                                    3 => ['label' => 'Masuk', 'icon' => 'fa-right-to-bracket'],
+                                                ];
+                                        @endphp
+                                        @foreach ($wizardSteps as $stepNum => $stepMeta)
+                                            <button
+                                                type="button"
+                                                data-step-indicator="{{ $stepNum }}"
+                                                class="min-h-10 px-2 py-1.5 rounded-xl border text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer {{ $stepNum === 1 ? 'bg-ttdk-brand-700 border-ttdk-brand-700 text-white' : 'bg-white border-ttdk-neutral-200 text-ttdk-neutral-500' }}"
+                                            >
+                                                <span class="w-4 h-4 rounded-full text-[10px] font-bold flex items-center justify-center bg-black/10 shrink-0">
+                                                    {{ $stepNum }}
+                                                </span>
+                                                <span class="truncate">{{ $stepMeta['label'] }}</span>
+                                            </button>
+                                        @endforeach
+                                    </nav>
+                                </div>
+
+                                {{-- STEP 1: FOTO SELFIE --}}
+                                <div data-wizard-step="1" class="rounded-xl border border-ttdk-neutral-200 bg-white p-3.5 sm:p-4 space-y-3">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            <div class="w-9 h-9 rounded-xl bg-ttdk-brand-subtle text-ttdk-brand-700 flex items-center justify-center shrink-0">
+                                                <i class="fa-solid fa-camera text-sm" aria-hidden="true"></i>
+                                            </div>
+                                            <div class="min-w-0">
+                                                <h3 class="text-xs sm:text-sm font-bold text-ttdk-black">
+                                                    Langkah 1: Foto Selfie
+                                                    @if ($wajibSelfie)
+                                                        <span class="text-ttdk-error-600">*</span>
+                                                    @endif
+                                                </h3>
+                                                <p class="text-[11px] text-ttdk-neutral-500">
+                                                    {{ $wajibSelfie ? 'Ambil foto kamera langsung sebelum cek lokasi.' : 'Opsional — ambil foto selfie atau lewati ke cek lokasi.' }}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <span
+                                            id="selfie-badge"
+                                            class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full shrink-0 {{ $wajibSelfie ? 'bg-ttdk-warning-100 text-(--ttdk-text-icon-status-warning-strong)' : 'bg-ttdk-neutral-100 text-ttdk-neutral-600' }}"
+                                        >
+                                            {{ $wajibSelfie ? 'Wajib Foto' : 'Opsional' }}
+                                        </span>
+                                    </div>
+
+                                    <div id="selfie-preview-wrapper" class="hidden relative overflow-hidden rounded-xl border border-ttdk-neutral-200 bg-ttdk-black aspect-video max-h-60 mx-auto">
                                         <video id="selfie-video" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
                                         <img id="selfie-snapshot" alt="Pratinjau foto selfie presensi" class="w-full h-full object-cover hidden">
                                         <canvas id="selfie-canvas" class="hidden"></canvas>
@@ -252,8 +303,7 @@
                                         <button
                                             type="button"
                                             id="btn-start-camera"
-                                            @disabled($sudahMasuk && $sudahKeluar)
-                                            class="min-h-10 inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-neutral-800 hover:bg-ttdk-neutral-50 transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                                            class="min-h-11 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-ttdk-neutral-200 bg-white text-xs sm:text-sm font-semibold text-ttdk-neutral-800 hover:bg-ttdk-neutral-50 transition cursor-pointer"
                                         >
                                             <i class="fa-solid fa-video text-ttdk-brand-600" aria-hidden="true"></i>
                                             <span>Buka Kamera</span>
@@ -262,7 +312,7 @@
                                         <button
                                             type="button"
                                             id="btn-capture-selfie"
-                                            class="hidden min-h-10 inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-ttdk-brand-700 text-white text-xs font-semibold hover:bg-ttdk-brand-800 transition cursor-pointer"
+                                            class="hidden min-h-11 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-ttdk-brand-700 text-white text-xs sm:text-sm font-semibold hover:bg-ttdk-brand-800 transition cursor-pointer"
                                         >
                                             <i class="fa-solid fa-camera-retro" aria-hidden="true"></i>
                                             <span>Ambil Foto</span>
@@ -271,51 +321,215 @@
                                         <button
                                             type="button"
                                             id="btn-retake-selfie"
-                                            class="hidden min-h-10 inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-neutral-700 hover:bg-ttdk-neutral-50 transition cursor-pointer"
+                                            class="hidden min-h-11 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-ttdk-neutral-200 bg-white text-xs sm:text-sm font-semibold text-ttdk-neutral-700 hover:bg-ttdk-neutral-50 transition cursor-pointer"
                                         >
                                             <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
                                             <span>Ulangi Foto</span>
                                         </button>
                                     </div>
+
+                                    <div class="pt-2 border-t border-ttdk-neutral-100 flex justify-end">
+                                        <button
+                                            type="button"
+                                            id="btn-step1-next"
+                                            @disabled($wajibSelfie)
+                                            class="w-full sm:w-auto min-h-11 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-ttdk-brand-700 hover:bg-ttdk-brand-800 text-white text-xs sm:text-sm font-semibold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                        >
+                                            <span id="label-step1-next">{{ $wajibSelfie ? 'Lanjut ke Cek Lokasi' : 'Lewati & Lanjut Cek Lokasi' }}</span>
+                                            <i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {{-- STEP 2: CEK LOKASI GPS --}}
+                                <div data-wizard-step="2" class="hidden rounded-xl border border-ttdk-neutral-200 bg-white p-3.5 sm:p-4 space-y-3">
+                                    <div class="flex items-center gap-2.5">
+                                        <div class="w-9 h-9 rounded-xl bg-ttdk-brand-subtle text-ttdk-brand-700 flex items-center justify-center shrink-0">
+                                            <i class="fa-solid fa-location-crosshairs text-sm" aria-hidden="true"></i>
+                                        </div>
+                                        <div>
+                                            <h3 class="text-xs sm:text-sm font-bold text-ttdk-black">
+                                                Langkah 2: Cek Lokasi GPS
+                                            </h3>
+                                            <p class="text-[11px] text-ttdk-neutral-500">
+                                                Verifikasi posisi perangkat Anda berada di radius layanan Puskesmas.
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        id="btn-check-location"
+                                        class="w-full min-h-12 flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-ttdk-brand-600 bg-white text-ttdk-brand-700 hover:bg-ttdk-brand-subtle active:scale-[0.99] font-semibold text-sm transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                                    >
+                                        <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i>
+                                        <span>Cek Lokasi GPS Sekarang</span>
+                                    </button>
+
+                                    <div id="wizard-gps-banner" class="hidden rounded-xl border p-3 text-xs">
+                                        <p id="wizard-gps-title" class="font-bold"></p>
+                                        <p id="wizard-gps-desc" class="mt-0.5"></p>
+                                    </div>
+
+                                    <div class="pt-2 border-t border-ttdk-neutral-100 flex items-center justify-between gap-2">
+                                        <button
+                                            type="button"
+                                            id="btn-step2-prev"
+                                            class="min-h-11 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-ttdk-neutral-200 bg-white text-xs sm:text-sm font-semibold text-ttdk-neutral-700 hover:bg-ttdk-neutral-50 transition cursor-pointer"
+                                        >
+                                            <i class="fa-solid fa-arrow-left text-xs" aria-hidden="true"></i>
+                                            <span>Kembali</span>
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            id="btn-step2-next"
+                                            disabled
+                                            class="min-h-11 flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-ttdk-brand-700 hover:bg-ttdk-brand-800 text-white text-xs sm:text-sm font-semibold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                        >
+                                            <span>{{ $isKeluarMode ? 'Lanjut Isi Kegiatan' : 'Lanjut Konfirmasi' }}</span>
+                                            <i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {{-- STEP 3 (KHUSUS KELUAR): FORM KEGIATAN HARI INI --}}
+                                @if ($isKeluarMode)
+                                    <div data-wizard-step="3" class="hidden rounded-xl border border-ttdk-neutral-200 bg-white p-3.5 sm:p-4 space-y-3">
+                                        <div class="flex items-center gap-2.5">
+                                            <div class="w-9 h-9 rounded-xl bg-ttdk-blue-100 text-ttdk-blue-700 flex items-center justify-center shrink-0">
+                                                <i class="fa-solid fa-clipboard-list text-sm" aria-hidden="true"></i>
+                                            </div>
+                                            <div>
+                                                <h3 class="text-xs sm:text-sm font-bold text-ttdk-black">
+                                                    Langkah 3: Kinerja Harian (Kegiatan Hari Ini) <span class="text-ttdk-error-600">*</span>
+                                                </h3>
+                                                <p class="text-[11px] text-ttdk-neutral-500">
+                                                    Tuliskan ringkasan kegiatan atau pelayanan yang Anda kerjakan hari ini sebelum presensi keluar.
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        <div>
+                                            <label for="input-kegiatan-harian" class="block text-xs font-semibold text-ttdk-neutral-700 mb-1.5">
+                                                Kegiatan Hari Ini <span class="text-ttdk-error-500">*</span>
+                                            </label>
+                                            <textarea
+                                                id="input-kegiatan-harian"
+                                                name="kegiatan_harian"
+                                                rows="4"
+                                                minlength="10"
+                                                maxlength="2000"
+                                                required
+                                                placeholder="Contoh: Pelayanan pasien poli umum, entry data kunjungan e-Puskesmas, dan konseling gizi balita."
+                                                class="w-full px-3.5 py-2.5 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black placeholder:text-ttdk-neutral-400 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20"
+                                            ></textarea>
+                                            <div class="mt-1.5 flex items-center justify-between gap-2 text-[11px]">
+                                                <span id="kegiatan-hint" class="font-medium text-ttdk-neutral-500">
+                                                    Minimal 10 karakter
+                                                </span>
+                                                <span id="kegiatan-char-count" class="font-mono text-ttdk-neutral-500 tabular-nums">
+                                                    0 / 2000
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        <div class="pt-2 border-t border-ttdk-neutral-100 flex items-center justify-between gap-2">
+                                            <button
+                                                type="button"
+                                                id="btn-step3-keluar-prev"
+                                                class="min-h-11 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-ttdk-neutral-200 bg-white text-xs sm:text-sm font-semibold text-ttdk-neutral-700 hover:bg-ttdk-neutral-50 transition cursor-pointer"
+                                            >
+                                                <i class="fa-solid fa-arrow-left text-xs" aria-hidden="true"></i>
+                                                <span>Kembali</span>
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                id="btn-step3-keluar-next"
+                                                disabled
+                                                class="min-h-11 flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-ttdk-brand-700 hover:bg-ttdk-brand-800 text-white text-xs sm:text-sm font-semibold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                            >
+                                                <span>Lanjut Konfirmasi</span>
+                                                <i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                @endif
+
+                                {{-- STEP TERAKHIR: KONFIRMASI & SUBMIT --}}
+                                <div data-wizard-step="{{ $totalSteps }}" class="hidden rounded-xl border border-ttdk-neutral-200 bg-white p-3.5 sm:p-4 space-y-3.5">
+                                    <div class="flex items-center gap-2.5">
+                                        <div class="w-9 h-9 rounded-xl {{ $isKeluarMode ? 'bg-ttdk-neutral-800 text-white' : 'bg-ttdk-brand-700 text-white' }} flex items-center justify-center shrink-0">
+                                            <i class="fa-solid {{ $isKeluarMode ? 'fa-right-from-bracket' : 'fa-right-to-bracket' }} text-sm" aria-hidden="true"></i>
+                                        </div>
+                                        <div>
+                                            <h3 class="text-xs sm:text-sm font-bold text-ttdk-black">
+                                                Langkah {{ $totalSteps }}: Konfirmasi &amp; {{ $isKeluarMode ? 'Presensi Keluar' : 'Presensi Masuk' }}
+                                            </h3>
+                                            <p class="text-[11px] text-ttdk-neutral-500">
+                                                Periksa kembali data sebelum mencatat kehadiran Anda.
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div class="rounded-xl border border-ttdk-neutral-100 bg-ttdk-neutral-50/80 p-3 space-y-2.5 text-xs">
+                                        <div class="flex items-center gap-3">
+                                            <img id="confirm-selfie-thumb" alt="Pratinjau foto presensi" class="hidden w-12 h-12 rounded-lg object-cover border border-ttdk-neutral-200 shrink-0">
+                                            <div class="min-w-0 flex-1">
+                                                <p class="text-[11px] font-semibold text-ttdk-neutral-500">Foto Selfie</p>
+                                                <p id="confirm-selfie-text" class="font-semibold text-ttdk-black truncate">Tanpa foto (opsional)</p>
+                                            </div>
+                                        </div>
+
+                                        <div class="border-t border-ttdk-neutral-200/70 pt-2">
+                                            <p class="text-[11px] font-semibold text-ttdk-neutral-500">Lokasi Terverifikasi</p>
+                                            <p id="confirm-lokasi-text" class="font-semibold text-ttdk-brand-700">--</p>
+                                        </div>
+
+                                        @if ($isKeluarMode)
+                                            <div class="border-t border-ttdk-neutral-200/70 pt-2">
+                                                <p class="text-[11px] font-semibold text-ttdk-neutral-500">Kegiatan Hari Ini</p>
+                                                <p id="confirm-kegiatan-text" class="text-ttdk-black whitespace-pre-line break-words mt-0.5">--</p>
+                                            </div>
+                                        @endif
+                                    </div>
+
+                                    <div class="pt-1 flex items-center justify-between gap-2">
+                                        <button
+                                            type="button"
+                                            id="btn-confirm-prev"
+                                            class="min-h-11 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-ttdk-neutral-200 bg-white text-xs sm:text-sm font-semibold text-ttdk-neutral-700 hover:bg-ttdk-neutral-50 transition cursor-pointer"
+                                        >
+                                            <i class="fa-solid fa-arrow-left text-xs" aria-hidden="true"></i>
+                                            <span>Kembali</span>
+                                        </button>
+
+                                        @if (! $isKeluarMode)
+                                            <button
+                                                type="button"
+                                                id="btn-presensi-masuk"
+                                                disabled
+                                                class="min-h-12 flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-ttdk-brand-700 hover:bg-ttdk-brand-800 active:scale-[0.99] text-white font-semibold text-xs sm:text-sm transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                            >
+                                                <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i>
+                                                <span id="label-masuk">Presensi Masuk</span>
+                                            </button>
+                                        @else
+                                            <button
+                                                type="button"
+                                                id="btn-presensi-keluar"
+                                                disabled
+                                                class="min-h-12 flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-ttdk-neutral-800 hover:bg-ttdk-neutral-900 active:scale-[0.99] text-white font-semibold text-xs sm:text-sm transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                            >
+                                                <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+                                                <span id="label-keluar">Presensi Keluar</span>
+                                            </button>
+                                        @endif
+                                    </div>
                                 </div>
                             </div>
-
-                            <button
-                                type="button"
-                                id="btn-check-location"
-                                @disabled($sudahMasuk && $sudahKeluar)
-                                class="w-full min-h-12 flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-ttdk-brand-600 bg-white text-ttdk-brand-700 hover:bg-ttdk-brand-subtle active:scale-[0.99] font-semibold text-sm transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
-                            >
-                                <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i>
-                                <span>{{ $sudahMasuk && $sudahKeluar ? 'Presensi Hari Ini Lengkap' : '1. Periksa Lokasi GPS' }}</span>
-                            </button>
-
-                            <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
-                                <button
-                                    type="button"
-                                    id="btn-presensi-masuk"
-                                    disabled
-                                    class="min-h-12 flex items-center justify-center gap-2 px-3 sm:px-5 py-3 rounded-xl bg-ttdk-brand-700 hover:bg-ttdk-brand-800 active:scale-[0.99] text-white font-semibold text-xs sm:text-sm transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                                >
-                                    <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i>
-                                    <span id="label-masuk">{{ $sudahMasuk ? "Masuk ({$jamMasukFormatted})" : '2. Masuk' }}</span>
-                                </button>
-
-                                <button
-                                    type="button"
-                                    id="btn-presensi-keluar"
-                                    disabled
-                                    class="min-h-12 flex items-center justify-center gap-2 px-3 sm:px-5 py-3 rounded-xl bg-ttdk-neutral-800 hover:bg-ttdk-neutral-900 active:scale-[0.99] text-white font-semibold text-xs sm:text-sm transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                                >
-                                    <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
-                                    <span id="label-keluar">{{ $sudahKeluar ? "Keluar ({$jamKeluarFormatted})" : '2. Keluar' }}</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <p class="hidden sm:block text-xs text-ttdk-neutral-500 text-center leading-relaxed">
-                            Klik <strong>Periksa Lokasi GPS</strong> terlebih dahulu untuk mengaktifkan tombol presensi yang tersedia.
-                        </p>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -507,12 +721,17 @@ document.addEventListener('DOMContentLoaded', function () {
     let state = {
         sudahMasuk: @js($sudahMasuk),
         sudahKeluar: @js($sudahKeluar),
+        isKeluarMode: @js($isKeluarMode),
+        totalSteps: @js($totalSteps),
+        currentStep: 1,
         wajibSelfie: @js($wajibSelfie),
         locationValid: false,
         currentLocation: null,
         currentLokasiName: null,
+        currentJarak: null,
         selfieDataUrl: null,
         cameraStream: null,
+        kegiatanHarian: '',
         deviceId: getOrCreateDeviceId(),
         loading: false,
     };
@@ -553,12 +772,39 @@ document.addEventListener('DOMContentLoaded', function () {
     updateClock();
     setInterval(updateClock, 1000);
 
+    const wizardRoot = document.getElementById('presensi-wizard');
+    if (!wizardRoot) {
+        return;
+    }
+
     // 2. DOM References & Helpers
+    const stepPanels = wizardRoot.querySelectorAll('[data-wizard-step]');
+    const stepIndicators = wizardRoot.querySelectorAll('[data-step-indicator]');
+    const wizardStepCounter = document.getElementById('wizard-step-counter');
+
+    const btnStep1Next = document.getElementById('btn-step1-next');
+    const labelStep1Next = document.getElementById('label-step1-next');
     const btnCheckLocation = document.getElementById('btn-check-location');
+    const btnStep2Prev = document.getElementById('btn-step2-prev');
+    const btnStep2Next = document.getElementById('btn-step2-next');
+    const wizardGpsBanner = document.getElementById('wizard-gps-banner');
+    const wizardGpsTitle = document.getElementById('wizard-gps-title');
+    const wizardGpsDesc = document.getElementById('wizard-gps-desc');
+
+    const inputKegiatanHarian = document.getElementById('input-kegiatan-harian');
+    const kegiatanHint = document.getElementById('kegiatan-hint');
+    const kegiatanCharCount = document.getElementById('kegiatan-char-count');
+    const btnStep3KeluarPrev = document.getElementById('btn-step3-keluar-prev');
+    const btnStep3KeluarNext = document.getElementById('btn-step3-keluar-next');
+
+    const confirmSelfieThumb = document.getElementById('confirm-selfie-thumb');
+    const confirmSelfieText = document.getElementById('confirm-selfie-text');
+    const confirmLokasiText = document.getElementById('confirm-lokasi-text');
+    const confirmKegiatanText = document.getElementById('confirm-kegiatan-text');
+    const btnConfirmPrev = document.getElementById('btn-confirm-prev');
+
     const btnMasuk = document.getElementById('btn-presensi-masuk');
     const btnKeluar = document.getElementById('btn-presensi-keluar');
-    const labelMasuk = document.getElementById('label-masuk');
-    const labelKeluar = document.getElementById('label-keluar');
 
     const gpsStatus = document.getElementById('gps-status');
     const gpsTitle = document.getElementById('gps-title');
@@ -587,6 +833,85 @@ document.addEventListener('DOMContentLoaded', function () {
     const btnStartCamera = document.getElementById('btn-start-camera');
     const btnCaptureSelfie = document.getElementById('btn-capture-selfie');
     const btnRetakeSelfie = document.getElementById('btn-retake-selfie');
+
+    function isSelfieReady() {
+        return !state.wajibSelfie || Boolean(state.selfieDataUrl);
+    }
+
+    function isKegiatanReady() {
+        return !state.isKeluarMode || state.kegiatanHarian.trim().length >= 10;
+    }
+
+    function getMaxReachableStep() {
+        if (!isSelfieReady()) {
+            return 1;
+        }
+        if (!state.locationValid) {
+            return 2;
+        }
+        if (state.isKeluarMode && !isKegiatanReady()) {
+            return 3;
+        }
+
+        return state.totalSteps;
+    }
+
+    function refreshConfirmationSummary() {
+        if (state.selfieDataUrl) {
+            confirmSelfieThumb.src = state.selfieDataUrl;
+            confirmSelfieThumb.classList.remove('hidden');
+            confirmSelfieText.textContent = 'Foto selfie terlampir';
+        } else {
+            confirmSelfieThumb.classList.add('hidden');
+            confirmSelfieText.textContent = 'Tanpa foto (opsional)';
+        }
+
+        if (state.currentLokasiName) {
+            confirmLokasiText.textContent = state.currentJarak !== null && state.currentJarak !== undefined
+                ? `${state.currentLokasiName} (${state.currentJarak.toLocaleString('id-ID')} m)`
+                : state.currentLokasiName;
+        } else {
+            confirmLokasiText.textContent = '--';
+        }
+
+        if (confirmKegiatanText) {
+            confirmKegiatanText.textContent = state.kegiatanHarian.trim() || '--';
+        }
+    }
+
+    function goToStep(targetStep) {
+        const clamped = Math.max(1, Math.min(state.totalSteps, targetStep));
+        if (clamped !== 1) {
+            stopCameraStream();
+        }
+        state.currentStep = clamped;
+
+        stepPanels.forEach((panel) => {
+            const panelStep = Number(panel.getAttribute('data-wizard-step'));
+            panel.classList.toggle('hidden', panelStep !== clamped);
+        });
+
+        stepIndicators.forEach((btn) => {
+            const indicatorStep = Number(btn.getAttribute('data-step-indicator'));
+            if (indicatorStep === clamped) {
+                btn.className = 'min-h-10 px-2 py-1.5 rounded-xl border text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer bg-ttdk-brand-700 border-ttdk-brand-700 text-white';
+            } else if (indicatorStep < clamped) {
+                btn.className = 'min-h-10 px-2 py-1.5 rounded-xl border text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer bg-ttdk-brand-subtle border-ttdk-brand-200 text-ttdk-brand-700';
+            } else {
+                btn.className = 'min-h-10 px-2 py-1.5 rounded-xl border text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer bg-white border-ttdk-neutral-200 text-ttdk-neutral-500';
+            }
+        });
+
+        if (wizardStepCounter) {
+            wizardStepCounter.textContent = `Langkah ${clamped} dari ${state.totalSteps}`;
+        }
+
+        if (clamped === state.totalSteps) {
+            refreshConfirmationSummary();
+        }
+
+        syncButtons();
+    }
 
     function stopCameraStream() {
         if (state.cameraStream) {
@@ -682,7 +1007,7 @@ document.addEventListener('DOMContentLoaded', function () {
         btnCaptureSelfie.classList.add('hidden');
         btnRetakeSelfie.classList.remove('hidden');
 
-        selfieBadge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full shrink-0 bg-ttdk-brand-subtle text-ttdk-brand-700';
+        selfieBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full shrink-0 bg-ttdk-brand-subtle text-ttdk-brand-700';
         selfieBadge.textContent = 'Foto Siap';
         syncButtons();
     }
@@ -696,7 +1021,7 @@ document.addEventListener('DOMContentLoaded', function () {
         btnStartCamera.classList.remove('hidden');
         btnCaptureSelfie.classList.add('hidden');
         btnRetakeSelfie.classList.add('hidden');
-        selfieBadge.className = `text-[11px] font-semibold px-2.5 py-1 rounded-full shrink-0 ${
+        selfieBadge.className = `text-[11px] font-semibold px-2.5 py-0.5 rounded-full shrink-0 ${
             state.wajibSelfie
                 ? 'bg-ttdk-warning-100 text-(--ttdk-text-icon-status-warning-strong)'
                 : 'bg-ttdk-neutral-100 text-ttdk-neutral-600'
@@ -720,11 +1045,30 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function syncButtons() {
         const completed = state.sudahMasuk && state.sudahKeluar;
-        const selfieReady = !state.wajibSelfie || Boolean(state.selfieDataUrl);
-        btnCheckLocation.disabled = state.loading || completed;
+        const selfieReady = isSelfieReady();
+        const kegiatanReady = isKegiatanReady();
+
         btnStartCamera.disabled = state.loading || completed;
-        btnMasuk.disabled = state.loading || !state.locationValid || !selfieReady || state.sudahMasuk;
-        btnKeluar.disabled = state.loading || !state.locationValid || !selfieReady || !state.sudahMasuk || state.sudahKeluar;
+        btnStep1Next.disabled = state.loading || !selfieReady;
+        if (labelStep1Next) {
+            labelStep1Next.textContent = (state.wajibSelfie || state.selfieDataUrl)
+                ? 'Lanjut ke Cek Lokasi'
+                : 'Lewati & Lanjut Cek Lokasi';
+        }
+
+        btnCheckLocation.disabled = state.loading || completed;
+        btnStep2Next.disabled = state.loading || !state.locationValid;
+
+        if (btnStep3KeluarNext) {
+            btnStep3KeluarNext.disabled = state.loading || !kegiatanReady;
+        }
+
+        if (btnMasuk) {
+            btnMasuk.disabled = state.loading || !state.locationValid || !selfieReady || state.sudahMasuk;
+        }
+        if (btnKeluar) {
+            btnKeluar.disabled = state.loading || !state.locationValid || !selfieReady || !kegiatanReady || !state.sudahMasuk || state.sudahKeluar;
+        }
     }
 
     function setLocationStatus(type, title, description) {
@@ -733,24 +1077,28 @@ document.addEventListener('DOMContentLoaded', function () {
                 badge: 'bg-ttdk-blue-100 text-ttdk-blue-700',
                 badgeText: 'Memeriksa...',
                 box: 'bg-ttdk-blue-100/50 border-ttdk-blue-200',
+                banner: 'bg-ttdk-blue-100/50 border-ttdk-blue-200 text-ttdk-blue-800',
                 icon: 'fa-spinner fa-spin text-ttdk-blue-600',
             },
             success: {
                 badge: 'bg-ttdk-brand-subtle text-ttdk-brand-700',
                 badgeText: 'Terverifikasi',
                 box: 'bg-ttdk-brand-subtle/45 border-ttdk-brand-200',
+                banner: 'bg-ttdk-brand-subtle/50 border-ttdk-brand-200 text-ttdk-brand-800',
                 icon: 'fa-circle-check text-ttdk-brand-600',
             },
             error: {
                 badge: 'bg-ttdk-error-100 text-ttdk-error-700',
                 badgeText: 'Gagal',
                 box: 'bg-ttdk-error-100/50 border-ttdk-error-500/30',
+                banner: 'bg-ttdk-error-100/60 border-ttdk-error-500/30 text-ttdk-error-700',
                 icon: 'fa-circle-xmark text-ttdk-error-500',
             },
             idle: {
                 badge: 'bg-ttdk-neutral-100 text-ttdk-neutral-600',
                 badgeText: 'Belum dicek',
                 box: 'bg-ttdk-neutral-50 border-ttdk-neutral-100',
+                banner: 'hidden',
                 icon: 'fa-satellite-dish text-ttdk-neutral-500',
             },
         };
@@ -762,6 +1110,16 @@ document.addEventListener('DOMContentLoaded', function () {
         gpsIcon.className = `fa-solid ${theme.icon} mt-0.5 shrink-0`;
         locationBadge.className = `text-xs font-semibold px-2.5 py-1 rounded-full shrink-0 ${theme.badge}`;
         locationBadge.textContent = theme.badgeText;
+
+        if (wizardGpsBanner) {
+            if (type === 'idle') {
+                wizardGpsBanner.className = 'hidden rounded-xl border p-3 text-xs';
+            } else {
+                wizardGpsBanner.className = `rounded-xl border p-3 text-xs ${theme.banner}`;
+                wizardGpsTitle.textContent = title;
+                wizardGpsDesc.textContent = description;
+            }
+        }
     }
 
     function getBrowserPosition() {
@@ -799,6 +1157,7 @@ document.addEventListener('DOMContentLoaded', function () {
         state.loading = true;
         state.locationValid = false;
         state.currentLocation = null;
+        state.currentJarak = null;
         syncButtons();
 
         setLocationStatus(
@@ -851,6 +1210,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             state.currentLocation = { latitude, longitude, accuracy };
             state.currentLokasiName = result.lokasi || null;
+            state.currentJarak = result.jarak ?? null;
             state.locationValid = true;
 
             setLocationStatus(
@@ -898,17 +1258,23 @@ document.addEventListener('DOMContentLoaded', function () {
     // 4. Submit Check-In / Check-Out
     async function submitAttendance(type) {
         if (!state.locationValid || !state.currentLocation) {
-            showFeedback('error', 'Silakan klik Periksa Lokasi GPS terlebih dahulu.');
+            showFeedback('error', 'Silakan lakukan Cek Lokasi GPS terlebih dahulu.');
             window.showOperationAlert?.({
                 icon: 'warning',
                 title: 'Periksa Lokasi Terlebih Dahulu',
-                text: 'Silakan klik Periksa Lokasi GPS terlebih dahulu.',
+                text: 'Silakan lakukan Cek Lokasi GPS terlebih dahulu.',
                 reload: false,
             });
             return;
         }
 
         const isMasuk = type === 'masuk';
+        if (!isMasuk && !isKegiatanReady()) {
+            showFeedback('error', 'Kegiatan hari ini wajib diisi minimal 10 karakter sebelum presensi keluar.');
+            goToStep(3);
+            return;
+        }
+
         const targetBtn = isMasuk ? btnMasuk : btnKeluar;
         const targetEndpoint = isMasuk ? endpoints.masuk : endpoints.keluar;
         const previousHtml = targetBtn.innerHTML;
@@ -918,6 +1284,18 @@ document.addEventListener('DOMContentLoaded', function () {
         targetBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Memproses...</span>';
 
         try {
+            const payload = {
+                latitude: state.currentLocation.latitude,
+                longitude: state.currentLocation.longitude,
+                accuracy: state.currentLocation.accuracy,
+                device_id: state.deviceId,
+                foto_selfie: state.selfieDataUrl,
+            };
+
+            if (!isMasuk) {
+                payload.kegiatan_harian = state.kegiatanHarian.trim();
+            }
+
             const response = await fetch(targetEndpoint, {
                 method: 'POST',
                 headers: {
@@ -925,13 +1303,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     'Accept': 'application/json',
                     'X-CSRF-TOKEN': endpoints.csrfToken,
                 },
-                body: JSON.stringify({
-                    latitude: state.currentLocation.latitude,
-                    longitude: state.currentLocation.longitude,
-                    accuracy: state.currentLocation.accuracy,
-                    device_id: state.deviceId,
-                    foto_selfie: state.selfieDataUrl,
-                }),
+                body: JSON.stringify(payload),
             });
 
             const result = await response.json();
@@ -941,16 +1313,11 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             targetBtn.innerHTML = previousHtml;
-            const updatedLabelMasuk = document.getElementById('label-masuk');
-            const updatedLabelKeluar = document.getElementById('label-keluar');
 
             if (result.data) {
                 if (result.data.jam_masuk) {
                     state.sudahMasuk = true;
                     document.getElementById('time-in').textContent = result.data.jam_masuk;
-                    if (updatedLabelMasuk) {
-                        updatedLabelMasuk.textContent = `Sudah Masuk (${result.data.jam_masuk})`;
-                    }
                 }
                 if (result.data.lokasi_masuk) {
                     document.getElementById('loc-in').textContent = result.data.lokasi_masuk;
@@ -958,9 +1325,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (result.data.jam_keluar) {
                     state.sudahKeluar = true;
                     document.getElementById('time-out').textContent = result.data.jam_keluar;
-                    if (updatedLabelKeluar) {
-                        updatedLabelKeluar.textContent = `Sudah Keluar (${result.data.jam_keluar})`;
-                    }
                 }
                 if (result.data.lokasi_keluar) {
                     document.getElementById('loc-out').textContent = result.data.lokasi_keluar;
@@ -973,10 +1337,9 @@ document.addEventListener('DOMContentLoaded', function () {
             if (state.sudahMasuk && state.sudahKeluar) {
                 shiftStatusBadge.className = 'inline-flex items-center gap-1.5 rounded-full bg-ttdk-success-100 px-3 py-1.5 text-xs font-semibold text-(--ttdk-text-icon-status-success-strong)';
                 shiftStatusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-ttdk-success-500"></span>Presensi Selesai';
-                btnCheckLocation.innerHTML = '<i class="fa-solid fa-circle-check"></i><span>Presensi Hari Ini Telah Lengkap</span>';
             } else if (state.sudahMasuk) {
                 shiftStatusBadge.className = 'inline-flex items-center gap-1.5 rounded-full bg-ttdk-brand-subtle px-3 py-1.5 text-xs font-semibold text-ttdk-brand-700';
-                shiftStatusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-ttdk-brand-600"></span>Sedang Bertugas';
+                shiftStatusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-ttdk-brand-600"></span>Bertugas';
             }
 
             state.locationValid = false;
@@ -1015,12 +1378,73 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
+    // Event bindings
     btnStartCamera.addEventListener('click', startCamera);
     btnCaptureSelfie.addEventListener('click', captureSelfie);
     btnRetakeSelfie.addEventListener('click', startCamera);
+
+    btnStep1Next.addEventListener('click', () => {
+        if (isSelfieReady()) {
+            goToStep(2);
+        }
+    });
+
     btnCheckLocation.addEventListener('click', checkLocation);
-    btnMasuk.addEventListener('click', () => submitAttendance('masuk'));
-    btnKeluar.addEventListener('click', () => submitAttendance('keluar'));
+    btnStep2Prev.addEventListener('click', () => goToStep(1));
+    btnStep2Next.addEventListener('click', () => {
+        if (state.locationValid) {
+            goToStep(3);
+        }
+    });
+
+    if (inputKegiatanHarian) {
+        inputKegiatanHarian.addEventListener('input', () => {
+            state.kegiatanHarian = inputKegiatanHarian.value;
+            const len = state.kegiatanHarian.trim().length;
+            kegiatanCharCount.textContent = `${state.kegiatanHarian.length} / 2000`;
+            if (len >= 10) {
+                kegiatanHint.textContent = 'Kinerja harian siap dikirim';
+                kegiatanHint.className = 'font-medium text-ttdk-brand-700';
+            } else {
+                kegiatanHint.textContent = `Minimal 10 karakter (${Math.max(0, 10 - len)} lagi)`;
+                kegiatanHint.className = 'font-medium text-ttdk-neutral-500';
+            }
+            syncButtons();
+        });
+    }
+
+    if (btnStep3KeluarPrev) {
+        btnStep3KeluarPrev.addEventListener('click', () => goToStep(2));
+    }
+    if (btnStep3KeluarNext) {
+        btnStep3KeluarNext.addEventListener('click', () => {
+            if (isKegiatanReady()) {
+                goToStep(4);
+            }
+        });
+    }
+
+    btnConfirmPrev.addEventListener('click', () => {
+        goToStep(state.totalSteps - 1);
+    });
+
+    stepIndicators.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const target = Number(btn.getAttribute('data-step-indicator'));
+            if (target <= getMaxReachableStep()) {
+                goToStep(target);
+            }
+        });
+    });
+
+    if (btnMasuk) {
+        btnMasuk.addEventListener('click', () => submitAttendance('masuk'));
+    }
+    if (btnKeluar) {
+        btnKeluar.addEventListener('click', () => submitAttendance('keluar'));
+    }
+
+    goToStep(1);
 });
 </script>
 @endpush

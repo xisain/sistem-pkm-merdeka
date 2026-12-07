@@ -26,7 +26,7 @@
                     Pengaturan Jam &amp; Shift Absensi
                 </h1>
                 <p class="hidden sm:block text-xs sm:text-sm text-ttdk-neutral-600 mt-1">
-                    Atur jam masuk, jam pulang per hari, serta penempatan shift Sabtu Tim A dan Tim B.
+                    Atur jam masuk, jam pulang per hari, shift Sabtu Tim A/B, dan jadwal Kader Pustu.
                 </p>
             </div>
         </div>
@@ -97,12 +97,13 @@
                 <div class="rounded-xl border border-ttdk-brand-100 bg-ttdk-brand-subtle/40 p-3.5 sm:p-4 text-xs text-ttdk-neutral-700 space-y-1.5">
                     <p class="font-bold text-ttdk-brand-800">
                         <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>
-                        Aturan Shift Sabtu Tim A &amp; Tim B
+                        Aturan Shift Tim A, Tim B &amp; Kader Pustu
                     </p>
                     <ul class="list-disc list-inside space-y-1">
                         <li><span class="font-semibold text-ttdk-black">Tim A</span> masuk pada <span class="font-semibold">Sabtu Ganjil</span> (Sabtu ke-1, ke-3, dan ke-5 dalam bulan).</li>
                         <li><span class="font-semibold text-ttdk-black">Tim B</span> masuk pada <span class="font-semibold">Sabtu Genap</span> (Sabtu ke-2 dan ke-4 dalam bulan).</li>
                         <li>Jika besok harinya (Sabtu) tim pegawai masuk, jam pulang hari <span class="font-semibold text-ttdk-black">Jumat</span> mengikuti jadwal <em>Jumat (Sabtu Masuk)</em>; jika besok Sabtu libur, mengikuti <em>Jumat (Sabtu Libur)</em>.</li>
+                        <li><span class="font-semibold text-ttdk-black">Kader Pustu</span> masuk setiap <span class="font-semibold">Senin – Sabtu</span> (Minggu libur) dengan jam kerja khusus Kader Pustu di bawah ini.</li>
                     </ul>
                 </div>
 
@@ -251,6 +252,51 @@
                         </div>
                     </div>
                 </div>
+
+                <div class="border-t border-ttdk-neutral-100 pt-5">
+                    <h3 class="text-sm font-bold text-ttdk-black mb-1">
+                        Jadwal Shift Kader Pustu (Senin – Sabtu)
+                    </h3>
+                    <p class="text-xs text-ttdk-neutral-500 mb-3">
+                        Berlaku untuk pegawai yang ditempatkan pada shift Kader Pustu (Minggu libur).
+                    </p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div>
+                            <label for="jam_masuk_kader_pustu" class="block text-xs font-semibold text-ttdk-neutral-700 mb-1.5">
+                                Jam Masuk Kader Pustu <span class="text-ttdk-error-500">*</span>
+                            </label>
+                            <input
+                                type="time"
+                                id="jam_masuk_kader_pustu"
+                                name="jam_masuk_kader_pustu"
+                                value="{{ old('jam_masuk_kader_pustu', $pengaturan->formatShortTime($pengaturan->jam_masuk_kader_pustu ?? '07:30:00')) }}"
+                                required
+                                class="w-full min-h-11 px-3 py-2 text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('jam_masuk_kader_pustu') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                            >
+                            @error('jam_masuk_kader_pustu')
+                                <p class="mt-1 text-xs text-ttdk-error-500">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="jam_pulang_kader_pustu" class="block text-xs font-semibold text-ttdk-neutral-700 mb-1.5">
+                                Jam Pulang Kader Pustu <span class="text-ttdk-error-500">*</span>
+                            </label>
+                            <input
+                                type="time"
+                                id="jam_pulang_kader_pustu"
+                                name="jam_pulang_kader_pustu"
+                                value="{{ old('jam_pulang_kader_pustu', $pengaturan->formatShortTime($pengaturan->jam_pulang_kader_pustu ?? '12:00:00')) }}"
+                                required
+                                class="w-full min-h-11 px-3 py-2 text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('jam_pulang_kader_pustu') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                            >
+                            @error('jam_pulang_kader_pustu')
+                                <p class="mt-1 text-xs text-ttdk-error-500">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    </div>
+                </div>
                 </div>
 
                 <div x-show="mobileTab === 'keamanan'" class="md:block! md:border-t md:border-ttdk-neutral-100 md:pt-5 space-y-4">
@@ -391,10 +437,10 @@
                 <div class="flex items-start justify-between gap-3">
                     <div>
                         <h2 class="text-sm sm:text-base font-bold text-ttdk-black">
-                            Pembagian Shift Pegawai (Tim A &amp; Tim B)
+                            Pembagian Shift Pegawai (Tim A, Tim B &amp; Kader Pustu)
                         </h2>
                         <p class="text-xs text-ttdk-neutral-500 mt-0.5">
-                            Tetapkan tiap pegawai ke Tim A (Sabtu Ganjil), Tim B (Sabtu Genap), atau Non-Shift.
+                            Tetapkan tiap pegawai ke Tim A (Sabtu Ganjil), Tim B (Sabtu Genap), Kader Pustu (Senin–Sabtu), atau Non-Shift.
                         </p>
                     </div>
 
@@ -463,6 +509,7 @@
                             <option value="">Semua Tim</option>
                             <option value="A" {{ request('shift_tim') === 'A' ? 'selected' : '' }}>Tim A (Sabtu Ganjil)</option>
                             <option value="B" {{ request('shift_tim') === 'B' ? 'selected' : '' }}>Tim B (Sabtu Genap)</option>
+                            <option value="KADER_PUSTU" {{ request('shift_tim') === 'KADER_PUSTU' ? 'selected' : '' }}>Kader Pustu (Senin–Sabtu)</option>
                             <option value="none" {{ request('shift_tim') === 'none' ? 'selected' : '' }}>Non-Shift</option>
                         </select>
                     </div>
@@ -496,7 +543,7 @@
                     <div class="md:col-span-1">#</div>
                     <div class="md:col-span-4">Pegawai</div>
                     <div class="md:col-span-4">Jabatan &amp; Klaster</div>
-                    <div class="md:col-span-3">Tim Shift Sabtu</div>
+                    <div class="md:col-span-3">Shift Kerja</div>
                 </div>
 
                 <div class="divide-y divide-ttdk-neutral-100">
@@ -524,6 +571,7 @@
                                     <option value="" {{ $pegawai->shift_tim === null ? 'selected' : '' }}>Non-Shift</option>
                                     <option value="A" {{ $pegawai->shift_tim === 'A' ? 'selected' : '' }}>Tim A (Sabtu Ganjil)</option>
                                     <option value="B" {{ $pegawai->shift_tim === 'B' ? 'selected' : '' }}>Tim B (Sabtu Genap)</option>
+                                    <option value="KADER_PUSTU" {{ $pegawai->shift_tim === 'KADER_PUSTU' ? 'selected' : '' }}>Kader Pustu (Senin–Sabtu)</option>
                                 </select>
                             </div>
                         </div>

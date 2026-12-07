@@ -290,7 +290,7 @@ class AbsensiRekapService
                 (string) ($index + 1),
                 $pegawai->nama,
                 $pegawai->nip ?? '-',
-                $pegawai->shift_tim ? "Tim {$pegawai->shift_tim}" : 'Non-Shift',
+                $pegawai->shiftTimLabel(),
                 $pegawai->jabatan?->nama_jabatan ?? '-',
                 $pegawai->unit?->nama_unit ?? '-',
             ];

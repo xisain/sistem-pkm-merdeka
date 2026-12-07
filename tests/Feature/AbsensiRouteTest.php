@@ -93,6 +93,7 @@ class AbsensiRouteTest extends TestCase
                 'latitude' => -6.5901240,
                 'longitude' => 106.7889410,
                 'accuracy' => 12.0,
+                'kegiatan_harian' => 'Pelayanan poli umum dan pencatatan rekam medis pasien hari ini.',
             ])
             ->assertUnprocessable()
             ->assertJsonPath('message', 'Silakan lakukan presensi masuk terlebih dahulu sebelum presensi keluar.');
@@ -127,6 +128,7 @@ class AbsensiRouteTest extends TestCase
                 'latitude' => -6.5901300,
                 'longitude' => 106.7889500,
                 'accuracy' => 10.5,
+                'kegiatan_harian' => 'Pelayanan poli umum dan pencatatan rekam medis pasien hari ini.',
             ]);
 
         $keluarResponse->assertOk()

@@ -196,7 +196,7 @@
 
                             @if ($item->shift_tim)
                                 <span class="shrink-0 inline-flex items-center rounded-full bg-ttdk-blue-100 px-2 py-0.5 text-[10px] font-bold text-ttdk-blue-700">
-                                    Tim {{ $item->shift_tim }}
+                                    {{ $item->shiftTimLabel() }}
                                 </span>
                             @endif
                         </div>
@@ -338,7 +338,7 @@
                                         </p>
                                         @if ($item->shift_tim)
                                             <span class="shrink-0 inline-flex items-center rounded-md bg-ttdk-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-ttdk-blue-700">
-                                                Tim {{ $item->shift_tim }}
+                                                {{ $item->shiftTimLabel() }}
                                             </span>
                                         @endif
                                     </div>

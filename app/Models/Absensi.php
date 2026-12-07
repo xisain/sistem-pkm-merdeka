@@ -30,6 +30,7 @@ use Illuminate\Support\Carbon;
     'jarak_keluar_meter',
     'status',
     'keterangan',
+    'kegiatan_harian',
     'foto_masuk_path',
     'foto_keluar_path',
     'ip_masuk',

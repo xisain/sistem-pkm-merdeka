@@ -105,6 +105,7 @@ class AbsensiSecurityTest extends TestCase
                 'latitude' => -6.5901240,
                 'longitude' => 106.7889410,
                 'accuracy' => 15.0,
+                'kegiatan_harian' => 'Pelayanan poli umum dan pencatatan rekam medis pasien hari ini.',
             ])
             ->assertUnprocessable()
             ->assertJsonPath('message', 'Batas akhir presensi keluar pukul 18:00 WIB telah terlewati.');

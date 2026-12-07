@@ -24,7 +24,7 @@ class UpdateShiftPegawaiRequest extends FormRequest
     {
         return [
             'shifts' => ['required', 'array'],
-            'shifts.*' => ['nullable', 'in:A,B'],
+            'shifts.*' => ['nullable', 'in:A,B,KADER_PUSTU'],
         ];
     }
 

@@ -13,6 +13,8 @@ use Illuminate\Support\Carbon;
     'jam_pulang_jumat_sabtu_masuk',
     'jam_pulang_jumat_sabtu_libur',
     'jam_pulang_sabtu',
+    'jam_masuk_kader_pustu',
+    'jam_pulang_kader_pustu',
     'toleransi_terlambat_menit',
     'batas_awal_masuk',
     'batas_akhir_pulang',
@@ -75,6 +77,8 @@ class AbsensiPengaturan extends Model
             'jam_pulang_jumat_sabtu_masuk' => '11:30:00',
             'jam_pulang_jumat_sabtu_libur' => '16:30:00',
             'jam_pulang_sabtu' => '11:30:00',
+            'jam_masuk_kader_pustu' => '07:30:00',
+            'jam_pulang_kader_pustu' => '12:00:00',
             'toleransi_terlambat_menit' => 15,
             'batas_awal_masuk' => null,
             'batas_akhir_pulang' => null,
@@ -117,6 +121,19 @@ class AbsensiPengaturan extends Model
                 'jam_pulang' => null,
                 'batas_terlambat' => null,
                 'keterangan' => 'Libur (Minggu)',
+            ];
+        }
+
+        if ($normalizedShift === 'KADER_PUSTU') {
+            $jamMasukKader = $this->normalizeTime((string) ($this->jam_masuk_kader_pustu ?? ''), '07:30:00');
+            $jamPulangKader = $this->normalizeTime((string) ($this->jam_pulang_kader_pustu ?? ''), '12:00:00');
+
+            return [
+                'is_working_day' => true,
+                'jam_masuk' => $jamMasukKader,
+                'jam_pulang' => $jamPulangKader,
+                'batas_terlambat' => $this->computeBatasTerlambat($jamMasukKader),
+                'keterangan' => 'Shift Kader Pustu (Senin – Sabtu)',
             ];
         }
 

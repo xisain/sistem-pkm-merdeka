@@ -185,6 +185,7 @@ class AbsensiAdminRekapTest extends TestCase
                 'latitude' => -6.5901240,
                 'longitude' => 106.7889410,
                 'accuracy' => 12.0,
+                'kegiatan_harian' => 'Pelayanan poli umum dan pencatatan rekam medis pasien hari ini.',
             ]);
 
         $keluarResponse->assertOk()

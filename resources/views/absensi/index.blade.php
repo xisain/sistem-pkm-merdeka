@@ -18,10 +18,18 @@
             fotoModalOpen: false,
             fotoModalTitle: '',
             fotoModalUrl: '',
+            kegiatanModalOpen: false,
+            kegiatanModalTitle: '',
+            kegiatanModalText: '',
             openFoto(url, title) {
                 this.fotoModalUrl = url;
                 this.fotoModalTitle = title;
                 this.fotoModalOpen = true;
+            },
+            openKegiatan(text, title) {
+                this.kegiatanModalText = text;
+                this.kegiatanModalTitle = title;
+                this.kegiatanModalOpen = true;
             }
         }"
     >
@@ -212,6 +220,23 @@
                             </div>
                         </div>
 
+                        @if ($item->kegiatan_harian)
+                            <div class="rounded-xl bg-ttdk-neutral-50 border border-ttdk-neutral-100 px-3 py-2 flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <p class="text-[10px] font-semibold uppercase tracking-wide text-ttdk-neutral-500">Kinerja Harian</p>
+                                    <p class="text-xs text-ttdk-neutral-800 line-clamp-2 mt-0.5">{{ $item->kegiatan_harian }}</p>
+                                </div>
+                                <button
+                                    type="button"
+                                    @click="openKegiatan(@js($item->kegiatan_harian), @js('Kinerja Harian — ' . ($item->pegawai?->nama ?? $item->user?->name ?? '') . ' (' . $item->tanggal->locale('id')->translatedFormat('d M Y') . ')'))"
+                                    class="min-h-8 shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-ttdk-neutral-200 bg-white text-[11px] font-semibold text-ttdk-brand-700 hover:bg-ttdk-brand-subtle cursor-pointer"
+                                >
+                                    <i class="fa-solid fa-clipboard-list" aria-hidden="true"></i>
+                                    <span>Detail</span>
+                                </button>
+                            </div>
+                        @endif
+
                         <div class="flex items-center justify-between gap-2">
                             <p class="text-xs text-ttdk-neutral-500 flex items-center gap-1.5 min-w-0">
                                 <i class="fa-solid fa-location-dot text-[11px] text-ttdk-brand-600 shrink-0" aria-hidden="true"></i>
@@ -266,6 +291,7 @@
                             <th scope="col" class="px-5 py-3.5 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider">Jam Keluar</th>
                             <th scope="col" class="px-5 py-3.5 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider">Durasi</th>
                             <th scope="col" class="px-5 py-3.5 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider">Lokasi</th>
+                            <th scope="col" class="px-5 py-3.5 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider">Kinerja Harian</th>
                             <th scope="col" class="px-5 py-3.5 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider">Bukti Foto</th>
                             <th scope="col" class="px-5 py-3.5 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider">Status</th>
                         </tr>
@@ -299,6 +325,25 @@
                                 </td>
                                 <td class="px-5 py-4 text-xs text-ttdk-neutral-600">
                                     {{ $item->lokasiMasuk?->nama_lokasi ?? 'Area Fleksibel' }}
+                                </td>
+                                <td class="px-5 py-4 max-w-60">
+                                    @if ($item->kegiatan_harian)
+                                        <div class="flex items-center gap-2">
+                                            <p class="text-xs text-ttdk-neutral-700 truncate flex-1" title="{{ $item->kegiatan_harian }}">
+                                                {{ \Illuminate\Support\Str::limit($item->kegiatan_harian, 60) }}
+                                            </p>
+                                            <button
+                                                type="button"
+                                                @click="openKegiatan(@js($item->kegiatan_harian), @js('Kinerja Harian — ' . ($item->pegawai?->nama ?? $item->user?->name ?? '') . ' (' . $item->tanggal->locale('id')->translatedFormat('d M Y') . ')'))"
+                                                class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-ttdk-neutral-200 bg-white text-[11px] font-semibold text-ttdk-brand-700 hover:bg-ttdk-brand-subtle transition cursor-pointer"
+                                            >
+                                                <i class="fa-solid fa-clipboard-list" aria-hidden="true"></i>
+                                                <span>Lihat</span>
+                                            </button>
+                                        </div>
+                                    @else
+                                        <span class="text-xs text-ttdk-neutral-400">-</span>
+                                    @endif
                                 </td>
                                 <td class="px-5 py-4 whitespace-nowrap">
                                     @if ($item->foto_masuk_path || $item->foto_keluar_path)
@@ -352,7 +397,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="9" class="px-5 py-16 text-center">
+                                <td colspan="10" class="px-5 py-16 text-center">
                                     <div class="flex flex-col items-center gap-3">
                                         <div class="w-14 h-14 rounded-full bg-ttdk-brand-subtle flex items-center justify-center text-ttdk-brand-600">
                                             <i class="fa-solid fa-clipboard-user text-xl" aria-hidden="true"></i>
@@ -411,6 +456,38 @@
                 </div>
                 <div class="p-4 bg-ttdk-neutral-900 flex items-center justify-center">
                     <img :src="fotoModalUrl" :alt="fotoModalTitle" class="max-h-96 rounded-xl object-contain">
+                </div>
+            </div>
+        </div>
+
+        {{-- Modal Detail Kinerja Harian --}}
+        <div
+            x-show="kegiatanModalOpen"
+            x-transition.opacity
+            @keydown.escape.window="kegiatanModalOpen = false"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ttdk-black/60"
+            style="display: none;"
+        >
+            <div
+                @click.outside="kegiatanModalOpen = false"
+                class="w-full max-w-lg rounded-2xl bg-white shadow-xl border border-ttdk-neutral-100 overflow-hidden"
+            >
+                <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-ttdk-neutral-100 bg-ttdk-neutral-50">
+                    <h3 class="text-sm font-bold text-ttdk-black truncate" x-text="kegiatanModalTitle"></h3>
+                    <button
+                        type="button"
+                        @click="kegiatanModalOpen = false"
+                        class="min-w-9 min-h-9 rounded-lg flex items-center justify-center text-ttdk-neutral-500 hover:bg-ttdk-neutral-200 cursor-pointer shrink-0"
+                        aria-label="Tutup detail kinerja harian"
+                    >
+                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div class="p-4 sm:p-5">
+                    <p class="text-xs font-semibold uppercase tracking-wide text-ttdk-neutral-500 mb-2">
+                        Kegiatan Hari Ini
+                    </p>
+                    <p class="text-sm text-ttdk-neutral-800 whitespace-pre-line leading-relaxed break-words" x-text="kegiatanModalText"></p>
                 </div>
             </div>
         </div>
