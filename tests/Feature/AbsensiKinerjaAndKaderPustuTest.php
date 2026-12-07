@@ -253,8 +253,8 @@ class AbsensiKinerjaAndKaderPustuTest extends TestCase
             ->get(route('pegawai.absensi.dashboard'))
             ->assertOk()
             ->assertSeeText('Langkah 1 dari 3')
-            ->assertSeeText('Langkah 1: Foto Selfie')
-            ->assertSeeText('Langkah 2: Cek Lokasi GPS')
+            ->assertSeeText('1. Ambil Foto Wajah')
+            ->assertSeeText('2. Cek Lokasi Anda')
             ->assertSeeText('Shift Kader Pustu (Senin – Sabtu)')
             ->assertDontSee('id="input-kegiatan-harian"', false);
 
@@ -272,7 +272,7 @@ class AbsensiKinerjaAndKaderPustuTest extends TestCase
             ->assertOk()
             ->assertSeeText('Langkah 1 dari 4')
             ->assertSee('input-kegiatan-harian')
-            ->assertSeeText('Langkah 3: Kinerja Harian (Kegiatan Hari Ini)');
+            ->assertSeeText('3. Tulis Kegiatan Hari Ini');
 
         // 3. After check-out -> completed state showing recorded kegiatan
         $this->travelTo(Carbon::create(2026, 12, 7, 12, 5, 0, 'Asia/Jakarta')->utc());
