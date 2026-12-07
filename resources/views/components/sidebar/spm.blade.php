@@ -67,6 +67,13 @@
     ];
 
     $spmItems[] = [
+        'label' => 'Visualisasi Data',
+        'icon' => 'fa-chart-column',
+        'href' => $resolveSpmRoute('visualisasi.index'),
+        'active' => request()->routeIs('spm.visualisasi.*', '*.spm.visualisasi.*'),
+    ];
+
+    $spmItems[] = [
         'label' => 'Rekap Matriks',
         'icon' => 'fa-table-cells',
         'href' => $resolveSpmRoute('rekap.index'),

@@ -17,6 +17,7 @@ use App\Http\Controllers\Spm\SpmLaporanController;
 use App\Http\Controllers\Spm\SpmMasterController;
 use App\Http\Controllers\Spm\SpmRekapController;
 use App\Http\Controllers\Spm\SpmTargetController;
+use App\Http\Controllers\Spm\SpmVisualisasiController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -112,6 +113,7 @@ $registerSpmRoutes = static function (): void {
         Route::get('/rekap/export', [SpmRekapController::class, 'export'])->name('rekap.export');
         Route::get('/laporan', [SpmLaporanController::class, 'index'])->name('laporan.index');
         Route::get('/laporan/{indikator}', [SpmLaporanController::class, 'show'])->name('laporan.show');
+        Route::get('/visualisasi', [SpmVisualisasiController::class, 'index'])->name('visualisasi.index');
 
         // Input capaian & upload/hapus bukti (admin/programmer/kapus/kepala_tu atau PJ indikator terkait)
         Route::get('/capaian', [SpmCapaianController::class, 'index'])->name('capaian.index');

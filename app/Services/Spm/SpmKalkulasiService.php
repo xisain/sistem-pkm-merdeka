@@ -274,6 +274,176 @@ class SpmKalkulasiService
         ];
     }
 
+    /**
+     * Siapkan payload terstruktur untuk halaman Visualisasi Data & Mode Presentasi SPM.
+     *
+     * @return array<string, mixed>
+     */
+    public function getVisualisasiData(int $tahun, int $bulan): array
+    {
+        $bulan = max(1, min(12, $bulan));
+        $summary = $this->getDashboardSummary($tahun, $bulan);
+        $matriks = $this->getRekapMatriksBulanan($tahun);
+
+        $indikatorRows = $summary['indikator_rows'];
+        $kpi = $summary['kpi'];
+        $klasterSummary = $summary['klaster_summary'];
+
+        $indikatorLabels = [];
+        $indikatorFullLabels = [];
+        $indikatorValues = [];
+        $indikatorRawPersen = [];
+        $indikatorCapaianYtd = [];
+        $indikatorTargetTahunan = [];
+        $indikatorColors = [];
+        $indikatorKategoriLabels = [];
+
+        foreach ($indikatorRows as $row) {
+            /** @var KategoriCapaianSpm $kategori */
+            $kategori = $row['kategori'];
+            $indikatorLabels[] = $row['kode'];
+            $indikatorFullLabels[] = "{$row['kode']} - {$row['nama_indikator']}";
+            $indikatorValues[] = $row['persen_ytd'] ?? 0.0;
+            $indikatorRawPersen[] = $row['persen_ytd'];
+            $indikatorCapaianYtd[] = $row['capaian_ytd'];
+            $indikatorTargetTahunan[] = $row['target_tahunan'];
+            $indikatorKategoriLabels[] = $kategori->label();
+            $indikatorColors[] = match ($kategori) {
+                KategoriCapaianSpm::Tercapai => '#16b3ac',
+                KategoriCapaianSpm::HampirTercapai => '#eebb04',
+                KategoriCapaianSpm::PerluPerhatian => '#f02d2d',
+                KategoriCapaianSpm::BelumAdaTarget => '#cacccf',
+            };
+        }
+
+        $shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        $idealLine = [];
+        for ($m = 1; $m <= 12; $m++) {
+            $idealLine[] = round(($m / 12) * 100, 2);
+        }
+
+        $indikatorOptions = [];
+        $perIndikatorTrend = [];
+        $monthlySumPercents = array_fill(0, 12, 0.0);
+        $targetedCount = 0;
+
+        foreach ($matriks['rows'] as $row) {
+            $indikatorOptions[] = [
+                'id' => $row['indikator_id'],
+                'label' => "{$row['kode']} - {$row['nama_indikator']}",
+            ];
+
+            $target = $row['target_tahunan'];
+            $running = 0;
+            $series = [];
+
+            for ($m = 1; $m <= 12; $m++) {
+                $running += $row['bulan_values'][$m] ?? 0;
+                $pct = $target > 0 ? round(($running / $target) * 100, 2) : null;
+                $series[] = $pct;
+
+                if ($pct !== null) {
+                    $monthlySumPercents[$m - 1] += $pct;
+                }
+            }
+
+            if ($target > 0) {
+                $targetedCount++;
+            }
+
+            $perIndikatorTrend[$row['indikator_id']] = $series;
+        }
+
+        $puskesmasAvgYtd = [];
+        for ($i = 0; $i < 12; $i++) {
+            $puskesmasAvgYtd[] = $targetedCount > 0
+                ? round($monthlySumPercents[$i] / $targetedCount, 2)
+                : null;
+        }
+
+        $klasterLabels = [];
+        $klasterValues = [];
+        $klasterTercapaiCounts = [];
+        $klasterTotalCounts = [];
+
+        foreach ($klasterSummary as $klaster) {
+            $klasterLabels[] = $klaster['nama_klaster'];
+            $klasterValues[] = $klaster['rata_rata_persen_ytd'] ?? 0.0;
+            $klasterTercapaiCounts[] = $klaster['tercapai_count'];
+            $klasterTotalCounts[] = $klaster['total_indikator'];
+        }
+
+        $gapRows = array_values(array_filter(
+            $indikatorRows,
+            static fn (array $row): bool => $row['target_tahunan'] > 0 && $row['gap_sasaran'] > 0
+        ));
+
+        usort(
+            $gapRows,
+            static fn (array $a, array $b): int => ($b['gap_sasaran'] <=> $a['gap_sasaran'])
+                ?: ($a['urutan'] <=> $b['urutan'])
+        );
+
+        $gapLabels = [];
+        $gapFullLabels = [];
+        $gapValues = [];
+        $gapKendala = [];
+        $gapRtl = [];
+
+        foreach ($gapRows as $gapRow) {
+            $gapLabels[] = $gapRow['kode'];
+            $gapFullLabels[] = "{$gapRow['kode']} - {$gapRow['nama_indikator']}";
+            $gapValues[] = $gapRow['gap_sasaran'];
+            $gapKendala[] = $gapRow['kendala'];
+            $gapRtl[] = $gapRow['rencana_tindak_lanjut'];
+        }
+
+        return [
+            'summary' => $summary,
+            'indikator_chart' => [
+                'labels' => $indikatorLabels,
+                'full_labels' => $indikatorFullLabels,
+                'values' => $indikatorValues,
+                'raw_persen_ytd' => $indikatorRawPersen,
+                'capaian_ytd' => $indikatorCapaianYtd,
+                'target_tahunan' => $indikatorTargetTahunan,
+                'colors' => $indikatorColors,
+                'kategori_labels' => $indikatorKategoriLabels,
+                'target_proporsional_persen' => $kpi['target_proporsional_persen'],
+            ],
+            'trend_chart' => [
+                'labels' => $shortMonths,
+                'ideal_line' => $idealLine,
+                'puskesmas_avg_ytd' => $puskesmasAvgYtd,
+                'indikator_options' => $indikatorOptions,
+                'per_indikator' => $perIndikatorTrend,
+            ],
+            'status_donut' => [
+                'labels' => ['Tercapai', 'Hampir Tercapai', 'Perlu Perhatian', 'Belum Ada Target'],
+                'values' => [
+                    $kpi['tercapai_count'],
+                    $kpi['hampir_tercapai_count'],
+                    $kpi['perlu_perhatian_count'],
+                    $kpi['indikator_belum_ada_target'],
+                ],
+                'colors' => ['#16b3ac', '#eebb04', '#f02d2d', '#cacccf'],
+            ],
+            'klaster_chart' => [
+                'labels' => $klasterLabels,
+                'values' => $klasterValues,
+                'tercapai_counts' => $klasterTercapaiCounts,
+                'total_counts' => $klasterTotalCounts,
+            ],
+            'gap_chart' => [
+                'labels' => $gapLabels,
+                'full_labels' => $gapFullLabels,
+                'values' => $gapValues,
+                'kendala' => $gapKendala,
+                'rtl' => $gapRtl,
+            ],
+        ];
+    }
+
     public function resolveKategori(
         int $targetTahunan,
         ?float $persenYtd,

@@ -78,6 +78,14 @@
     ];
 
     $tabs[] = [
+        'key' => 'visualisasi',
+        'label' => 'Visualisasi Data',
+        'icon' => 'fa-chart-column',
+        'href' => $resolveSpmUrl('visualisasi.index'),
+        'active' => ($active ?? '') === 'visualisasi' || request()->routeIs('spm.visualisasi.*', '*.spm.visualisasi.*'),
+    ];
+
+    $tabs[] = [
         'key' => 'rekap',
         'label' => 'Rekap Matriks',
         'icon' => 'fa-table-cells',

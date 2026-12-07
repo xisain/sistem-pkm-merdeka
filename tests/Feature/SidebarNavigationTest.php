@@ -50,6 +50,7 @@ class SidebarNavigationTest extends TestCase
         $response->assertSeeText('Input Capaian');
         $response->assertSeeText('Target Sasaran');
         $response->assertSeeText('Laporan Bulanan');
+        $response->assertSeeText('Visualisasi Data');
         $response->assertSeeText('Rekap Matriks');
         $response->assertSeeText('Master Indikator');
         $response->assertSeeText('dr. Siti Rahma');
@@ -66,6 +67,7 @@ class SidebarNavigationTest extends TestCase
         $response->assertSeeText('SPM Kesehatan');
         $response->assertSeeText('Dashboard SPM');
         $response->assertSeeText('Laporan Bulanan');
+        $response->assertSeeText('Visualisasi Data');
         $response->assertSeeText('Rekap Matriks');
         $response->assertSee(route('pegawai.spm.dashboard'), false);
         $response->assertDontSeeText('Input Capaian');
@@ -126,6 +128,7 @@ class SidebarNavigationTest extends TestCase
         $response->assertSeeText('Input Capaian');
         $response->assertSeeText('Target Sasaran');
         $response->assertSeeText('Laporan Bulanan');
+        $response->assertSeeText('Visualisasi Data');
         $response->assertSeeText('Rekap Matriks');
         $response->assertSeeText('Master Indikator');
         $response->assertSee(route('programmer.spm.master.index'), false);
