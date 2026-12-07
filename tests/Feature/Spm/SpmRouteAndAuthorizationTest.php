@@ -173,15 +173,17 @@ class SpmRouteAndAuthorizationTest extends TestCase
         }
     }
 
-    #[TestWith(['admin'])]
-    #[TestWith(['programmer'])]
-    public function test_admin_and_programmer_can_access_all_spm_routes_including_master(string $roleSlug): void
-    {
+    #[TestWith(['admin', 'admin.spm'])]
+    #[TestWith(['programmer', 'programmer.spm'])]
+    public function test_admin_and_programmer_can_access_all_spm_routes_including_master(
+        string $roleSlug,
+        string $rolePrefix,
+    ): void {
         $user = $this->createUserWithRole($roleSlug);
         $unit = Unit::create(['nama_unit' => 'Klaster 2 - Ibu dan Anak', 'is_active' => true]);
         $indikator = SpmIndikator::factory()->create(['unit_id' => $unit->id]);
 
-        foreach (['admin.spm', 'spm'] as $prefix) {
+        foreach ([$rolePrefix, 'spm'] as $prefix) {
             $this->actingAs($user)->get(route("{$prefix}.dashboard"))->assertOk();
             $this->actingAs($user)->get(route("{$prefix}.rekap.index"))->assertOk();
             $this->actingAs($user)->get(route("{$prefix}.rekap.export"))->assertOk();
@@ -352,15 +354,15 @@ class SpmRouteAndAuthorizationTest extends TestCase
         $missingUnitId = (string) Str::uuid();
 
         $this->actingAs($programmer)
-            ->from(route('admin.spm.master.index'))
-            ->put(route('admin.spm.master.indikator.update', $indikator), [
+            ->from(route('programmer.spm.master.index'))
+            ->put(route('programmer.spm.master.indikator.update', $indikator), [
                 'nama_indikator' => '',
                 'unit_id' => $missingUnitId,
                 'satuan_sasaran' => '',
                 'definisi_operasional' => str_repeat('d', 2001),
                 'is_active' => 'not-a-bool',
             ])
-            ->assertRedirect(route('admin.spm.master.index'))
+            ->assertRedirect(route('programmer.spm.master.index'))
             ->assertSessionHasErrors([
                 'nama_indikator',
                 'unit_id',
@@ -370,7 +372,7 @@ class SpmRouteAndAuthorizationTest extends TestCase
             ]);
 
         $this->actingAs($programmer)
-            ->put(route('admin.spm.master.indikator.update', $indikator), [
+            ->put(route('programmer.spm.master.indikator.update', $indikator), [
                 'nama_indikator' => 'Indikator Valid Tanpa Klaster',
                 'unit_id' => null,
                 'satuan_sasaran' => 'Ibu Hamil',

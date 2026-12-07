@@ -83,7 +83,6 @@ class AbsensiAdminRekapTest extends TestCase
     }
 
     #[TestWith(['admin', 'admin.absensi'])]
-    #[TestWith(['programmer', 'admin.absensi'])]
     #[TestWith(['kapus', 'kepala-puskesmas.absensi'])]
     #[TestWith(['kepala_tu', 'kepala-tu.absensi'])]
     public function test_privileged_roles_can_update_schedule_and_assign_shift_teams(
@@ -279,5 +278,18 @@ class AbsensiAdminRekapTest extends TestCase
         $this->assertSame('1', $row['Terlambat']);
         $this->assertSame('1', $row['Pulang Cepat']);
         $this->assertSame('0', $row['Belum Pulang']);
+    }
+
+    public function test_programmer_cannot_access_absensi_pengaturan_or_audit(): void
+    {
+        $programmer = $this->createUserWithRole('programmer');
+
+        $this->actingAs($programmer)
+            ->get(route('programmer.absensi.pengaturan'))
+            ->assertForbidden();
+
+        $this->actingAs($programmer)
+            ->get(route('programmer.absensi.audit.index'))
+            ->assertForbidden();
     }
 }

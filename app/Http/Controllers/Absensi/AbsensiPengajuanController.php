@@ -27,7 +27,7 @@ class AbsensiPengajuanController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user()->loadMissing('role');
-        $canApprove = $user->hasRole('admin', 'programmer', 'kapus', 'kepala_tu');
+        $canApprove = $user->hasRole('admin', 'kapus', 'kepala_tu');
 
         $statusFilter = (string) $request->string('status');
         $jenisFilter = (string) $request->string('jenis');
@@ -135,7 +135,7 @@ class AbsensiPengajuanController extends Controller
     {
         $user = $request->user()->loadMissing('role');
         $isAuthorized = $user->id === $pengajuan->user_id
-            || $user->hasRole('admin', 'programmer', 'kapus', 'kepala_tu');
+            || $user->hasRole('admin', 'kapus', 'kepala_tu');
 
         abort_unless($isAuthorized, 403);
 

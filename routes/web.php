@@ -80,7 +80,7 @@ $registerAbsensiRoutes = static function (): void {
             Route::get('/{pengajuan}/lampiran', [AbsensiPengajuanController::class, 'lampiran'])->name('lampiran');
         });
 
-        Route::middleware('role:admin,programmer,kapus,kepala_tu')->group(function (): void {
+        Route::middleware('role:admin,kapus,kepala_tu')->group(function (): void {
             Route::get('/pengaturan', [AbsensiController::class, 'pengaturan'])->name('pengaturan');
             Route::put('/pengaturan', [AbsensiController::class, 'updatePengaturan'])->name('pengaturan.update');
             Route::put('/pengaturan/shift', [AbsensiController::class, 'updateShiftPegawai'])->name('pengaturan.shift');
@@ -174,13 +174,21 @@ Route::middleware(['auth'])->group(function () use ($registerAbsensiRoutes, $reg
 
     Route::prefix('admin')
         ->name('admin.')
-        ->middleware('role:admin,programmer')
+        ->middleware('role:admin')
         ->group(function () use ($registerAbsensiRoutes, $registerPegawaiRoutes, $registerSpmRoutes) {
             $registerPegawaiRoutes();
             Route::resource('unit', UnitController::class);
             Route::resource('jabatan', JabatanController::class);
             Route::resource('lokasi', LokasiController::class);
             Route::resource('role', RoleController::class)->except(['show']);
+            $registerAbsensiRoutes();
+            $registerSpmRoutes();
+        });
+
+    Route::prefix('programmer')
+        ->name('programmer.')
+        ->middleware('role:programmer')
+        ->group(function () use ($registerAbsensiRoutes, $registerSpmRoutes) {
             $registerAbsensiRoutes();
             $registerSpmRoutes();
         });

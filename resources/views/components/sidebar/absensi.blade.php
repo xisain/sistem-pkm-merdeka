@@ -2,7 +2,8 @@
     $roleSlug = auth()->user()?->role?->slug;
 
     $absensiPrefix = match ($roleSlug) {
-        'admin', 'programmer' => 'admin.absensi',
+        'admin' => 'admin.absensi',
+        'programmer' => 'programmer.absensi',
         'kapus' => 'kepala-puskesmas.absensi',
         'kepala_tu' => 'kepala-tu.absensi',
         'pegawai' => 'pegawai.absensi',
@@ -48,7 +49,7 @@
         ],
     ];
 
-    if (auth()->user()?->hasRole('admin', 'programmer', 'kapus', 'kepala_tu')) {
+    if (auth()->user()?->hasRole('admin', 'kapus', 'kepala_tu')) {
         $absensiItems[] = [
             'label' => 'Pengaturan Jam',
             'icon' => 'fa-clock',

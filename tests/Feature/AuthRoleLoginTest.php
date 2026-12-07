@@ -14,7 +14,7 @@ class AuthRoleLoginTest extends TestCase
     use RefreshDatabase;
 
     #[TestWith(['admin', 'admin.pegawai.index'])]
-    #[TestWith(['programmer', 'admin.pegawai.index'])]
+    #[TestWith(['programmer', 'programmer.spm.dashboard'])]
     #[TestWith(['kapus', 'kepala-puskesmas.pegawai.index'])]
     #[TestWith(['kepala_tu', 'kepala-tu.pegawai.index'])]
     #[TestWith(['pegawai', 'pegawai.dashboard'])]
@@ -83,6 +83,21 @@ class AuthRoleLoginTest extends TestCase
         $this->actingAs($kapusUser)
             ->get(route('kepala-puskesmas.pegawai.index'))
             ->assertOk();
+
+        $programmerRole = Role::query()->where('slug', 'programmer')->firstOrFail();
+        $programmerUser = User::factory()->create(['role_id' => $programmerRole->id]);
+
+        $this->actingAs($programmerUser)
+            ->get(route('admin.pegawai.index'))
+            ->assertForbidden();
+
+        $this->actingAs($programmerUser)
+            ->get(route('admin.unit.index'))
+            ->assertForbidden();
+
+        $this->actingAs($programmerUser)
+            ->get(route('programmer.spm.dashboard'))
+            ->assertOk();
     }
 
     public function test_redirects_unauthenticated_visitor_to_login_on_protected_routes(): void
@@ -98,7 +113,7 @@ class AuthRoleLoginTest extends TestCase
     }
 
     #[TestWith(['admin', 'admin.pegawai.index'])]
-    #[TestWith(['programmer', 'admin.pegawai.index'])]
+    #[TestWith(['programmer', 'programmer.spm.dashboard'])]
     #[TestWith(['kapus', 'kepala-puskesmas.pegawai.index'])]
     #[TestWith(['kepala_tu', 'kepala-tu.pegawai.index'])]
     #[TestWith(['pegawai', 'pegawai.dashboard'])]

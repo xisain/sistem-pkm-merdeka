@@ -6,7 +6,8 @@
     @php
         $roleSlug = auth()->user()?->role?->slug;
         $absensiRouteName = match ($roleSlug) {
-            'admin', 'programmer' => 'admin.absensi.dashboard',
+            'admin' => 'admin.absensi.dashboard',
+            'programmer' => 'programmer.absensi.dashboard',
             'kapus' => 'kepala-puskesmas.absensi.dashboard',
             'kepala_tu' => 'kepala-tu.absensi.dashboard',
             'pegawai' => 'pegawai.absensi.dashboard',

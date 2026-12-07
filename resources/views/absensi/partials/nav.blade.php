@@ -1,5 +1,5 @@
 @php
-    $canManageSchedule = auth()->user()?->hasRole('admin', 'programmer', 'kapus', 'kepala_tu') ?? false;
+    $canManageSchedule = auth()->user()?->hasRole('admin', 'kapus', 'kepala_tu') ?? false;
 
     $primaryItems = [
         [

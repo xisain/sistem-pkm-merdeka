@@ -31,7 +31,7 @@ class RoleSeeders extends Seeder
             [
                 'nama' => 'Programmer',
                 'slug' => 'programmer',
-                'tugas' => 'mengelola pemeliharaan sistem informasi dan konfigurasi teknis',
+                'tugas' => 'mengelola dan memantau data Standar Pelayanan Minimal (SPM) Puskesmas',
             ],
             [
                 'nama' => 'Pegawai',

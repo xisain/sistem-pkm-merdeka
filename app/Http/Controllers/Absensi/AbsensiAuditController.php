@@ -19,7 +19,7 @@ class AbsensiAuditController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user()->loadMissing('role');
-        abort_unless($user->hasRole('admin', 'programmer', 'kapus', 'kepala_tu'), 403);
+        abort_unless($user->hasRole('admin', 'kapus', 'kepala_tu'), 403);
 
         $tipeEvent = (string) $request->string('tipe_event');
         $tingkat = (string) $request->string('tingkat');
@@ -77,7 +77,7 @@ class AbsensiAuditController extends Controller
     public function markReviewed(Request $request, AbsensiAuditLog $auditLog): RedirectResponse
     {
         $user = $request->user()->loadMissing('role');
-        abort_unless($user->hasRole('admin', 'programmer', 'kapus', 'kepala_tu'), 403);
+        abort_unless($user->hasRole('admin', 'kapus', 'kepala_tu'), 403);
 
         if (! $auditLog->sudah_ditinjau) {
             $auditLog->update([
@@ -96,7 +96,7 @@ class AbsensiAuditController extends Controller
     public function markAllReviewed(Request $request): RedirectResponse
     {
         $user = $request->user()->loadMissing('role');
-        abort_unless($user->hasRole('admin', 'programmer', 'kapus', 'kepala_tu'), 403);
+        abort_unless($user->hasRole('admin', 'kapus', 'kepala_tu'), 403);
 
         AbsensiAuditLog::query()
             ->where('sudah_ditinjau', false)

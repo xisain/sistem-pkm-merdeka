@@ -29,16 +29,17 @@ class SpmMasterControllerTest extends TestCase
         ]);
     }
 
-    #[TestWith(['admin'])]
-    #[TestWith(['programmer'])]
+    #[TestWith(['admin', 'admin.spm'])]
+    #[TestWith(['programmer', 'programmer.spm'])]
     public function test_admin_and_programmer_can_view_master_indikator_index_with_twelve_indicators_and_klaster_options(
         string $roleSlug,
+        string $routePrefix,
     ): void {
         $this->seed(UnitSeeders::class);
         $this->seed(SpmSeeder::class);
         $user = $this->createUserWithRole($roleSlug);
 
-        $response = $this->actingAs($user)->get(route('admin.spm.master.index'));
+        $response = $this->actingAs($user)->get(route("{$routePrefix}.master.index"));
 
         $response->assertOk();
         $response->assertViewIs('spm.master.index');
@@ -67,10 +68,11 @@ class SpmMasterControllerTest extends TestCase
         $response->assertSeeText('Belum ada data indikator SPM');
     }
 
-    #[TestWith(['admin'])]
-    #[TestWith(['programmer'])]
+    #[TestWith(['admin', 'admin.spm'])]
+    #[TestWith(['programmer', 'programmer.spm'])]
     public function test_admin_and_programmer_can_update_indikator_metadata_without_changing_kode(
         string $roleSlug,
+        string $routePrefix,
     ): void {
         $this->seed(UnitSeeders::class);
         $this->seed(SpmSeeder::class);
@@ -80,8 +82,8 @@ class SpmMasterControllerTest extends TestCase
         $klasterLain = Unit::query()->where('nama_unit', 'Klaster 3 - Usia Dewasa dan Lansia')->firstOrFail();
 
         $response = $this->actingAs($user)
-            ->from(route('admin.spm.master.index'))
-            ->put(route('admin.spm.master.indikator.update', $indikator), [
+            ->from(route("{$routePrefix}.master.index"))
+            ->put(route("{$routePrefix}.master.indikator.update", $indikator), [
                 'kode' => 'SPM-99-UBAH',
                 'nama_indikator' => 'Pelayanan Kesehatan Ibu Hamil Terpadu',
                 'unit_id' => $klasterLain->id,
@@ -90,7 +92,7 @@ class SpmMasterControllerTest extends TestCase
                 'is_active' => false,
             ]);
 
-        $response->assertRedirect(route('admin.spm.master.index'));
+        $response->assertRedirect(route("{$routePrefix}.master.index"));
         $response->assertSessionHas('success');
 
         $indikator->refresh();

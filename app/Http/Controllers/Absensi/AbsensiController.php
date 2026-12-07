@@ -386,7 +386,7 @@ class AbsensiController extends Controller
     {
         $user = $request->user()->loadMissing('role');
         $isAuthorized = $user->id === $absensi->user_id
-            || $user->hasRole('admin', 'programmer', 'kapus', 'kepala_tu');
+            || $user->hasRole('admin', 'kapus', 'kepala_tu');
 
         abort_unless($isAuthorized, 403);
 
@@ -405,7 +405,7 @@ class AbsensiController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user()->loadMissing('role');
-        $canViewAll = $user->hasRole('admin', 'programmer', 'kapus', 'kepala_tu');
+        $canViewAll = $user->hasRole('admin', 'kapus', 'kepala_tu');
 
         $search = trim((string) $request->string('search'));
         $unitId = (string) $request->string('unit_id');
@@ -463,7 +463,7 @@ class AbsensiController extends Controller
     public function rekap(Request $request, AbsensiRekapService $rekapService): View
     {
         $user = $request->user()->loadMissing('role');
-        $canViewAll = $user->hasRole('admin', 'programmer', 'kapus', 'kepala_tu');
+        $canViewAll = $user->hasRole('admin', 'kapus', 'kepala_tu');
 
         [$periodeStart, $bulanInput] = $this->resolvePeriodeStart($request);
 
@@ -500,7 +500,7 @@ class AbsensiController extends Controller
     public function exportRekap(Request $request, AbsensiRekapService $rekapService): Response
     {
         $user = $request->user()->loadMissing('role');
-        $canViewAll = $user->hasRole('admin', 'programmer', 'kapus', 'kepala_tu');
+        $canViewAll = $user->hasRole('admin', 'kapus', 'kepala_tu');
 
         [$periodeStart, $bulanInput] = $this->resolvePeriodeStart($request);
 
@@ -520,7 +520,7 @@ class AbsensiController extends Controller
     public function pengaturan(Request $request): View
     {
         $user = $request->user()->loadMissing('role');
-        abort_unless($user->hasRole('admin', 'programmer', 'kapus', 'kepala_tu'), 403);
+        abort_unless($user->hasRole('admin', 'kapus', 'kepala_tu'), 403);
 
         $pengaturan = AbsensiPengaturan::current();
 

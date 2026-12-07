@@ -7,8 +7,8 @@
         default => 'admin.pegawai.index',
     };
 
-    $canAccessFullMaster = in_array($roleSlug, ['admin', 'programmer'], true);
-    $canAccessPegawaiList = in_array($roleSlug, ['admin', 'programmer', 'kapus', 'kepala_tu'], true);
+    $canAccessFullMaster = $roleSlug === 'admin';
+    $canAccessPegawaiList = in_array($roleSlug, ['admin', 'kapus', 'kepala_tu'], true);
 
     $isMasterActive = request()->routeIs(
         'master.*',

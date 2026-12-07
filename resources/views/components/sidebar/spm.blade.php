@@ -2,7 +2,8 @@
     $roleSlug = auth()->user()?->role?->slug;
 
     $spmPrefix = match ($roleSlug) {
-        'admin', 'programmer' => 'admin.spm',
+        'admin' => 'admin.spm',
+        'programmer' => 'programmer.spm',
         'kapus' => 'kepala-puskesmas.spm',
         'kepala_tu' => 'kepala-tu.spm',
         'pegawai' => 'pegawai.spm',

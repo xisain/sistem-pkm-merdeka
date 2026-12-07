@@ -18,7 +18,7 @@ class AbsensiRouteTest extends TestCase
     use RefreshDatabase;
 
     #[TestWith(['admin', 'admin.absensi'])]
-    #[TestWith(['programmer', 'admin.absensi'])]
+    #[TestWith(['programmer', 'programmer.absensi'])]
     #[TestWith(['kapus', 'kepala-puskesmas.absensi'])]
     #[TestWith(['kepala_tu', 'kepala-tu.absensi'])]
     #[TestWith(['pegawai', 'pegawai.absensi'])]

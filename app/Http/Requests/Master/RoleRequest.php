@@ -14,7 +14,7 @@ class RoleRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()?->hasRole('admin', 'programmer') ?? false;
+        return $this->user()?->hasRole('admin') ?? false;
     }
 
     /**

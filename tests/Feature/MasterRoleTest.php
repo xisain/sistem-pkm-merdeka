@@ -25,11 +25,9 @@ class MasterRoleTest extends TestCase
         ]);
     }
 
-    #[TestWith(['admin'])]
-    #[TestWith(['programmer'])]
-    public function test_admin_and_programmer_can_crud_custom_roles_while_system_roles_are_protected(string $roleSlug): void
+    public function test_admin_can_crud_custom_roles_while_system_roles_are_protected(): void
     {
-        $actor = $this->createUserWithRole($roleSlug);
+        $actor = $this->createUserWithRole('admin');
 
         $this->actingAs($actor)->get(route('admin.role.index'))
             ->assertOk()
@@ -90,6 +88,7 @@ class MasterRoleTest extends TestCase
         $this->assertDatabaseHas('role', ['id' => $pegawaiRole->id]);
     }
 
+    #[TestWith(['programmer'])]
     #[TestWith(['kapus'])]
     #[TestWith(['kepala_tu'])]
     #[TestWith(['pegawai'])]

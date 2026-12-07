@@ -30,7 +30,7 @@ class SpmTargetControllerTest extends TestCase
     }
 
     #[TestWith(['admin', 'admin.spm'])]
-    #[TestWith(['programmer', 'admin.spm'])]
+    #[TestWith(['programmer', 'programmer.spm'])]
     #[TestWith(['kapus', 'kepala-puskesmas.spm'])]
     #[TestWith(['kepala_tu', 'kepala-tu.spm'])]
     public function test_authorized_roles_can_open_target_index_with_jakarta_default_year_and_year_filter(
@@ -77,7 +77,7 @@ class SpmTargetControllerTest extends TestCase
     }
 
     #[TestWith(['admin', 'admin.spm'])]
-    #[TestWith(['programmer', 'admin.spm'])]
+    #[TestWith(['programmer', 'programmer.spm'])]
     #[TestWith(['kapus', 'kepala-puskesmas.spm'])]
     #[TestWith(['kepala_tu', 'kepala-tu.spm'])]
     public function test_authorized_roles_can_save_all_twelve_indicators_annual_targets_in_one_submit(

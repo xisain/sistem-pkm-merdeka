@@ -81,7 +81,7 @@ class PegawaiController extends Controller
         $jabatan = Jabatan::query()->orderBy('nama_jabatan')->get();
         $roles = Role::query()->orderBy('nama')->get(['id', 'nama', 'slug', 'tugas']);
         $defaultRoleId = $roles->firstWhere('slug', 'pegawai')?->id;
-        $canAssignRole = $request->user()?->hasRole('admin', 'programmer') ?? false;
+        $canAssignRole = $request->user()?->hasRole('admin') ?? false;
 
         return view('master.pegawai.create', compact('unit', 'jabatan', 'roles', 'defaultRoleId', 'canAssignRole'));
     }
@@ -92,7 +92,7 @@ class PegawaiController extends Controller
     public function store(PegawaiRequest $request, PegawaiImportService $importService): RedirectResponse
     {
         $validated = $request->validated();
-        $canAssignRole = $request->user()?->hasRole('admin', 'programmer') ?? false;
+        $canAssignRole = $request->user()?->hasRole('admin') ?? false;
 
         DB::transaction(function () use ($validated, $importService, $canAssignRole): void {
             $role = ($canAssignRole && filled($validated['role_id'] ?? null))
@@ -144,7 +144,7 @@ class PegawaiController extends Controller
         $unit = Unit::query()->orderBy('nama_unit')->get();
         $jabatan = Jabatan::query()->orderBy('nama_jabatan')->get();
         $roles = Role::query()->orderBy('nama')->get(['id', 'nama', 'slug', 'tugas']);
-        $canAssignRole = $request->user()?->hasRole('admin', 'programmer') ?? false;
+        $canAssignRole = $request->user()?->hasRole('admin') ?? false;
 
         return view('master.pegawai.edit', compact('pegawai', 'unit', 'jabatan', 'roles', 'canAssignRole'));
     }
@@ -155,7 +155,7 @@ class PegawaiController extends Controller
     public function update(PegawaiRequest $request, Pegawai $pegawai): RedirectResponse
     {
         $validated = $request->validated();
-        $canAssignRole = $request->user()?->hasRole('admin', 'programmer') ?? false;
+        $canAssignRole = $request->user()?->hasRole('admin') ?? false;
 
         DB::transaction(function () use ($validated, $pegawai, $canAssignRole): void {
             $pegawai->update($this->mapPegawaiAttributes($validated));

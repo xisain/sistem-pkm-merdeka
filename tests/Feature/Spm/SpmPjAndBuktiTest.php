@@ -213,7 +213,7 @@ class SpmPjAndBuktiTest extends TestCase
     }
 
     #[TestWith(['admin', 'admin.spm'])]
-    #[TestWith(['programmer', 'admin.spm'])]
+    #[TestWith(['programmer', 'programmer.spm'])]
     #[TestWith(['kapus', 'kepala-puskesmas.spm'])]
     #[TestWith(['kepala_tu', 'kepala-tu.spm'])]
     public function test_privileged_roles_can_download_and_preview_bukti_while_pegawai_and_pj_get_403(string $roleSlug, string $prefix): void

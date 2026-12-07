@@ -114,6 +114,29 @@ class SidebarNavigationTest extends TestCase
         }
     }
 
+    public function test_programmer_sees_spm_and_self_service_absensi_only_without_master_data(): void
+    {
+        $programmer = $this->createUserWithRole('programmer', 'Programmer');
+
+        $response = $this->actingAs($programmer)->get(route('programmer.spm.dashboard'));
+
+        $response->assertOk();
+        $response->assertSeeText('SPM Kesehatan');
+        $response->assertSeeText('Dashboard SPM');
+        $response->assertSeeText('Input Capaian');
+        $response->assertSeeText('Target Sasaran');
+        $response->assertSeeText('Laporan Bulanan');
+        $response->assertSeeText('Rekap Matriks');
+        $response->assertSeeText('Master Indikator');
+        $response->assertSee(route('programmer.spm.master.index'), false);
+        $response->assertSeeText('Absensi');
+        $response->assertDontSeeText('Master Data');
+        $response->assertDontSeeText('Data Pegawai');
+        $response->assertDontSeeText('Data Role');
+        $response->assertDontSeeText('Pengaturan Jam');
+        $response->assertDontSeeText('Audit & Anomali');
+    }
+
     public function test_hides_module_section_when_corresponding_gate_denies_access(): void
     {
         $user = $this->createAdminUser();

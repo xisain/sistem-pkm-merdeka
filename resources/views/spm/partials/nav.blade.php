@@ -3,12 +3,14 @@
 
     $resolvedPrefix = $routePrefix ?? match (true) {
         str_starts_with($currentRouteName, 'admin.spm.') => 'admin.spm',
+        str_starts_with($currentRouteName, 'programmer.spm.') => 'programmer.spm',
         str_starts_with($currentRouteName, 'kepala-puskesmas.spm.') => 'kepala-puskesmas.spm',
         str_starts_with($currentRouteName, 'kepala-tu.spm.') => 'kepala-tu.spm',
         str_starts_with($currentRouteName, 'pegawai.spm.') => 'pegawai.spm',
         str_starts_with($currentRouteName, 'spm.') => 'spm',
         default => match (auth()->user()?->role?->slug) {
-            'admin', 'programmer' => 'admin.spm',
+            'admin' => 'admin.spm',
+            'programmer' => 'programmer.spm',
             'kapus' => 'kepala-puskesmas.spm',
             'kepala_tu' => 'kepala-tu.spm',
             'pegawai' => 'pegawai.spm',

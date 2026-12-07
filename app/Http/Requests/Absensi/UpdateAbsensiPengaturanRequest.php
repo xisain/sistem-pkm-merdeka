@@ -13,7 +13,7 @@ class UpdateAbsensiPengaturanRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()?->hasRole('admin', 'programmer', 'kapus', 'kepala_tu') ?? false;
+        return $this->user()?->hasRole('admin', 'kapus', 'kepala_tu') ?? false;
     }
 
     /**

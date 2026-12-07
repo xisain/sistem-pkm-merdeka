@@ -37,7 +37,7 @@ class SpmDashboardAndRekapTest extends TestCase
     #[TestWith(['kapus', 'kepala-puskesmas.spm'])]
     #[TestWith(['kepala_tu', 'kepala-tu.spm'])]
     #[TestWith(['admin', 'admin.spm'])]
-    #[TestWith(['programmer', 'admin.spm'])]
+    #[TestWith(['programmer', 'programmer.spm'])]
     public function test_all_roles_can_view_dashboard_and_rekap_with_role_prefixed_and_shared_routes(
         string $roleSlug,
         string $rolePrefix,
