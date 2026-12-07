@@ -32,7 +32,7 @@ class SpmMasterController extends Controller
             ->get(['id', 'nama_unit']);
 
         $pjOptions = User::query()
-            ->with(['role:id,nama,slug', 'pegawai:id,user_id,nama_lengkap,nip'])
+            ->with(['role:id,nama,slug', 'pegawai:id,user_id,nama,nip'])
             ->orderBy('name')
             ->get(['id', 'name', 'username', 'role_id']);
 

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Spm;
 
 use App\Enums\Spm\StatusPeriodeSpm;
+use App\Models\Master\Pegawai;
 use App\Models\Master\Unit;
 use App\Models\Role;
 use App\Models\Spm\SpmCapaianBukti;
@@ -38,6 +39,11 @@ class SpmPjAndBuktiTest extends TestCase
     {
         $admin = $this->createUserWithRole('admin', 'Admin Sistem');
         $pj = $this->createUserWithRole('pegawai', 'Bidan Rina');
+        Pegawai::create([
+            'user_id' => $pj->id,
+            'nama' => 'Bidan Rina, A.Md.Keb',
+            'nip' => '199105052019032001',
+        ]);
         $unit = Unit::create(['nama_unit' => 'Klaster 2 - Ibu dan Anak', 'is_active' => true]);
         $indikator = SpmIndikator::factory()->create([
             'kode' => 'SPM-01',
@@ -59,7 +65,9 @@ class SpmPjAndBuktiTest extends TestCase
         $this->assertSame($pj->id, $indikator->pj_user_id);
 
         $page = $this->actingAs($admin)->get(route('admin.spm.master.index'));
-        $page->assertOk()->assertSeeText('Bidan Rina');
+        $page->assertOk()
+            ->assertSeeText('Bidan Rina')
+            ->assertSeeText('Bidan Rina, A.Md.Keb');
     }
 
     public function test_pj_pegawai_can_input_capaian_and_upload_multiple_bukti_only_for_assigned_indicator(): void

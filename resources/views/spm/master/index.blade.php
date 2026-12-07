@@ -429,7 +429,7 @@
                             <option value="">-- Belum Ditentukan --</option>
                             @foreach ($pjOptions as $pjUser)
                                 <option value="{{ $pjUser->id }}">
-                                    {{ $pjUser->pegawai?->nama_lengkap ?? $pjUser->name }} ({{ $pjUser->role?->nama ?? $pjUser->username }})
+                                    {{ $pjUser->pegawai?->nama ?? $pjUser->name }} ({{ $pjUser->role?->nama ?? $pjUser->username }})
                                 </option>
                             @endforeach
                         </select>
