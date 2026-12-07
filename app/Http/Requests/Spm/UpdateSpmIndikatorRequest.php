@@ -25,6 +25,7 @@ class UpdateSpmIndikatorRequest extends FormRequest
         return [
             'nama_indikator' => ['required', 'string', 'max:200'],
             'unit_id' => ['nullable', 'uuid', 'exists:master_unit,id'],
+            'pj_user_id' => ['nullable', 'uuid', 'exists:users,id'],
             'satuan_sasaran' => ['required', 'string', 'max:100'],
             'definisi_operasional' => ['nullable', 'string', 'max:2000'],
             'is_active' => ['required', 'boolean'],
@@ -39,6 +40,7 @@ class UpdateSpmIndikatorRequest extends FormRequest
         return [
             'nama_indikator' => 'nama indikator',
             'unit_id' => 'klaster ILP',
+            'pj_user_id' => 'penanggung jawab indikator',
             'satuan_sasaran' => 'satuan sasaran',
             'definisi_operasional' => 'definisi operasional',
             'is_active' => 'status aktif indikator',

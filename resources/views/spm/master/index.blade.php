@@ -22,6 +22,7 @@
             'kode' => $reopenIndikator->kode,
             'nama_indikator' => (string) old('nama_indikator', $reopenIndikator->nama_indikator),
             'unit_id' => (string) old('unit_id', $reopenIndikator->unit_id ?? ''),
+            'pj_user_id' => (string) old('pj_user_id', $reopenIndikator->pj_user_id ?? ''),
             'satuan_sasaran' => (string) old('satuan_sasaran', $reopenIndikator->satuan_sasaran),
             'definisi_operasional' => (string) old('definisi_operasional', $reopenIndikator->definisi_operasional ?? ''),
             'is_active' => old('is_active', $reopenIndikator->is_active ? '1' : '0') === '1' || old('is_active') === true ? '1' : '0',
@@ -31,6 +32,7 @@
             'kode' => '',
             'nama_indikator' => '',
             'unit_id' => '',
+            'pj_user_id' => '',
             'satuan_sasaran' => '',
             'definisi_operasional' => '',
             'is_active' => '1',
@@ -49,6 +51,7 @@
                     kode: indikator.kode,
                     nama_indikator: indikator.nama_indikator,
                     unit_id: indikator.unit_id ?? '',
+                    pj_user_id: indikator.pj_user_id ?? '',
                     satuan_sasaran: indikator.satuan_sasaran,
                     definisi_operasional: indikator.definisi_operasional ?? '',
                     is_active: indikator.is_active ? '1' : '0',
@@ -125,8 +128,9 @@
                             <tr class="border-b border-ttdk-neutral-100 bg-ttdk-neutral-50 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider">
                                 <th scope="col" class="px-5 py-3.5 w-28">Kode</th>
                                 <th scope="col" class="px-5 py-3.5">Nama Indikator &amp; Definisi Operasional</th>
-                                <th scope="col" class="px-5 py-3.5 w-56">Klaster ILP</th>
-                                <th scope="col" class="px-5 py-3.5 w-48">Satuan Sasaran</th>
+                                <th scope="col" class="px-5 py-3.5 w-52">Klaster ILP</th>
+                                <th scope="col" class="px-5 py-3.5 w-48">Penanggung Jawab (PJ)</th>
+                                <th scope="col" class="px-5 py-3.5 w-44">Satuan Sasaran</th>
                                 <th scope="col" class="px-5 py-3.5 w-32">Status</th>
                                 <th scope="col" class="px-5 py-3.5 w-32 text-right">Aksi</th>
                             </tr>
@@ -139,6 +143,7 @@
                                         'kode' => $indikator->kode,
                                         'nama_indikator' => $indikator->nama_indikator,
                                         'unit_id' => $indikator->unit_id,
+                                        'pj_user_id' => $indikator->pj_user_id,
                                         'satuan_sasaran' => $indikator->satuan_sasaran,
                                         'definisi_operasional' => $indikator->definisi_operasional,
                                         'is_active' => $indikator->is_active,
@@ -164,6 +169,16 @@
                                             <span class="font-medium text-ttdk-neutral-800">{{ $indikator->unit->nama_unit }}</span>
                                         @else
                                             <span class="text-xs italic text-ttdk-neutral-500">Belum dipetakan</span>
+                                        @endif
+                                    </td>
+                                    <td class="px-5 py-4 text-ttdk-neutral-700">
+                                        @if ($indikator->pjUser)
+                                            <span class="inline-flex items-center gap-1.5 font-semibold text-ttdk-black">
+                                                <i class="fa-solid fa-user-check text-xs text-ttdk-brand-700" aria-hidden="true"></i>
+                                                <span>{{ $indikator->pjUser->name }}</span>
+                                            </span>
+                                        @else
+                                            <span class="text-xs italic text-ttdk-neutral-500">Belum ditentukan</span>
                                         @endif
                                     </td>
                                     <td class="px-5 py-4 text-ttdk-neutral-700">
@@ -208,6 +223,7 @@
                                 'kode' => $indikator->kode,
                                 'nama_indikator' => $indikator->nama_indikator,
                                 'unit_id' => $indikator->unit_id,
+                                'pj_user_id' => $indikator->pj_user_id,
                                 'satuan_sasaran' => $indikator->satuan_sasaran,
                                 'definisi_operasional' => $indikator->definisi_operasional,
                                 'is_active' => $indikator->is_active,
@@ -247,6 +263,12 @@
                                     <dt class="text-ttdk-neutral-600">Klaster ILP</dt>
                                     <dd class="font-semibold text-ttdk-neutral-800 text-right">
                                         {{ $indikator->unit?->nama_unit ?? 'Belum dipetakan' }}
+                                    </dd>
+                                </div>
+                                <div class="flex items-center justify-between gap-2">
+                                    <dt class="text-ttdk-neutral-600">Penanggung Jawab</dt>
+                                    <dd class="font-semibold text-ttdk-neutral-800 text-right">
+                                        {{ $indikator->pjUser?->name ?? 'Belum ditentukan' }}
                                     </dd>
                                 </div>
                                 <div class="flex items-center justify-between gap-2">
@@ -387,6 +409,34 @@
                             @endforeach
                         </select>
                         @error('unit_id')
+                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                                <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                                <span>{{ $message }}</span>
+                            </p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="edit_pj_user_id" class="block text-sm font-semibold text-ttdk-neutral-800 mb-1.5">
+                            Penanggung Jawab (PJ) Indikator
+                        </label>
+                        <select
+                            id="edit_pj_user_id"
+                            name="pj_user_id"
+                            x-model="form.pj_user_id"
+                            class="w-full min-h-11 px-3.5 py-2.5 text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('pj_user_id') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                        >
+                            <option value="">-- Belum Ditentukan --</option>
+                            @foreach ($pjOptions as $pjUser)
+                                <option value="{{ $pjUser->id }}">
+                                    {{ $pjUser->pegawai?->nama_lengkap ?? $pjUser->name }} ({{ $pjUser->role?->nama ?? $pjUser->username }})
+                                </option>
+                            @endforeach
+                        </select>
+                        <p class="text-xs text-ttdk-neutral-500 mt-1">
+                            Petugas yang ditunjuk dapat mengisi capaian dan mengunggah bukti bulanan khusus untuk indikator ini.
+                        </p>
+                        @error('pj_user_id')
                             <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
                                 <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                 <span>{{ $message }}</span>

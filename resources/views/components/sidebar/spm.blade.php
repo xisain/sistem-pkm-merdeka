@@ -21,6 +21,16 @@
 
     $isSpmActive = request()->routeIs('spm.*', '*.spm.*');
 
+    $user = auth()->user();
+    $canOperateSpm = $user?->hasRole('admin', 'programmer', 'kapus', 'kepala_tu') ?? false;
+    $isPjIndikator = ! $canOperateSpm
+        && $user !== null
+        && \App\Models\Spm\SpmIndikator::query()
+            ->where('is_active', true)
+            ->where('pj_user_id', $user->id)
+            ->exists();
+    $canInputCapaian = $canOperateSpm || $isPjIndikator;
+
     $spmItems = [
         [
             'label' => 'Dashboard SPM',
@@ -30,13 +40,16 @@
         ],
     ];
 
-    if (auth()->user()?->hasRole('admin', 'programmer', 'kapus', 'kepala_tu')) {
+    if ($canInputCapaian) {
         $spmItems[] = [
             'label' => 'Input Capaian',
             'icon' => 'fa-pen-to-square',
             'href' => $resolveSpmRoute('capaian.index'),
             'active' => request()->routeIs('spm.capaian.*', '*.spm.capaian.*', 'spm.periode.*', '*.spm.periode.*'),
         ];
+    }
+
+    if ($canOperateSpm) {
         $spmItems[] = [
             'label' => 'Target Sasaran',
             'icon' => 'fa-bullseye',
@@ -44,6 +57,13 @@
             'active' => request()->routeIs('spm.target.*', '*.spm.target.*'),
         ];
     }
+
+    $spmItems[] = [
+        'label' => 'Laporan Bulanan',
+        'icon' => 'fa-file-lines',
+        'href' => $resolveSpmRoute('laporan.index'),
+        'active' => request()->routeIs('spm.laporan.*', '*.spm.laporan.*'),
+    ];
 
     $spmItems[] = [
         'label' => 'Rekap Matriks',

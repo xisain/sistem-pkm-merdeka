@@ -11,7 +11,7 @@
 
         $namaBulan = $monthOptions[$bulan] ?? (string) $bulan;
 
-        $rowsPrepared = $indikatorList->values()->map(function ($indikator, int $index) use ($targetsByIndikator, $ytdSebelumnyaByIndikator, $capaianByIndikator, $errors): array {
+        $rowsPrepared = $indikatorList->values()->map(function ($indikator, int $index) use ($targetsByIndikator, $ytdSebelumnyaByIndikator, $capaianByIndikator, $errors, $routePrefix): array {
             $targetTahunan = max(0, (int) ($targetsByIndikator->get($indikator->id) ?? 0));
             $ytdSebelumnya = max(0, (int) ($ytdSebelumnyaByIndikator->get($indikator->id) ?? 0));
             $existing = $capaianByIndikator->get($indikator->id);
@@ -39,6 +39,20 @@
                 $initialPersenFormatted = number_format($initialPersenYtd, $decimals, ',', '.') . '%';
             }
 
+            $buktiItems = ($existing?->bukti ?? collect())->map(fn (\App\Models\Spm\SpmCapaianBukti $bukti) => [
+                'id' => $bukti->id,
+                'nama_file_asli' => $bukti->nama_file_asli,
+                'ukuran' => $bukti->formattedSize(),
+                'mime_type' => $bukti->mime_type,
+                'is_previewable' => $bukti->isPreviewable(),
+                'keterangan' => $bukti->keterangan,
+                'pengunggah' => $bukti->pengunggah?->name ?? 'Petugas',
+                'waktu_wib' => $bukti->created_at?->timezone('Asia/Jakarta')->format('d M Y H:i'),
+                'download_url' => route("{$routePrefix}.capaian.bukti.download", $bukti),
+                'preview_url' => route("{$routePrefix}.capaian.bukti.preview", $bukti),
+                'destroy_url' => route("{$routePrefix}.capaian.bukti.destroy", $bukti),
+            ])->values()->all();
+
             return [
                 'indikator' => $indikator,
                 'index' => $index,
@@ -49,6 +63,9 @@
                 'rencana_tindak_lanjut' => $rtl,
                 'has_note_errors' => $hasNoteErrors,
                 'has_notes' => $hasNotes,
+                'bukti_items' => $buktiItems,
+                'bukti_count' => count($buktiItems),
+                'bukti_store_url' => route("{$routePrefix}.capaian.bukti.store", $indikator),
                 'initial_total_ytd' => $initialTotalYtd,
                 'initial_persen_formatted' => $initialPersenFormatted,
                 'initial_melebihi_target' => $initialMelebihiTarget,
@@ -56,15 +73,25 @@
         });
 
         $rowsAlpineState = $rowsPrepared->map(fn (array $row): array => [
+            'id' => $row['indikator']->id,
+            'kode' => $row['indikator']->kode,
+            'nama_indikator' => $row['indikator']->nama_indikator,
             'target_tahunan' => $row['target_tahunan'],
             'ytd_sebelumnya' => $row['ytd_sebelumnya'],
             'jumlah_dilayani' => $row['jumlah_dilayani'],
             'kendala' => $row['kendala'],
             'rencana_tindak_lanjut' => $row['rencana_tindak_lanjut'],
             'expanded' => $row['has_note_errors'],
+            'bukti_items' => $row['bukti_items'],
+            'bukti_store_url' => $row['bukti_store_url'],
         ])->all();
 
         $hasPeriodeModalErrors = $errors->has('catatan_kunci');
+        $hasBuktiModalErrors = $errors->has('files') || $errors->has('files.*') || $errors->has('keterangan');
+        $reopenBuktiIndikatorId = $hasBuktiModalErrors ? (string) old('bukti_indikator_id', '') : '';
+        $reopenBuktiIndex = $reopenBuktiIndikatorId !== ''
+            ? $rowsPrepared->search(fn (array $row): bool => $row['indikator']->id === $reopenBuktiIndikatorId)
+            : false;
         $dikunciPadaWib = $periode?->dikunci_pada?->timezone('Asia/Jakarta')->format('d M Y H:i');
     @endphp
 
@@ -73,6 +100,18 @@
         x-data="{
             rows: @js($rowsAlpineState),
             periodeModalOpen: @js($hasPeriodeModalErrors),
+            buktiModalOpen: @js($reopenBuktiIndex !== false),
+            activeBuktiIndex: @js($reopenBuktiIndex !== false ? (int) $reopenBuktiIndex : 0),
+            get activeBuktiRow() {
+                return this.rows[this.activeBuktiIndex] || { id: '', kode: '', nama_indikator: '', bukti_items: [], bukti_store_url: '' };
+            },
+            openBuktiModal(index) {
+                this.activeBuktiIndex = index;
+                this.buktiModalOpen = true;
+            },
+            closeBuktiModal() {
+                this.buktiModalOpen = false;
+            },
             sanitizedValue(value) {
                 const num = Number(value);
                 return Number.isFinite(num) && num >= 0 ? Math.trunc(num) : 0;
@@ -120,7 +159,7 @@
                 this.periodeModalOpen = false;
             }
         }"
-        @keydown.escape.window="closePeriodeModal()"
+        @keydown.escape.window="closePeriodeModal(); closeBuktiModal()"
     >
         {{-- Header Halaman & Filter Periode --}}
         <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
@@ -225,14 +264,16 @@
                     </div>
                 </div>
 
-                <button
-                    type="button"
-                    @click="openPeriodeModal()"
-                    class="w-full lg:w-auto min-h-11 px-4 py-2.5 rounded-xl border border-(--ttdk-stroke-status-warning) bg-white hover:bg-ttdk-warning-50 text-sm font-semibold text-(--ttdk-text-icon-status-warning-strong) inline-flex items-center justify-center gap-2 shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-strong cursor-pointer"
-                >
-                    <i class="fa-solid fa-lock-open text-xs shrink-0" aria-hidden="true"></i>
-                    <span>Buka Kunci Periode</span>
-                </button>
+                @if ($canManageAll)
+                    <button
+                        type="button"
+                        @click="openPeriodeModal()"
+                        class="w-full lg:w-auto min-h-11 px-4 py-2.5 rounded-xl border border-(--ttdk-stroke-status-warning) bg-white hover:bg-ttdk-warning-50 text-sm font-semibold text-(--ttdk-text-icon-status-warning-strong) inline-flex items-center justify-center gap-2 shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-strong cursor-pointer"
+                    >
+                        <i class="fa-solid fa-lock-open text-xs shrink-0" aria-hidden="true"></i>
+                        <span>Buka Kunci Periode</span>
+                    </button>
+                @endif
             </section>
         @else
             <section
@@ -264,14 +305,16 @@
                     </div>
                 </div>
 
-                <button
-                    type="button"
-                    @click="openPeriodeModal()"
-                    class="w-full lg:w-auto min-h-11 px-4 py-2.5 rounded-xl border border-ttdk-neutral-200 bg-white hover:border-ttdk-brand-600 hover:text-ttdk-brand-700 text-sm font-semibold text-ttdk-neutral-800 inline-flex items-center justify-center gap-2 shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-strong cursor-pointer"
-                >
-                    <i class="fa-solid fa-lock text-xs shrink-0" aria-hidden="true"></i>
-                    <span>Kunci Periode</span>
-                </button>
+                @if ($canManageAll)
+                    <button
+                        type="button"
+                        @click="openPeriodeModal()"
+                        class="w-full lg:w-auto min-h-11 px-4 py-2.5 rounded-xl border border-ttdk-neutral-200 bg-white hover:border-ttdk-brand-600 hover:text-ttdk-brand-700 text-sm font-semibold text-ttdk-neutral-800 inline-flex items-center justify-center gap-2 shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-strong cursor-pointer"
+                    >
+                        <i class="fa-solid fa-lock text-xs shrink-0" aria-hidden="true"></i>
+                        <span>Kunci Periode</span>
+                    </button>
+                @endif
             </section>
         @endif
 
@@ -357,7 +400,7 @@
                                     <th scope="col" class="px-4 py-3.5 w-36">s.d. Bulan Lalu</th>
                                     <th scope="col" class="px-4 py-3.5 w-44">Dilayani Bulan Ini</th>
                                     <th scope="col" class="px-4 py-3.5 w-44">Total &amp; % YTD</th>
-                                    <th scope="col" class="px-5 py-3.5 w-44 text-right">Kendala &amp; RTL</th>
+                                    <th scope="col" class="px-5 py-3.5 w-60 text-right">Kendala, RTL &amp; Bukti</th>
                                 </tr>
                             </thead>
 
@@ -392,6 +435,9 @@
                                             <p class="text-xs text-ttdk-neutral-600 mt-1">
                                                 <i class="fa-solid fa-sitemap text-[10px] mr-1 text-ttdk-brand-700" aria-hidden="true"></i>
                                                 <span>{{ $indikator->unit?->nama_unit ?? 'Belum dipetakan ke Klaster ILP' }}</span>
+                                                <span class="mx-1.5 text-ttdk-neutral-300">·</span>
+                                                <i class="fa-solid fa-user-check text-[10px] mr-1 text-ttdk-brand-700" aria-hidden="true"></i>
+                                                <span>PJ: {{ $indikator->pjUser?->name ?? 'Belum ditentukan' }}</span>
                                             </p>
                                         </td>
 
@@ -481,29 +527,43 @@
                                             </div>
                                         </td>
 
-                                        {{-- Tombol Expandable Kendala & RTL --}}
+                                        {{-- Tombol Expandable Kendala & RTL + Kelola Bukti --}}
                                         <td class="block md:table-cell md:px-5 md:py-4 md:text-right">
-                                            <button
-                                                type="button"
-                                                @click="toggleNotes({{ $index }})"
-                                                :aria-expanded="rows[{{ $index }}].expanded.toString()"
-                                                aria-controls="kendala-rtl-panel-{{ $index }}"
-                                                class="w-full md:w-auto min-h-11 px-3.5 py-2 rounded-xl border border-ttdk-neutral-200 bg-white hover:border-ttdk-brand-600 hover:text-ttdk-brand-700 text-xs font-semibold text-ttdk-neutral-800 inline-flex items-center justify-center gap-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-strong cursor-pointer"
-                                            >
-                                                <i class="fa-solid fa-comment-medical text-xs shrink-0" aria-hidden="true"></i>
-                                                <span>Kendala &amp; RTL</span>
-                                                <span
-                                                    x-show="hasNotes({{ $index }})"
-                                                    @if (! $row['has_notes']) x-cloak @endif
-                                                    class="inline-flex items-center rounded-full bg-ttdk-brand-subtle px-2 py-0.5 text-[10px] font-bold text-ttdk-brand-700"
-                                                    x-text="hasNotes({{ $index }}) ? 'Terisi' : ''"
-                                                >{{ $row['has_notes'] ? 'Terisi' : '' }}</span>
-                                                <i
-                                                    class="fa-solid fa-chevron-down text-[10px] transition-transform"
-                                                    :class="rows[{{ $index }}].expanded ? 'rotate-180' : ''"
-                                                    aria-hidden="true"
-                                                ></i>
-                                            </button>
+                                            <div class="flex flex-col sm:flex-row md:justify-end gap-2">
+                                                <button
+                                                    type="button"
+                                                    @click="openBuktiModal({{ $index }})"
+                                                    class="w-full sm:w-auto min-h-11 px-3 py-2 rounded-xl border border-ttdk-neutral-200 bg-white hover:border-ttdk-brand-600 hover:text-ttdk-brand-700 text-xs font-semibold text-ttdk-neutral-800 inline-flex items-center justify-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-strong cursor-pointer"
+                                                >
+                                                    <i class="fa-solid fa-paperclip text-xs shrink-0" aria-hidden="true"></i>
+                                                    <span>Bukti</span>
+                                                    <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums {{ $row['bukti_count'] > 0 ? 'bg-ttdk-info-100 text-ttdk-info-700' : 'bg-ttdk-neutral-100 text-ttdk-neutral-600' }}">
+                                                        {{ $row['bukti_count'] }}
+                                                    </span>
+                                                </button>
+
+                                                <button
+                                                    type="button"
+                                                    @click="toggleNotes({{ $index }})"
+                                                    :aria-expanded="rows[{{ $index }}].expanded.toString()"
+                                                    aria-controls="kendala-rtl-panel-{{ $index }}"
+                                                    class="w-full sm:w-auto min-h-11 px-3 py-2 rounded-xl border border-ttdk-neutral-200 bg-white hover:border-ttdk-brand-600 hover:text-ttdk-brand-700 text-xs font-semibold text-ttdk-neutral-800 inline-flex items-center justify-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-strong cursor-pointer"
+                                                >
+                                                    <i class="fa-solid fa-comment-medical text-xs shrink-0" aria-hidden="true"></i>
+                                                    <span>Kendala &amp; RTL</span>
+                                                    <span
+                                                        x-show="hasNotes({{ $index }})"
+                                                        @if (! $row['has_notes']) x-cloak @endif
+                                                        class="inline-flex items-center rounded-full bg-ttdk-brand-subtle px-2 py-0.5 text-[10px] font-bold text-ttdk-brand-700"
+                                                        x-text="hasNotes({{ $index }}) ? 'Terisi' : ''"
+                                                    >{{ $row['has_notes'] ? 'Terisi' : '' }}</span>
+                                                    <i
+                                                        class="fa-solid fa-chevron-down text-[10px] transition-transform"
+                                                        :class="rows[{{ $index }}].expanded ? 'rotate-180' : ''"
+                                                        aria-hidden="true"
+                                                    ></i>
+                                                </button>
+                                            </div>
                                         </td>
                                     </tr>
 
@@ -599,8 +659,206 @@
             @endif
         </section>
 
-        {{-- Modal Konfirmasi Kunci / Buka Kunci Periode --}}
+        {{-- Modal Kelola Bukti Laporan Bulanan (Di luar form capaian agar valid HTML5) --}}
         <div
+            x-show="buktiModalOpen"
+            x-cloak
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="modal-bukti-title"
+            class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+            <div
+                x-show="buktiModalOpen"
+                x-transition.opacity
+                @click="closeBuktiModal()"
+                class="fixed inset-0 bg-ttdk-black/40"
+                aria-hidden="true"
+            ></div>
+
+            <div
+                x-show="buktiModalOpen"
+                x-transition:enter="transition ease-out duration-150"
+                x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+                x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+                x-transition:leave="transition ease-in duration-100"
+                x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
+                x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+                class="relative z-10 w-full sm:max-w-2xl bg-white border border-ttdk-neutral-100 rounded-t-2xl sm:rounded-2xl shadow-ttdk-lg max-h-[92vh] overflow-y-auto"
+            >
+                <div class="px-5 py-4 border-b border-ttdk-neutral-100 flex items-center justify-between gap-3 sticky top-0 bg-white">
+                    <div>
+                        <h2 id="modal-bukti-title" class="text-base font-bold text-ttdk-black">
+                            Bukti Laporan (<span x-text="activeBuktiRow.kode" class="font-mono text-ttdk-brand-700"></span>) — {{ $namaBulan }} {{ $tahun }}
+                        </h2>
+                        <p class="text-xs text-ttdk-neutral-600 mt-0.5" x-text="activeBuktiRow.nama_indikator"></p>
+                    </div>
+                    <button
+                        type="button"
+                        @click="closeBuktiModal()"
+                        aria-label="Tutup dialog bukti laporan"
+                        class="min-w-11 min-h-11 inline-flex items-center justify-center rounded-xl text-ttdk-neutral-600 hover:bg-ttdk-neutral-50 hover:text-ttdk-black transition-colors cursor-pointer shrink-0"
+                    >
+                        <i class="fa-solid fa-xmark text-base" aria-hidden="true"></i>
+                    </button>
+                </div>
+
+                <div class="p-5 space-y-5">
+                    {{-- Daftar Berkas Terunggah --}}
+                    <div class="space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-sm font-bold text-ttdk-black">
+                                Berkas Terunggah (<span class="tabular-nums" x-text="activeBuktiRow.bukti_items.length"></span>)
+                            </h3>
+                            <span class="text-xs text-ttdk-neutral-600">
+                                Opsional · Tersimpan di penyimpanan privat
+                            </span>
+                        </div>
+
+                        <template x-if="activeBuktiRow.bukti_items.length === 0">
+                            <div class="rounded-xl border border-dashed border-ttdk-neutral-200 bg-ttdk-neutral-50 px-4 py-6 text-center text-xs text-ttdk-neutral-600">
+                                Belum ada berkas bukti yang diunggah untuk indikator ini pada periode {{ $namaBulan }} {{ $tahun }}.
+                            </div>
+                        </template>
+
+                        <div class="divide-y divide-ttdk-neutral-100 border border-ttdk-neutral-100 rounded-xl overflow-hidden" x-show="activeBuktiRow.bukti_items.length > 0">
+                            <template x-for="bukti in activeBuktiRow.bukti_items" :key="bukti.id">
+                                <div class="p-3.5 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    <div class="min-w-0 space-y-1">
+                                        <p class="text-sm font-semibold text-ttdk-black truncate" x-text="bukti.nama_file_asli"></p>
+                                        <p class="text-xs text-ttdk-neutral-600 tabular-nums">
+                                            <span x-text="bukti.ukuran"></span>
+                                            <span> · Diunggah oleh </span>
+                                            <span class="font-medium text-ttdk-neutral-800" x-text="bukti.pengunggah"></span>
+                                            <span> pada </span>
+                                            <span x-text="bukti.waktu_wib"></span>
+                                            <span> WIB</span>
+                                        </p>
+                                        <p class="text-xs text-ttdk-neutral-700" x-show="bukti.keterangan" x-text="bukti.keterangan"></p>
+                                    </div>
+
+                                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                                        @if ($canDownloadBukti)
+                                            <template x-if="bukti.is_previewable">
+                                                <a
+                                                    :href="bukti.preview_url"
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    class="min-h-10 px-3 py-1.5 rounded-lg border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-neutral-800 hover:border-ttdk-brand-600 hover:text-ttdk-brand-700 inline-flex items-center gap-1.5"
+                                                >
+                                                    <i class="fa-solid fa-eye text-[11px]" aria-hidden="true"></i>
+                                                    <span>Pratinjau</span>
+                                                </a>
+                                            </template>
+                                            <a
+                                                :href="bukti.download_url"
+                                                class="min-h-10 px-3 py-1.5 rounded-lg border border-ttdk-brand-600 bg-ttdk-brand-subtle text-xs font-semibold text-ttdk-brand-700 hover:bg-ttdk-brand-100 inline-flex items-center gap-1.5"
+                                            >
+                                                <i class="fa-solid fa-download text-[11px]" aria-hidden="true"></i>
+                                                <span>Unduh</span>
+                                            </a>
+                                        @endif
+
+                                        @if (! $isLocked)
+                                            <form method="POST" :action="bukti.destroy_url" class="inline">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button
+                                                    type="submit"
+                                                    class="min-h-10 px-3 py-1.5 rounded-lg border border-ttdk-error-200 bg-ttdk-error-50 text-xs font-semibold text-ttdk-error-700 hover:bg-ttdk-error-100 inline-flex items-center gap-1.5 cursor-pointer"
+                                                >
+                                                    <i class="fa-solid fa-trash-can text-[11px]" aria-hidden="true"></i>
+                                                    <span>Hapus</span>
+                                                </button>
+                                            </form>
+                                        @endif
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+
+                    {{-- Form Unggah Banyak File --}}
+                    @if (! $isLocked)
+                        <form
+                            method="POST"
+                            :action="activeBuktiRow.bukti_store_url"
+                            enctype="multipart/form-data"
+                            class="pt-4 border-t border-ttdk-neutral-100 space-y-3.5"
+                        >
+                            @csrf
+                            <input type="hidden" name="tahun" value="{{ $tahun }}">
+                            <input type="hidden" name="bulan" value="{{ $bulan }}">
+                            <input type="hidden" name="bukti_indikator_id" :value="activeBuktiRow.id">
+
+                            <div>
+                                <label for="bukti_files_input" class="block text-sm font-semibold text-ttdk-neutral-800 mb-1.5">
+                                    Unggah Berkas Bukti (Bisa Pilih Banyak File)
+                                </label>
+                                <input
+                                    id="bukti_files_input"
+                                    type="file"
+                                    name="files[]"
+                                    multiple
+                                    required
+                                    accept=".pdf,.xlsx,.xls,.csv,.jpg,.jpeg,.png"
+                                    class="block w-full text-sm text-ttdk-neutral-700 file:mr-3 file:min-h-10 file:px-4 file:py-2 file:rounded-xl file:border-0 file:bg-ttdk-brand-subtle file:text-xs file:font-semibold file:text-ttdk-brand-700 hover:file:bg-ttdk-brand-100 border border-ttdk-neutral-200 rounded-xl p-1.5"
+                                >
+                                <p class="text-xs text-ttdk-neutral-500 mt-1">
+                                    Format: PDF, XLSX, XLS, CSV, JPG, atau PNG (maks. 5 MB per file, maks. 10 file per unggahan).
+                                </p>
+                                @if ($errors->has('files') || $errors->has('files.*'))
+                                    <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-700 flex items-center gap-1">
+                                        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                                        <span>{{ $errors->first('files') ?: $errors->first('files.*') }}</span>
+                                    </p>
+                                @endif
+                            </div>
+
+                            <div>
+                                <label for="bukti_keterangan_input" class="block text-sm font-semibold text-ttdk-neutral-800 mb-1.5">
+                                    Keterangan Berkas (Opsional)
+                                </label>
+                                <input
+                                    id="bukti_keterangan_input"
+                                    type="text"
+                                    name="keterangan"
+                                    value="{{ old('keterangan', '') }}"
+                                    maxlength="255"
+                                    placeholder="Misal: Register Kohort Ibu Hamil Juni {{ $tahun }}"
+                                    class="w-full min-h-11 px-3.5 py-2 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20"
+                                >
+                            </div>
+
+                            <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2">
+                                <button
+                                    type="button"
+                                    @click="closeBuktiModal()"
+                                    class="min-h-11 px-4 py-2.5 rounded-xl border border-ttdk-neutral-200 bg-white text-sm font-semibold text-ttdk-neutral-700 hover:bg-ttdk-neutral-50 cursor-pointer"
+                                >
+                                    Tutup
+                                </button>
+                                <button
+                                    type="submit"
+                                    class="min-h-11 px-5 py-2.5 rounded-xl bg-ttdk-brand-700 hover:bg-ttdk-brand-800 text-sm font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer"
+                                >
+                                    <i class="fa-solid fa-cloud-arrow-up text-xs" aria-hidden="true"></i>
+                                    <span>Unggah Bukti</span>
+                                </button>
+                            </div>
+                        </form>
+                    @else
+                        <div class="rounded-xl bg-ttdk-warning-100 border border-(--ttdk-stroke-status-warning) px-4 py-3 text-xs font-semibold text-(--ttdk-text-icon-status-warning-strong)">
+                            Periode {{ $namaBulan }} {{ $tahun }} sudah dikunci. Berkas bukti tidak dapat ditambah atau dihapus.
+                        </div>
+                    @endif
+                </div>
+            </div>
+        </div>
+
+        {{-- Modal Konfirmasi Kunci / Buka Kunci Periode --}}
+        @if ($canManageAll)
+            <div
             x-show="periodeModalOpen"
             x-cloak
             role="dialog"
@@ -694,5 +952,6 @@
                 </form>
             </div>
         </div>
+        @endif
     </div>
 @endsection

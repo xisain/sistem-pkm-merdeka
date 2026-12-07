@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests\Spm;
 
+use App\Models\Spm\SpmIndikator;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 
 class UpsertSpmCapaianRequest extends FormRequest
 {
@@ -12,7 +14,52 @@ class UpsertSpmCapaianRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()?->hasRole('admin', 'programmer', 'kapus', 'kepala_tu') ?? false;
+        $user = $this->user();
+
+        if ($user === null) {
+            return false;
+        }
+
+        if ($user->hasRole('admin', 'programmer', 'kapus', 'kepala_tu')) {
+            return true;
+        }
+
+        $hasAssignedIndicator = SpmIndikator::query()
+            ->where('is_active', true)
+            ->where('pj_user_id', $user->id)
+            ->exists();
+
+        if (! $hasAssignedIndicator) {
+            return false;
+        }
+
+        $items = $this->input('items');
+
+        if (! is_array($items) || $items === []) {
+            return true;
+        }
+
+        $submittedIds = [];
+
+        foreach ($items as $item) {
+            $id = is_array($item) ? ($item['indikator_id'] ?? null) : null;
+
+            if (! is_string($id) || ! Str::isUuid($id)) {
+                return true;
+            }
+
+            $submittedIds[] = $id;
+        }
+
+        $uniqueIds = array_values(array_unique($submittedIds));
+
+        $ownedCount = SpmIndikator::query()
+            ->where('is_active', true)
+            ->where('pj_user_id', $user->id)
+            ->whereIn('id', $uniqueIds)
+            ->count();
+
+        return $ownedCount === count($uniqueIds);
     }
 
     /**

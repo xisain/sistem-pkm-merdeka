@@ -3,18 +3,23 @@
 namespace App\Http\Controllers\Spm;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Spm\StoreSpmCapaianBuktiRequest;
 use App\Http\Requests\Spm\ToggleSpmPeriodeRequest;
 use App\Http\Requests\Spm\UpsertSpmCapaianRequest;
+use App\Models\Spm\SpmCapaianBukti;
 use App\Models\Spm\SpmCapaianBulanan;
 use App\Models\Spm\SpmIndikator;
 use App\Models\Spm\SpmPeriode;
 use App\Models\Spm\SpmTargetTahunan;
+use App\Services\Spm\SpmBuktiService;
 use App\Services\Spm\SpmCapaianService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SpmCapaianController extends Controller
 {
@@ -36,14 +41,35 @@ class SpmCapaianController extends Controller
         12 => 'Desember',
     ];
 
-    public function __construct(private readonly SpmCapaianService $spmCapaianService) {}
+    public function __construct(
+        private readonly SpmCapaianService $spmCapaianService,
+        private readonly SpmBuktiService $spmBuktiService,
+    ) {}
 
     /**
-     * Display the monthly SPM achievement, constraints, and period-locking page.
+     * Display the monthly SPM achievement, constraints, evidence files, and period-locking page.
      */
     public function index(Request $request): View
     {
-        abort_unless($request->user()?->hasRole('admin', 'programmer', 'kapus', 'kepala_tu'), 403);
+        $user = $request->user();
+        $canManageAll = $user?->hasRole('admin', 'programmer', 'kapus', 'kepala_tu') ?? false;
+
+        $indikatorQuery = SpmIndikator::query()
+            ->with(['unit:id,nama_unit', 'pjUser:id,name'])
+            ->where('is_active', true)
+            ->orderBy('urutan')
+            ->orderBy('kode');
+
+        if (! $canManageAll) {
+            abort_if($user === null, 403);
+            $indikatorQuery->where('pj_user_id', $user->id);
+        }
+
+        $indikatorList = $indikatorQuery->get();
+
+        if (! $canManageAll && $indikatorList->isEmpty()) {
+            abort(403, 'Anda belum ditugaskan sebagai Penanggung Jawab indikator SPM.');
+        }
 
         $now = Carbon::now('Asia/Jakarta');
         $currentYear = $now->year;
@@ -57,29 +83,34 @@ class SpmCapaianController extends Controller
             ? $requestedMonth
             : $now->month;
 
-        $indikatorList = SpmIndikator::query()
-            ->with('unit:id,nama_unit')
-            ->where('is_active', true)
-            ->orderBy('urutan')
-            ->orderBy('kode')
-            ->get();
+        $indikatorIds = $indikatorList->pluck('id')->all();
 
-        $targetsByIndikator = SpmTargetTahunan::query()
-            ->where('tahun', $tahun)
-            ->pluck('jumlah_sasaran', 'indikator_id');
+        $targetsByIndikator = $indikatorIds === []
+            ? collect()
+            : SpmTargetTahunan::query()
+                ->where('tahun', $tahun)
+                ->whereIn('indikator_id', $indikatorIds)
+                ->pluck('jumlah_sasaran', 'indikator_id');
 
-        $ytdSebelumnyaByIndikator = SpmCapaianBulanan::query()
-            ->selectRaw('indikator_id, SUM(jumlah_dilayani) as total_sebelumnya')
-            ->where('tahun', $tahun)
-            ->where('bulan', '<', $bulan)
-            ->groupBy('indikator_id')
-            ->pluck('total_sebelumnya', 'indikator_id');
+        $ytdSebelumnyaByIndikator = $indikatorIds === []
+            ? collect()
+            : SpmCapaianBulanan::query()
+                ->selectRaw('indikator_id, SUM(jumlah_dilayani) as total_sebelumnya')
+                ->where('tahun', $tahun)
+                ->where('bulan', '<', $bulan)
+                ->whereIn('indikator_id', $indikatorIds)
+                ->groupBy('indikator_id')
+                ->pluck('total_sebelumnya', 'indikator_id');
 
-        $capaianByIndikator = SpmCapaianBulanan::query()
-            ->where('tahun', $tahun)
-            ->where('bulan', $bulan)
-            ->get()
-            ->keyBy('indikator_id');
+        $capaianByIndikator = $indikatorIds === []
+            ? collect()
+            : SpmCapaianBulanan::query()
+                ->with(['bukti.pengunggah:id,name'])
+                ->where('tahun', $tahun)
+                ->where('bulan', $bulan)
+                ->whereIn('indikator_id', $indikatorIds)
+                ->get()
+                ->keyBy('indikator_id');
 
         $periode = SpmPeriode::query()
             ->with('pengunci:id,name')
@@ -97,6 +128,7 @@ class SpmCapaianController extends Controller
         $monthOptions = self::MONTH_NAMES;
         $isLocked = $periode?->isLocked() ?? false;
         $targetProporsionalPersen = round(($bulan / 12) * 100, 2);
+        $canDownloadBukti = $canManageAll;
 
         return view('spm.capaian.index', compact(
             'tahun',
@@ -111,6 +143,8 @@ class SpmCapaianController extends Controller
             'periode',
             'isLocked',
             'targetProporsionalPersen',
+            'canManageAll',
+            'canDownloadBukti',
         ));
     }
 
@@ -119,7 +153,8 @@ class SpmCapaianController extends Controller
      */
     public function upsert(UpsertSpmCapaianRequest $request): RedirectResponse
     {
-        abort_unless($request->user()?->hasRole('admin', 'programmer', 'kapus', 'kepala_tu'), 403);
+        $user = $request->user();
+        abort_if($user === null, 403);
 
         $validated = $request->validated();
         $tahun = (int) $validated['tahun'];
@@ -129,7 +164,7 @@ class SpmCapaianController extends Controller
             $tahun,
             $bulan,
             $validated['items'],
-            $request->user(),
+            $user,
         );
 
         $routePrefix = $this->resolveRoutePrefix($request);
@@ -138,6 +173,92 @@ class SpmCapaianController extends Controller
         return redirect()
             ->route("{$routePrefix}.capaian.index", ['tahun' => $tahun, 'bulan' => $bulan])
             ->with('success', "Capaian SPM bulan {$namaBulan} {$tahun} berhasil disimpan.");
+    }
+
+    /**
+     * Upload one or more evidence files for an indicator in the selected period.
+     */
+    public function storeBukti(StoreSpmCapaianBuktiRequest $request, SpmIndikator $indikator): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($indikator->isHandledBy($user), 403);
+
+        $validated = $request->validated();
+        $tahun = (int) $validated['tahun'];
+        $bulan = (int) $validated['bulan'];
+
+        $uploaded = $this->spmBuktiService->uploadBukti(
+            $indikator,
+            $tahun,
+            $bulan,
+            $request->file('files', []),
+            $validated['keterangan'] ?? null,
+            $user,
+        );
+
+        $routePrefix = $this->resolveRoutePrefix($request);
+        $namaBulan = self::MONTH_NAMES[$bulan] ?? (string) $bulan;
+
+        return redirect()
+            ->route("{$routePrefix}.capaian.index", ['tahun' => $tahun, 'bulan' => $bulan])
+            ->with('success', "{$uploaded->count()} berkas bukti {$indikator->kode} bulan {$namaBulan} {$tahun} berhasil diunggah.");
+    }
+
+    /**
+     * Delete an evidence file while its reporting period is unlocked.
+     */
+    public function destroyBukti(Request $request, SpmCapaianBukti $bukti): RedirectResponse
+    {
+        $bukti->loadMissing('capaian.indikator');
+        $user = $request->user();
+        $capaian = $bukti->capaian;
+        $indikator = $capaian?->indikator;
+
+        abort_unless($indikator !== null && $indikator->isHandledBy($user), 403);
+
+        $tahun = (int) $capaian->tahun;
+        $bulan = (int) $capaian->bulan;
+
+        $this->spmBuktiService->deleteBukti($bukti, $user);
+
+        $routePrefix = $this->resolveRoutePrefix($request);
+
+        return redirect()
+            ->route("{$routePrefix}.capaian.index", ['tahun' => $tahun, 'bulan' => $bulan])
+            ->with('success', "Berkas bukti {$bukti->nama_file_asli} berhasil dihapus.");
+    }
+
+    /**
+     * Download a private evidence file (privileged roles only).
+     */
+    public function downloadBukti(Request $request, SpmCapaianBukti $bukti): StreamedResponse
+    {
+        abort_unless($request->user()?->hasRole('admin', 'programmer', 'kapus', 'kepala_tu') ?? false, 403);
+        abort_unless(Storage::disk('local')->exists($bukti->file_path), 404);
+
+        $safeName = $this->sanitizeDownloadFilename($bukti->nama_file_asli);
+
+        return Storage::disk('local')->download($bukti->file_path, $safeName);
+    }
+
+    /**
+     * Preview a private evidence file inline when supported (PDF/image), or download otherwise.
+     */
+    public function previewBukti(Request $request, SpmCapaianBukti $bukti): StreamedResponse
+    {
+        abort_unless($request->user()?->hasRole('admin', 'programmer', 'kapus', 'kepala_tu') ?? false, 403);
+        abort_unless(Storage::disk('local')->exists($bukti->file_path), 404);
+
+        $safeName = $this->sanitizeDownloadFilename($bukti->nama_file_asli);
+
+        if (! $bukti->isPreviewable()) {
+            return Storage::disk('local')->download($bukti->file_path, $safeName);
+        }
+
+        return Storage::disk('local')->response($bukti->file_path, $safeName, [
+            'Content-Type' => $bukti->mime_type,
+            'Content-Disposition' => "inline; filename=\"{$safeName}\"",
+        ]);
     }
 
     /**
@@ -201,5 +322,12 @@ class SpmCapaianController extends Controller
         }
 
         return 'spm';
+    }
+
+    private function sanitizeDownloadFilename(string $filename): string
+    {
+        $cleaned = str_replace(['"', "\r", "\n", '\\', '/'], '_', basename($filename));
+
+        return $cleaned !== '' ? $cleaned : 'bukti-spm';
     }
 }

@@ -18,6 +18,13 @@
 
     $user = auth()->user();
     $canOperateSpm = $user?->hasRole('admin', 'programmer', 'kapus', 'kepala_tu') ?? false;
+    $isPjIndikator = ! $canOperateSpm
+        && $user !== null
+        && \App\Models\Spm\SpmIndikator::query()
+            ->where('is_active', true)
+            ->where('pj_user_id', $user->id)
+            ->exists();
+    $canInputCapaian = $canOperateSpm || $isPjIndikator;
     $canManageMaster = $user?->hasRole('admin', 'programmer') ?? false;
 
     $resolveSpmUrl = static function (string $suffix) use ($resolvedPrefix): string {
@@ -40,7 +47,7 @@
         ],
     ];
 
-    if ($canOperateSpm) {
+    if ($canInputCapaian) {
         $tabs[] = [
             'key' => 'capaian',
             'label' => 'Input Capaian',
@@ -48,7 +55,9 @@
             'href' => $resolveSpmUrl('capaian.index'),
             'active' => ($active ?? '') === 'capaian' || request()->routeIs('spm.capaian.*', '*.spm.capaian.*'),
         ];
+    }
 
+    if ($canOperateSpm) {
         $tabs[] = [
             'key' => 'target',
             'label' => 'Target Tahunan',
@@ -57,6 +66,14 @@
             'active' => ($active ?? '') === 'target' || request()->routeIs('spm.target.*', '*.spm.target.*'),
         ];
     }
+
+    $tabs[] = [
+        'key' => 'laporan',
+        'label' => 'Laporan Bulanan',
+        'icon' => 'fa-file-lines',
+        'href' => $resolveSpmUrl('laporan.index'),
+        'active' => ($active ?? '') === 'laporan' || request()->routeIs('spm.laporan.*', '*.spm.laporan.*'),
+    ];
 
     $tabs[] = [
         'key' => 'rekap',

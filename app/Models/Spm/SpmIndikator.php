@@ -3,6 +3,7 @@
 namespace App\Models\Spm;
 
 use App\Models\Master\Unit;
+use App\Models\User;
 use Database\Factories\Spm\SpmIndikatorFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'unit_id',
+    'pj_user_id',
     'kode',
     'nama_indikator',
     'satuan_sasaran',
@@ -49,6 +51,24 @@ class SpmIndikator extends Model
     public function unit(): BelongsTo
     {
         return $this->belongsTo(Unit::class, 'unit_id');
+    }
+
+    public function pjUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'pj_user_id');
+    }
+
+    public function isHandledBy(?User $user): bool
+    {
+        if ($user === null) {
+            return false;
+        }
+
+        if ($user->hasRole('admin', 'programmer', 'kapus', 'kepala_tu')) {
+            return true;
+        }
+
+        return $this->pj_user_id !== null && $this->pj_user_id === $user->id;
     }
 
     public function targets(): HasMany

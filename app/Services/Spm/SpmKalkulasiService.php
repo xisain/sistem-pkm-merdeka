@@ -3,6 +3,7 @@
 namespace App\Services\Spm;
 
 use App\Enums\Spm\KategoriCapaianSpm;
+use App\Models\Spm\SpmCapaianBukti;
 use App\Models\Spm\SpmCapaianBulanan;
 use App\Models\Spm\SpmIndikator;
 use App\Models\Spm\SpmPeriode;
@@ -25,6 +26,11 @@ class SpmKalkulasiService
      *         urutan: int,
      *         unit_id: ?string,
      *         klaster_nama: string,
+     *         pj_user_id: ?string,
+     *         pj_nama: string,
+     *         capaian_id: ?string,
+     *         bukti_count: int,
+     *         bukti_list: Collection<int, SpmCapaianBukti>,
      *         target_tahunan: int,
      *         capaian_bulan: int,
      *         capaian_ytd: int,
@@ -73,7 +79,7 @@ class SpmKalkulasiService
      *     periode: ?SpmPeriode
      * }
      */
-    public function getDashboardSummary(int $tahun, int $bulan): array
+    public function getDashboardSummary(int $tahun, int $bulan, bool $includeBuktiList = false): array
     {
         $bulan = max(1, min(12, $bulan));
         $targetProporsionalPersen = round(($bulan / 12) * 100, 2);
@@ -83,12 +89,27 @@ class SpmKalkulasiService
 
         $capaianAggregates = SpmCapaianBulanan::query()
             ->selectRaw(
-                'indikator_id, SUM(CASE WHEN bulan = ? THEN jumlah_dilayani ELSE 0 END) as bulan_ini, SUM(jumlah_dilayani) as ytd, MAX(CASE WHEN bulan = ? THEN kendala ELSE NULL END) as kendala, MAX(CASE WHEN bulan = ? THEN rencana_tindak_lanjut ELSE NULL END) as rencana_tindak_lanjut',
-                [$bulan, $bulan, $bulan]
+                'spm_capaian_bulanan.indikator_id, '
+                .'SUM(CASE WHEN spm_capaian_bulanan.bulan = ? THEN spm_capaian_bulanan.jumlah_dilayani ELSE 0 END) as bulan_ini, '
+                .'SUM(spm_capaian_bulanan.jumlah_dilayani) as ytd, '
+                .'MAX(CASE WHEN spm_capaian_bulanan.bulan = ? THEN CAST(spm_capaian_bulanan.id AS TEXT) ELSE NULL END) as capaian_id, '
+                .'MAX(CASE WHEN spm_capaian_bulanan.bulan = ? THEN spm_capaian_bulanan.kendala ELSE NULL END) as kendala, '
+                .'MAX(CASE WHEN spm_capaian_bulanan.bulan = ? THEN spm_capaian_bulanan.rencana_tindak_lanjut ELSE NULL END) as rencana_tindak_lanjut, '
+                .'SUM(CASE WHEN spm_capaian_bulanan.bulan = ? THEN COALESCE(bukti_counts.total_bukti, 0) ELSE 0 END) as bukti_count',
+                [$bulan, $bulan, $bulan, $bulan, $bulan]
             )
-            ->where('tahun', $tahun)
-            ->where('bulan', '<=', $bulan)
-            ->groupBy('indikator_id')
+            ->leftJoinSub(
+                SpmCapaianBukti::query()
+                    ->selectRaw('capaian_id, COUNT(*) as total_bukti')
+                    ->groupBy('capaian_id'),
+                'bukti_counts',
+                'bukti_counts.capaian_id',
+                '=',
+                'spm_capaian_bulanan.id'
+            )
+            ->where('spm_capaian_bulanan.tahun', $tahun)
+            ->where('spm_capaian_bulanan.bulan', '<=', $bulan)
+            ->groupBy('spm_capaian_bulanan.indikator_id')
             ->get()
             ->keyBy('indikator_id');
 
@@ -98,11 +119,26 @@ class SpmKalkulasiService
             ->where('bulan', $bulan)
             ->first();
 
+        $buktiByIndikator = $includeBuktiList
+            ? SpmCapaianBukti::query()
+                ->select('spm_capaian_bukti.*', 'spm_capaian_bulanan.indikator_id as spm_indikator_id')
+                ->join('spm_capaian_bulanan', 'spm_capaian_bulanan.id', '=', 'spm_capaian_bukti.capaian_id')
+                ->with('pengunggah:id,name')
+                ->where('spm_capaian_bulanan.tahun', $tahun)
+                ->where('spm_capaian_bulanan.bulan', $bulan)
+                ->orderBy('spm_capaian_bukti.created_at')
+                ->get()
+                ->groupBy('spm_indikator_id')
+            : new Collection;
+
         $indikatorRows = [];
 
         foreach ($indikators as $indikator) {
             $targetTahunan = max(0, (int) ($targetsByIndikator->get($indikator->id) ?? 0));
             $aggregate = $capaianAggregates->get($indikator->id);
+            $buktiList = $includeBuktiList
+                ? ($buktiByIndikator->get($indikator->id) ?? new Collection)
+                : new Collection;
             $capaianBulan = (int) ($aggregate?->bulan_ini ?? 0);
             $capaianYtd = (int) ($aggregate?->ytd ?? 0);
 
@@ -121,6 +157,11 @@ class SpmKalkulasiService
                 'urutan' => $indikator->urutan,
                 'unit_id' => $indikator->unit_id,
                 'klaster_nama' => $indikator->unit?->nama_unit ?? 'Tanpa Klaster ILP',
+                'pj_user_id' => $indikator->pj_user_id,
+                'pj_nama' => $indikator->pjUser?->name ?? 'Belum ditentukan',
+                'capaian_id' => $aggregate?->capaian_id ? (string) $aggregate->capaian_id : null,
+                'bukti_count' => (int) ($aggregate?->bukti_count ?? 0),
+                'bukti_list' => $buktiList,
                 'target_tahunan' => $targetTahunan,
                 'capaian_bulan' => $capaianBulan,
                 'capaian_ytd' => $capaianYtd,
@@ -254,12 +295,124 @@ class SpmKalkulasiService
     }
 
     /**
+     * Hitung detail laporan bulanan untuk 1 indikator beserta tren 12 bulan dan bukti terlampir.
+     *
+     * @return array{
+     *     indikator: SpmIndikator,
+     *     tahun: int,
+     *     bulan: int,
+     *     klaster_nama: string,
+     *     pj_nama: string,
+     *     target_tahunan: int,
+     *     capaian_bulan: int,
+     *     capaian_ytd: int,
+     *     target_proporsional_persen: float,
+     *     persen_ytd: ?float,
+     *     persen_bulan: ?float,
+     *     gap_sasaran: int,
+     *     melebihi_target: bool,
+     *     progress_bar_width: float,
+     *     kategori: KategoriCapaianSpm,
+     *     kendala: ?string,
+     *     rencana_tindak_lanjut: ?string,
+     *     capaian_record: ?SpmCapaianBulanan,
+     *     bukti_list: Collection<int, SpmCapaianBukti>,
+     *     periode: ?SpmPeriode,
+     *     monthly_trend: array<int, array{bulan: int, jumlah_dilayani: int, kumulatif_ytd: int, persen_ytd: ?float, kendala: ?string, rencana_tindak_lanjut: ?string, bukti_count: int}>
+     * }
+     */
+    public function getIndikatorDetailBulanan(SpmIndikator $indikator, int $tahun, int $bulan): array
+    {
+        $bulan = max(1, min(12, $bulan));
+        $indikator->loadMissing(['unit:id,nama_unit', 'pjUser:id,name']);
+
+        $targetTahunan = max(0, (int) (SpmTargetTahunan::query()
+            ->where('indikator_id', $indikator->id)
+            ->where('tahun', $tahun)
+            ->value('jumlah_sasaran') ?? 0));
+
+        $yearlyRecords = SpmCapaianBulanan::query()
+            ->withCount('bukti')
+            ->where('indikator_id', $indikator->id)
+            ->where('tahun', $tahun)
+            ->orderBy('bulan')
+            ->get()
+            ->keyBy('bulan');
+
+        $selectedRecord = SpmCapaianBulanan::query()
+            ->with('bukti.pengunggah:id,name')
+            ->where('indikator_id', $indikator->id)
+            ->where('tahun', $tahun)
+            ->where('bulan', $bulan)
+            ->first();
+
+        $periode = SpmPeriode::query()
+            ->with('pengunci:id,name')
+            ->where('tahun', $tahun)
+            ->where('bulan', $bulan)
+            ->first();
+
+        $monthlyTrend = [];
+        $runningYtd = 0;
+        $capaianYtdSelected = 0;
+
+        for ($m = 1; $m <= 12; $m++) {
+            $record = $yearlyRecords->get($m);
+            $jumlah = (int) ($record?->jumlah_dilayani ?? 0);
+            $runningYtd += $jumlah;
+
+            if ($m === $bulan) {
+                $capaianYtdSelected = $runningYtd;
+            }
+
+            $monthlyTrend[$m] = [
+                'bulan' => $m,
+                'jumlah_dilayani' => $jumlah,
+                'kumulatif_ytd' => $runningYtd,
+                'persen_ytd' => $targetTahunan > 0 ? round(($runningYtd / $targetTahunan) * 100, 2) : null,
+                'kendala' => $record?->kendala,
+                'rencana_tindak_lanjut' => $record?->rencana_tindak_lanjut,
+                'bukti_count' => (int) ($record?->bukti_count ?? 0),
+            ];
+        }
+
+        $targetProporsionalPersen = round(($bulan / 12) * 100, 2);
+        $capaianBulan = (int) ($selectedRecord?->jumlah_dilayani ?? 0);
+        $metrics = $this->buildAchievementMetrics($targetTahunan, $capaianYtdSelected, $targetProporsionalPersen);
+        $persenBulan = $targetTahunan > 0 ? round(($capaianBulan / $targetTahunan) * 100, 2) : null;
+
+        return [
+            'indikator' => $indikator,
+            'tahun' => $tahun,
+            'bulan' => $bulan,
+            'klaster_nama' => $indikator->unit?->nama_unit ?? 'Tanpa Klaster ILP',
+            'pj_nama' => $indikator->pjUser?->name ?? 'Belum ditentukan',
+            'target_tahunan' => $targetTahunan,
+            'capaian_bulan' => $capaianBulan,
+            'capaian_ytd' => $capaianYtdSelected,
+            'target_proporsional_persen' => $targetProporsionalPersen,
+            'persen_ytd' => $metrics['persen_ytd'],
+            'persen_bulan' => $persenBulan,
+            'gap_sasaran' => $metrics['gap_sasaran'],
+            'melebihi_target' => $metrics['melebihi_target'],
+            'progress_bar_width' => $metrics['progress_bar_width'],
+            'kategori' => $metrics['kategori'],
+            'kendala' => $selectedRecord?->kendala,
+            'rencana_tindak_lanjut' => $selectedRecord?->rencana_tindak_lanjut,
+            'capaian_record' => $selectedRecord,
+            'bukti_list' => $selectedRecord?->bukti ?? new Collection,
+            'periode' => $periode,
+            'monthly_trend' => $monthlyTrend,
+        ];
+    }
+
+    /**
      * @return Collection<int, SpmIndikator>
      */
     private function loadActiveIndicators(): Collection
     {
         return SpmIndikator::query()
-            ->with('unit')
+            ->with(['unit', 'pjUser:id,name'])
             ->where('is_active', true)
             ->orderBy('urutan')
             ->orderBy('kode')

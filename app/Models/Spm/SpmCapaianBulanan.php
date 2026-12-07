@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'indikator_id',
@@ -59,5 +60,10 @@ class SpmCapaianBulanan extends Model
     public function pengubah(): BelongsTo
     {
         return $this->belongsTo(User::class, 'diubah_oleh');
+    }
+
+    public function bukti(): HasMany
+    {
+        return $this->hasMany(SpmCapaianBukti::class, 'capaian_id')->orderBy('created_at');
     }
 }

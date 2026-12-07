@@ -398,9 +398,20 @@
                                                         <span class="text-xs text-ttdk-neutral-600">
                                                             {{ $row['satuan_sasaran'] }}
                                                         </span>
+                                                        <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold {{ ($row['bukti_count'] ?? 0) > 0 ? 'bg-ttdk-info-100 text-ttdk-info-700' : 'bg-ttdk-neutral-100 text-ttdk-neutral-600' }} tabular-nums">
+                                                            <i class="fa-solid fa-paperclip text-[10px]" aria-hidden="true"></i>
+                                                            <span>{{ ($row['bukti_count'] ?? 0) > 0 ? $row['bukti_count'] . ' Bukti' : '0 Bukti' }}</span>
+                                                        </span>
                                                     </div>
-                                                    <p class="font-semibold text-ttdk-black leading-snug">
+                                                    <a
+                                                        href="{{ route("{$routePrefix}.laporan.show", ['indikator' => $row['indikator_id'], 'tahun' => $tahun, 'bulan' => $bulan]) }}"
+                                                        class="font-semibold text-ttdk-black hover:text-ttdk-brand-700 hover:underline leading-snug inline-block focus-visible:outline-2 focus-visible:outline-ttdk-brand-600 rounded"
+                                                    >
                                                         {{ $row['nama_indikator'] }}
+                                                    </a>
+                                                    <p class="text-xs text-ttdk-neutral-600 mt-1">
+                                                        <i class="fa-solid fa-user-check text-[10px] mr-1 text-ttdk-brand-700" aria-hidden="true"></i>
+                                                        <span>PJ: {{ $row['pj_nama'] ?? 'Belum ditentukan' }}</span>
                                                     </p>
                                                 </td>
 

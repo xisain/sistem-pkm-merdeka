@@ -11,6 +11,7 @@ use App\Http\Controllers\Master\PegawaiController;
 use App\Http\Controllers\Master\UnitController;
 use App\Http\Controllers\Spm\SpmCapaianController;
 use App\Http\Controllers\Spm\SpmDashboardController;
+use App\Http\Controllers\Spm\SpmLaporanController;
 use App\Http\Controllers\Spm\SpmMasterController;
 use App\Http\Controllers\Spm\SpmRekapController;
 use App\Http\Controllers\Spm\SpmTargetController;
@@ -107,13 +108,27 @@ $registerSpmRoutes = static function (): void {
         Route::get('/', [SpmDashboardController::class, 'index'])->name('dashboard');
         Route::get('/rekap', [SpmRekapController::class, 'index'])->name('rekap.index');
         Route::get('/rekap/export', [SpmRekapController::class, 'export'])->name('rekap.export');
+        Route::get('/laporan', [SpmLaporanController::class, 'index'])->name('laporan.index');
+        Route::get('/laporan/{indikator}', [SpmLaporanController::class, 'show'])->name('laporan.show');
+
+        // Input capaian & upload/hapus bukti (admin/programmer/kapus/kepala_tu atau PJ indikator terkait)
+        Route::get('/capaian', [SpmCapaianController::class, 'index'])->name('capaian.index');
+        Route::put('/capaian', [SpmCapaianController::class, 'upsert'])
+            ->middleware('throttle:spm-write')
+            ->name('capaian.upsert');
+        Route::post('/capaian/{indikator}/bukti', [SpmCapaianController::class, 'storeBukti'])
+            ->middleware('throttle:spm-write')
+            ->name('capaian.bukti.store');
+        Route::delete('/capaian/bukti/{bukti}', [SpmCapaianController::class, 'destroyBukti'])
+            ->middleware('throttle:spm-write')
+            ->name('capaian.bukti.destroy');
 
         // Pengelola operasional & pimpinan
         Route::middleware('role:admin,programmer,kapus,kepala_tu')->group(function (): void {
-            Route::get('/capaian', [SpmCapaianController::class, 'index'])->name('capaian.index');
-            Route::put('/capaian', [SpmCapaianController::class, 'upsert'])
-                ->middleware('throttle:spm-write')
-                ->name('capaian.upsert');
+            Route::get('/capaian/bukti/{bukti}/download', [SpmCapaianController::class, 'downloadBukti'])
+                ->name('capaian.bukti.download');
+            Route::get('/capaian/bukti/{bukti}/preview', [SpmCapaianController::class, 'previewBukti'])
+                ->name('capaian.bukti.preview');
             Route::post('/periode/kunci', [SpmCapaianController::class, 'lockPeriode'])
                 ->middleware('throttle:spm-write')
                 ->name('periode.lock');

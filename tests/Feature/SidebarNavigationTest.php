@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Role;
+use App\Models\Spm\SpmIndikator;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
@@ -47,6 +48,7 @@ class SidebarNavigationTest extends TestCase
         $response->assertSeeText('Dashboard SPM');
         $response->assertSeeText('Input Capaian');
         $response->assertSeeText('Target Sasaran');
+        $response->assertSeeText('Laporan Bulanan');
         $response->assertSeeText('Rekap Matriks');
         $response->assertSeeText('Master Indikator');
         $response->assertSeeText('dr. Siti Rahma');
@@ -62,9 +64,28 @@ class SidebarNavigationTest extends TestCase
         $response->assertOk();
         $response->assertSeeText('SPM Kesehatan');
         $response->assertSeeText('Dashboard SPM');
+        $response->assertSeeText('Laporan Bulanan');
         $response->assertSeeText('Rekap Matriks');
         $response->assertSee(route('pegawai.spm.dashboard'), false);
         $response->assertDontSeeText('Input Capaian');
+        $response->assertDontSeeText('Target Sasaran');
+        $response->assertDontSeeText('Master Indikator');
+    }
+
+    public function test_pj_pegawai_sees_input_capaian_in_sidebar(): void
+    {
+        $pj = $this->createUserWithRole('pegawai', 'PJ Indikator');
+        SpmIndikator::factory()->create([
+            'kode' => 'SPM-01',
+            'pj_user_id' => $pj->id,
+            'is_active' => true,
+        ]);
+
+        $response = $this->actingAs($pj)->get(route('pegawai.dashboard'));
+
+        $response->assertOk();
+        $response->assertSeeText('Input Capaian');
+        $response->assertSee(route('pegawai.spm.capaian.index'), false);
         $response->assertDontSeeText('Target Sasaran');
         $response->assertDontSeeText('Master Indikator');
     }
