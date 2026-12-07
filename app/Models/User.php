@@ -75,10 +75,10 @@ class User extends Authenticatable
     public function homeUrl(): string
     {
         return match ($this->role?->slug) {
-            'admin' => route('admin.pegawai.index'),
-            'programmer' => route('programmer.spm.dashboard'),
-            'kapus' => route('kepala-puskesmas.pegawai.index'),
-            'kepala_tu' => route('kepala-tu.pegawai.index'),
+            'admin' => route('admin.dashboard'),
+            'programmer' => route('programmer.dashboard'),
+            'kapus' => route('kepala-puskesmas.dashboard'),
+            'kepala_tu' => route('kepala-tu.dashboard'),
             'pegawai' => route('pegawai.dashboard'),
             default => route('dashboard'),
         };

@@ -1,5 +1,13 @@
 @php
-    $isDashboardActive = request()->routeIs('dashboard', 'home');
+    $isDashboardActive = request()->routeIs(
+        'dashboard',
+        'home',
+        'admin.dashboard',
+        'kepala-puskesmas.dashboard',
+        'kepala-tu.dashboard',
+        'programmer.dashboard',
+        'pegawai.dashboard',
+    );
 @endphp
 
 <aside

@@ -13,10 +13,10 @@ class AuthRoleLoginTest extends TestCase
 {
     use RefreshDatabase;
 
-    #[TestWith(['admin', 'admin.pegawai.index'])]
-    #[TestWith(['programmer', 'programmer.spm.dashboard'])]
-    #[TestWith(['kapus', 'kepala-puskesmas.pegawai.index'])]
-    #[TestWith(['kepala_tu', 'kepala-tu.pegawai.index'])]
+    #[TestWith(['admin', 'admin.dashboard'])]
+    #[TestWith(['programmer', 'programmer.dashboard'])]
+    #[TestWith(['kapus', 'kepala-puskesmas.dashboard'])]
+    #[TestWith(['kepala_tu', 'kepala-tu.dashboard'])]
     #[TestWith(['pegawai', 'pegawai.dashboard'])]
     public function test_redirects_authenticated_user_to_role_specific_landing_route_on_login(
         string $roleSlug,
@@ -96,6 +96,10 @@ class AuthRoleLoginTest extends TestCase
             ->assertForbidden();
 
         $this->actingAs($programmerUser)
+            ->get(route('programmer.dashboard'))
+            ->assertOk();
+
+        $this->actingAs($programmerUser)
             ->get(route('programmer.spm.dashboard'))
             ->assertOk();
     }
@@ -112,10 +116,10 @@ class AuthRoleLoginTest extends TestCase
             ->assertRedirect(route('login'));
     }
 
-    #[TestWith(['admin', 'admin.pegawai.index'])]
-    #[TestWith(['programmer', 'programmer.spm.dashboard'])]
-    #[TestWith(['kapus', 'kepala-puskesmas.pegawai.index'])]
-    #[TestWith(['kepala_tu', 'kepala-tu.pegawai.index'])]
+    #[TestWith(['admin', 'admin.dashboard'])]
+    #[TestWith(['programmer', 'programmer.dashboard'])]
+    #[TestWith(['kapus', 'kepala-puskesmas.dashboard'])]
+    #[TestWith(['kepala_tu', 'kepala-tu.dashboard'])]
     #[TestWith(['pegawai', 'pegawai.dashboard'])]
     public function test_redirects_authenticated_user_from_home_to_role_specific_landing_route(
         string $roleSlug,

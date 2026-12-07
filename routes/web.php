@@ -5,6 +5,7 @@ use App\Http\Controllers\Absensi\AbsensiController;
 use App\Http\Controllers\Absensi\AbsensiPengajuanController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\Dashboard\RoleDashboardController;
 use App\Http\Controllers\Master\JabatanController;
 use App\Http\Controllers\Master\LokasiController;
 use App\Http\Controllers\Master\PegawaiController;
@@ -176,6 +177,7 @@ Route::middleware(['auth'])->group(function () use ($registerAbsensiRoutes, $reg
         ->name('admin.')
         ->middleware('role:admin')
         ->group(function () use ($registerAbsensiRoutes, $registerPegawaiRoutes, $registerSpmRoutes) {
+            Route::get('/', [RoleDashboardController::class, 'admin'])->name('dashboard');
             $registerPegawaiRoutes();
             Route::resource('unit', UnitController::class);
             Route::resource('jabatan', JabatanController::class);
@@ -189,6 +191,7 @@ Route::middleware(['auth'])->group(function () use ($registerAbsensiRoutes, $reg
         ->name('programmer.')
         ->middleware('role:programmer')
         ->group(function () use ($registerAbsensiRoutes, $registerSpmRoutes) {
+            Route::get('/', [RoleDashboardController::class, 'programmer'])->name('dashboard');
             $registerAbsensiRoutes();
             $registerSpmRoutes();
         });
@@ -197,6 +200,7 @@ Route::middleware(['auth'])->group(function () use ($registerAbsensiRoutes, $reg
         ->name('kepala-puskesmas.')
         ->middleware('role:kapus')
         ->group(function () use ($registerAbsensiRoutes, $registerPegawaiRoutes, $registerSpmRoutes) {
+            Route::get('/', [RoleDashboardController::class, 'kapus'])->name('dashboard');
             $registerPegawaiRoutes();
             $registerAbsensiRoutes();
             $registerSpmRoutes();
@@ -206,6 +210,7 @@ Route::middleware(['auth'])->group(function () use ($registerAbsensiRoutes, $reg
         ->name('kepala-tu.')
         ->middleware('role:kepala_tu')
         ->group(function () use ($registerAbsensiRoutes, $registerPegawaiRoutes, $registerSpmRoutes) {
+            Route::get('/', [RoleDashboardController::class, 'kepalaTu'])->name('dashboard');
             $registerPegawaiRoutes();
             $registerAbsensiRoutes();
             $registerSpmRoutes();
@@ -215,9 +220,7 @@ Route::middleware(['auth'])->group(function () use ($registerAbsensiRoutes, $reg
         ->name('pegawai.')
         ->middleware('role:pegawai')
         ->group(function () use ($registerAbsensiRoutes, $registerSpmRoutes) {
-            Route::get('/', function () {
-                return view('master.dashboard');
-            })->name('dashboard');
+            Route::get('/', [RoleDashboardController::class, 'pegawai'])->name('dashboard');
             $registerAbsensiRoutes();
             $registerSpmRoutes();
         });

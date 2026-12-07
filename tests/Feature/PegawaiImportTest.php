@@ -201,7 +201,7 @@ class PegawaiImportTest extends TestCase
         $this->post(route('login'), [
             'username' => 'siti.rahma',
             'password' => 'rahasia123',
-        ])->assertRedirect(route('kepala-puskesmas.pegawai.index'));
+        ])->assertRedirect(route('kepala-puskesmas.dashboard'));
 
         $this->assertAuthenticatedAs($sitiUser);
     }
