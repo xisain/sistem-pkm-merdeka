@@ -266,12 +266,14 @@ class SpmKalkulasiServiceTest extends TestCase
         $this->assertSame(0, $matriks['bulan_totals'][2]);
         $this->assertSame(180, $matriks['bulan_totals'][6]);
         $this->assertSame(60, $matriks['bulan_totals'][12]);
+        $this->assertSame([1 => 120, 2 => 180, 3 => 0, 4 => 60], $matriks['triwulan_totals']);
 
         $firstMatriksRow = $matriks['rows'][0];
         $this->assertSame(10, $firstMatriksRow['bulan_values'][1]);
         $this->assertSame(0, $firstMatriksRow['bulan_values'][2]);
         $this->assertSame(15, $firstMatriksRow['bulan_values'][6]);
         $this->assertSame(5, $firstMatriksRow['bulan_values'][12]);
+        $this->assertSame([1 => 10, 2 => 15, 3 => 0, 4 => 5], $firstMatriksRow['triwulan_values']);
         $this->assertSame(30, $firstMatriksRow['total_ytd']);
         $this->assertSame(100, $firstMatriksRow['target_tahunan']);
         $this->assertSame(30.0, $firstMatriksRow['persen_ytd']);

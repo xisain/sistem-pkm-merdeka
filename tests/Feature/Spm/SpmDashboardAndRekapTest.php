@@ -262,11 +262,21 @@ class SpmDashboardAndRekapTest extends TestCase
             $response->assertSeeText($monthAbbr);
         }
 
+        foreach (['Triwulan I', 'Triwulan II', 'Triwulan III', 'Triwulan IV', 'TW I', 'TW II', 'TW III', 'TW IV'] as $quarterLabel) {
+            $response->assertSeeText($quarterLabel);
+        }
+
+        $response->assertSee(route('pegawai.spm.rekap.export', ['tahun' => 2026]));
+        foreach ([1, 2, 3, 4] as $quarterNumber) {
+            $response->assertSee(route('pegawai.spm.rekap.export', ['tahun' => 2026, 'triwulan' => $quarterNumber]));
+        }
+
         $response->assertSeeText('Total YTD');
         $response->assertSeeText('Target');
         $response->assertSeeText('% YTD');
         $response->assertSeeText('Kategori');
         $response->assertSeeText('Unduh CSV');
+        $response->assertSeeText('Semua (Jan–Des)');
         $response->assertSeeText('SPM-01');
         $response->assertSeeText('SPM-12');
         $response->assertSeeText('120');
@@ -344,15 +354,19 @@ class SpmDashboardAndRekapTest extends TestCase
             'Jan',
             'Feb',
             'Mar',
+            'TW I',
             'Apr',
             'Mei',
             'Jun',
+            'TW II',
             'Jul',
             'Agu',
             'Sep',
+            'TW III',
             'Okt',
             'Nov',
             'Des',
+            'TW IV',
             'Total YTD',
             'Target Tahunan',
             '% YTD',
@@ -363,18 +377,170 @@ class SpmDashboardAndRekapTest extends TestCase
         $this->assertSame('SPM-01', $parsedRows[1][1]);
         $this->assertSame("'=SUM(A1:A2)", $parsedRows[1][2]);
         $this->assertSame('50', $parsedRows[1][7]); // Mar
-        $this->assertSame('50', $parsedRows[1][17]); // Total YTD
-        $this->assertSame('200', $parsedRows[1][18]); // Target Tahunan
-        $this->assertSame('25%', $parsedRows[1][19]); // % YTD
-        $this->assertSame('Perlu Perhatian', $parsedRows[1][20]);
+        $this->assertSame('50', $parsedRows[1][8]); // TW I
+        $this->assertSame('50', $parsedRows[1][21]); // Total YTD
+        $this->assertSame('200', $parsedRows[1][22]); // Target Tahunan
+        $this->assertSame('25%', $parsedRows[1][23]); // % YTD
+        $this->assertSame('Perlu Perhatian', $parsedRows[1][24]);
 
         $this->assertSame("'+cmd|' /C calc'!A0", $parsedRows[2][2]);
         $this->assertSame("'-2+3", $parsedRows[3][4]);
         $this->assertSame("'@SUM(1+1)*cmd", $parsedRows[4][4]);
         $this->assertSame("'\tHYPERLINK(\"http://evil.test\")", $parsedRows[5][2]);
         $this->assertSame("'\r=1+1", $parsedRows[6][2]);
-        $this->assertSame('—', $parsedRows[2][19]);
-        $this->assertSame('Belum Ada Target', $parsedRows[2][20]);
+        $this->assertSame('—', $parsedRows[2][23]);
+        $this->assertSame('Belum Ada Target', $parsedRows[2][24]);
+    }
+
+    public function test_rekap_export_streams_per_triwulan_csv_with_quarter_totals_ytd_and_proportional_kategori(): void
+    {
+        $this->seed(UnitSeeders::class);
+        $this->seed(SpmSeeder::class);
+        $pegawai = $this->createUserWithRole('pegawai');
+
+        $spm01 = SpmIndikator::query()->where('kode', 'SPM-01')->firstOrFail();
+
+        SpmTargetTahunan::factory()->create([
+            'indikator_id' => $spm01->id,
+            'tahun' => 2026,
+            'jumlah_sasaran' => 200,
+        ]);
+
+        // TW I: Jan (20) + Mar (30) = 50 (25% -> Tercapai at Q1 proportional 25%)
+        SpmCapaianBulanan::factory()->create([
+            'indikator_id' => $spm01->id,
+            'tahun' => 2026,
+            'bulan' => 1,
+            'jumlah_dilayani' => 20,
+        ]);
+        SpmCapaianBulanan::factory()->create([
+            'indikator_id' => $spm01->id,
+            'tahun' => 2026,
+            'bulan' => 3,
+            'jumlah_dilayani' => 30,
+        ]);
+
+        // TW II: Apr (25) + Jun (25) = 50; YTD s.d. Jun = 100 (50% -> Tercapai at Q2 proportional 50%)
+        SpmCapaianBulanan::factory()->create([
+            'indikator_id' => $spm01->id,
+            'tahun' => 2026,
+            'bulan' => 4,
+            'jumlah_dilayani' => 25,
+        ]);
+        SpmCapaianBulanan::factory()->create([
+            'indikator_id' => $spm01->id,
+            'tahun' => 2026,
+            'bulan' => 6,
+            'jumlah_dilayani' => 25,
+        ]);
+
+        // TW III: Jul (40) must NOT leak into TW I or TW II YTD
+        SpmCapaianBulanan::factory()->create([
+            'indikator_id' => $spm01->id,
+            'tahun' => 2026,
+            'bulan' => 7,
+            'jumlah_dilayani' => 40,
+        ]);
+
+        $parseCsv = function (string $csvContent): array {
+            $this->assertStringStartsWith("\xEF\xBB\xBF", $csvContent);
+            $handle = fopen('php://temp', 'r+');
+            $this->assertNotFalse($handle);
+            fwrite($handle, substr($csvContent, 3));
+            rewind($handle);
+
+            $rows = [];
+            while (($row = fgetcsv($handle)) !== false) {
+                $rows[] = $row;
+            }
+            fclose($handle);
+
+            return $rows;
+        };
+
+        // Triwulan I
+        $tw1Response = $this->actingAs($pegawai)->get(route('pegawai.spm.rekap.export', [
+            'tahun' => 2026,
+            'triwulan' => 1,
+        ]));
+        $tw1Response->assertOk();
+        $this->assertStringContainsString('rekap-spm-2026-tw1.csv', (string) $tw1Response->headers->get('Content-Disposition'));
+
+        $tw1Rows = $parseCsv($tw1Response->streamedContent());
+        $this->assertCount(13, $tw1Rows);
+        $this->assertSame([
+            'No',
+            'Kode',
+            'Nama Indikator',
+            'Klaster ILP',
+            'Satuan Sasaran',
+            'Jan',
+            'Feb',
+            'Mar',
+            'Total TW I',
+            '% TW I',
+            'Total YTD',
+            'Target Tahunan',
+            '% YTD',
+            'Kategori',
+        ], $tw1Rows[0]);
+        $this->assertSame('SPM-01', $tw1Rows[1][1]);
+        $this->assertSame('20', $tw1Rows[1][5]); // Jan
+        $this->assertSame('0', $tw1Rows[1][6]); // Feb
+        $this->assertSame('30', $tw1Rows[1][7]); // Mar
+        $this->assertSame('50', $tw1Rows[1][8]); // Total TW I
+        $this->assertSame('25%', $tw1Rows[1][9]); // % TW I
+        $this->assertSame('50', $tw1Rows[1][10]); // Total YTD
+        $this->assertSame('200', $tw1Rows[1][11]); // Target Tahunan
+        $this->assertSame('25%', $tw1Rows[1][12]); // % YTD
+        $this->assertSame('Tercapai', $tw1Rows[1][13]);
+
+        // Triwulan II
+        $tw2Response = $this->actingAs($pegawai)->get(route('pegawai.spm.rekap.export', [
+            'tahun' => 2026,
+            'triwulan' => 2,
+        ]));
+        $tw2Response->assertOk();
+        $this->assertStringContainsString('rekap-spm-2026-tw2.csv', (string) $tw2Response->headers->get('Content-Disposition'));
+
+        $tw2Rows = $parseCsv($tw2Response->streamedContent());
+        $this->assertSame([
+            'No',
+            'Kode',
+            'Nama Indikator',
+            'Klaster ILP',
+            'Satuan Sasaran',
+            'Apr',
+            'Mei',
+            'Jun',
+            'Total TW II',
+            '% TW II',
+            'Total YTD',
+            'Target Tahunan',
+            '% YTD',
+            'Kategori',
+        ], $tw2Rows[0]);
+        $this->assertSame('25', $tw2Rows[1][5]); // Apr
+        $this->assertSame('0', $tw2Rows[1][6]); // Mei
+        $this->assertSame('25', $tw2Rows[1][7]); // Jun
+        $this->assertSame('50', $tw2Rows[1][8]); // Total TW II
+        $this->assertSame('25%', $tw2Rows[1][9]); // % TW II
+        $this->assertSame('100', $tw2Rows[1][10]); // Total YTD (Jan+Mar+Apr+Jun, Jul excluded)
+        $this->assertSame('200', $tw2Rows[1][11]); // Target Tahunan
+        $this->assertSame('50%', $tw2Rows[1][12]); // % YTD
+        $this->assertSame('Tercapai', $tw2Rows[1][13]);
+
+        // Invalid triwulan falls back safely to full-year export
+        foreach ([9, 'abc'] as $invalidTriwulan) {
+            $fallbackResponse = $this->actingAs($pegawai)->get(route('pegawai.spm.rekap.export', [
+                'tahun' => 2026,
+                'triwulan' => $invalidTriwulan,
+            ]));
+            $fallbackResponse->assertOk();
+            $this->assertStringContainsString('rekap-spm-2026.csv', (string) $fallbackResponse->headers->get('Content-Disposition'));
+            $fallbackRows = $parseCsv($fallbackResponse->streamedContent());
+            $this->assertCount(25, $fallbackRows[0]);
+        }
     }
 
     public function test_sanitize_csv_cell_neutralizes_all_dangerous_leading_characters_and_preserves_safe_values(): void

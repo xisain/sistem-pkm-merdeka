@@ -34,7 +34,7 @@
                     Laporan Bulanan SPM — {{ $namaBulan }} {{ $tahun }}
                 </h1>
                 <p class="text-sm text-ttdk-neutral-600 mt-1">
-                    Laporan terpadu seluruh indikator SPM Puskesmas Merdeka lengkap dengan Penanggung Jawab, capaian kumulatif, kendala, RTL, dan lampiran bukti.
+                    Ringkasan capaian bulanan seluruh indikator SPM Puskesmas Merdeka. Klik <strong class="font-semibold text-ttdk-neutral-800">Detail</strong> pada indikator untuk melihat tren 12 bulan, kendala, RTL, dan berkas bukti.
                 </p>
             </div>
 
@@ -140,8 +140,8 @@
         </section>
 
         {{-- Daftar Laporan Semua Indikator --}}
-        <section class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm overflow-hidden">
-            @if ($filteredRows->isEmpty())
+        @if ($filteredRows->isEmpty())
+            <section class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm overflow-hidden">
                 <div class="px-6 py-12 text-center max-w-lg mx-auto space-y-3">
                     <div class="w-12 h-12 rounded-2xl bg-ttdk-brand-subtle text-ttdk-brand-700 flex items-center justify-center mx-auto">
                         <i class="fa-solid fa-file-lines text-lg" aria-hidden="true"></i>
@@ -153,150 +153,200 @@
                         Belum ada indikator SPM aktif untuk Klaster ILP yang dipilih pada periode {{ $namaBulan }} {{ $tahun }}.
                     </p>
                 </div>
-            @else
-                <div class="divide-y divide-ttdk-neutral-100">
-                    @foreach ($filteredRows as $row)
-                        @php
-                            $kategori = $row['kategori'];
-                            $buktiList = $row['bukti_list'] ?? collect();
-                        @endphp
-                        <article class="p-4 sm:p-6 space-y-4">
-                            <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-                                <div class="space-y-1.5">
-                                    <div class="flex flex-wrap items-center gap-2">
-                                        <span class="inline-flex items-center rounded-lg bg-ttdk-brand-subtle px-2.5 py-0.5 font-mono text-xs font-bold text-ttdk-brand-700 tabular-nums">
-                                            {{ $row['kode'] }}
-                                        </span>
-                                        <span class="text-xs font-semibold text-ttdk-neutral-600">
-                                            {{ $row['klaster_nama'] }}
-                                        </span>
-                                        <span class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold {{ $kategori->badgeClasses() }}">
+            </section>
+        @else
+            {{-- Tabel Desktop & Print --}}
+            <section class="hidden md:block print:block bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs sm:text-sm text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-ttdk-neutral-200 bg-ttdk-neutral-50 text-xs font-bold text-ttdk-neutral-700 uppercase tracking-wider">
+                                <th scope="col" class="px-4 py-3.5 min-w-72">
+                                    Indikator SPM
+                                </th>
+                                <th scope="col" class="px-3.5 py-3.5 text-right whitespace-nowrap tabular-nums">
+                                    Target
+                                </th>
+                                <th scope="col" class="px-3.5 py-3.5 text-right whitespace-nowrap tabular-nums">
+                                    Bulan {{ $namaBulan }}
+                                </th>
+                                <th scope="col" class="px-3.5 py-3.5 text-right whitespace-nowrap tabular-nums bg-ttdk-brand-subtle/30 text-ttdk-black">
+                                    YTD
+                                </th>
+                                <th scope="col" class="px-3.5 py-3.5 text-right whitespace-nowrap tabular-nums">
+                                    % YTD
+                                </th>
+                                <th scope="col" class="px-3.5 py-3.5 text-right whitespace-nowrap tabular-nums">
+                                    Gap
+                                </th>
+                                <th scope="col" class="px-3.5 py-3.5 whitespace-nowrap">
+                                    Kategori
+                                </th>
+                                <th scope="col" class="px-3.5 py-3.5 text-center whitespace-nowrap">
+                                    Bukti
+                                </th>
+                                <th scope="col" class="px-4 py-3.5 text-right whitespace-nowrap print:hidden">
+                                    Aksi
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-ttdk-neutral-100">
+                            @foreach ($filteredRows as $row)
+                                @php
+                                    $kategori = $row['kategori'];
+                                @endphp
+                                <tr class="hover:bg-ttdk-neutral-50 transition-colors align-middle">
+                                    <td class="px-4 py-3.5">
+                                        <div class="flex flex-wrap items-center gap-2 mb-1">
+                                            <span class="inline-flex items-center rounded-md bg-ttdk-brand-subtle px-2 py-0.5 font-mono text-[11px] font-bold text-ttdk-brand-700 tabular-nums">
+                                                {{ $row['kode'] }}
+                                            </span>
+                                            <span class="text-[11px] font-medium text-ttdk-neutral-600">
+                                                {{ $row['klaster_nama'] }}
+                                            </span>
+                                        </div>
+                                        <p class="font-semibold text-ttdk-black leading-snug">
+                                            {{ $row['nama_indikator'] }}
+                                        </p>
+                                        <p class="text-xs text-ttdk-neutral-600 mt-1">
+                                            <i class="fa-solid fa-user-check text-[10px] mr-1 text-ttdk-brand-700" aria-hidden="true"></i>
+                                            <span>PJ: <strong class="font-semibold text-ttdk-neutral-800">{{ $row['pj_nama'] }}</strong></span>
+                                            <span class="mx-1.5 text-ttdk-neutral-300">·</span>
+                                            <span>{{ $row['satuan_sasaran'] }}</span>
+                                        </p>
+                                    </td>
+
+                                    <td class="px-3.5 py-3.5 text-right font-semibold text-ttdk-neutral-800 tabular-nums whitespace-nowrap">
+                                        {{ $row['target_tahunan'] > 0 ? number_format($row['target_tahunan'], 0, ',', '.') : '—' }}
+                                    </td>
+
+                                    <td class="px-3.5 py-3.5 text-right font-medium text-ttdk-black tabular-nums whitespace-nowrap">
+                                        {{ number_format($row['capaian_bulan'], 0, ',', '.') }}
+                                    </td>
+
+                                    <td class="px-3.5 py-3.5 text-right font-bold text-ttdk-black bg-ttdk-brand-subtle/20 tabular-nums whitespace-nowrap">
+                                        {{ number_format($row['capaian_ytd'], 0, ',', '.') }}
+                                    </td>
+
+                                    <td class="px-3.5 py-3.5 text-right font-bold text-ttdk-brand-700 tabular-nums whitespace-nowrap">
+                                        {{ $formatPersen($row['persen_ytd']) }}
+                                    </td>
+
+                                    <td class="px-3.5 py-3.5 text-right font-semibold text-ttdk-neutral-800 tabular-nums whitespace-nowrap">
+                                        {{ $row['target_tahunan'] > 0 ? number_format($row['gap_sasaran'], 0, ',', '.') : '—' }}
+                                    </td>
+
+                                    <td class="px-3.5 py-3.5 whitespace-nowrap">
+                                        <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold {{ $kategori->badgeClasses() }}">
                                             <i class="{{ $kategori->iconClass() }} text-[10px]" aria-hidden="true"></i>
                                             <span>{{ $kategori->label() }}</span>
                                         </span>
-                                    </div>
+                                    </td>
 
-                                    <h2 class="text-base font-bold text-ttdk-black">
-                                        {{ $row['nama_indikator'] }}
-                                    </h2>
+                                    <td class="px-3.5 py-3.5 text-center whitespace-nowrap">
+                                        @if ($row['bukti_count'] > 0)
+                                            <span class="inline-flex items-center gap-1 rounded-full bg-ttdk-info-100 text-ttdk-info-700 px-2.5 py-1 text-xs font-bold tabular-nums">
+                                                <i class="fa-solid fa-paperclip text-[10px]" aria-hidden="true"></i>
+                                                <span>{{ $row['bukti_count'] }} Berkas</span>
+                                            </span>
+                                        @endif
+                                    </td>
 
-                                    <p class="text-xs text-ttdk-neutral-600">
-                                        <i class="fa-solid fa-user-check text-[10px] mr-1 text-ttdk-brand-700" aria-hidden="true"></i>
-                                        <span>PJ Indikator: <strong class="text-ttdk-neutral-800">{{ $row['pj_nama'] }}</strong></span>
-                                        <span class="mx-1.5 text-ttdk-neutral-300">·</span>
-                                        <span>Satuan: {{ $row['satuan_sasaran'] }}</span>
-                                    </p>
-                                </div>
-
-                                <div class="flex flex-wrap items-center gap-2 shrink-0 print:hidden">
-                                    <a
-                                        href="{{ route("{$routePrefix}.laporan.show", ['indikator' => $row['indikator_id'], 'tahun' => $tahun, 'bulan' => $bulan]) }}"
-                                        class="min-h-11 sm:min-h-10 px-4 py-2 rounded-xl border border-ttdk-brand-600 bg-ttdk-brand-subtle text-xs font-bold text-ttdk-brand-700 hover:bg-ttdk-brand-100 inline-flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-ttdk-brand-600"
-                                    >
-                                        <i class="fa-solid fa-magnifying-glass-chart text-xs" aria-hidden="true"></i>
-                                        <span>Detail Indikator</span>
-                                    </a>
-                                </div>
-                            </div>
-
-                            {{-- Metrik Angka --}}
-                            <dl class="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-ttdk-neutral-50 border border-ttdk-neutral-100 rounded-xl p-3.5 text-xs tabular-nums">
-                                <div>
-                                    <dt class="text-ttdk-neutral-600">Target Tahunan</dt>
-                                    <dd class="text-sm font-bold text-ttdk-black mt-0.5">
-                                        {{ $row['target_tahunan'] > 0 ? number_format($row['target_tahunan'], 0, ',', '.') : '—' }}
-                                    </dd>
-                                </div>
-                                <div>
-                                    <dt class="text-ttdk-neutral-600">Bulan {{ $namaBulan }}</dt>
-                                    <dd class="text-sm font-bold text-ttdk-black mt-0.5">
-                                        {{ number_format($row['capaian_bulan'], 0, ',', '.') }}
-                                    </dd>
-                                </div>
-                                <div>
-                                    <dt class="text-ttdk-neutral-600">Kumulatif YTD</dt>
-                                    <dd class="text-sm font-bold text-ttdk-black mt-0.5">
-                                        {{ number_format($row['capaian_ytd'], 0, ',', '.') }}
-                                    </dd>
-                                </div>
-                                <div>
-                                    <dt class="text-ttdk-neutral-600">Capaian % YTD</dt>
-                                    <dd class="text-sm font-bold text-ttdk-brand-700 mt-0.5">
-                                        {{ $formatPersen($row['persen_ytd']) }}
-                                    </dd>
-                                </div>
-                                <div>
-                                    <dt class="text-ttdk-neutral-600">Gap Sasaran</dt>
-                                    <dd class="text-sm font-bold text-ttdk-neutral-800 mt-0.5">
-                                        {{ $row['target_tahunan'] > 0 ? number_format($row['gap_sasaran'], 0, ',', '.') : '—' }}
-                                    </dd>
-                                </div>
-                            </dl>
-
-                            {{-- Kendala, RTL & Bukti --}}
-                            <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 text-xs">
-                                <div class="rounded-xl border border-ttdk-neutral-100 bg-white p-3">
-                                    <p class="font-bold text-ttdk-neutral-700 mb-1">Kendala Bulan {{ $namaBulan }}</p>
-                                    <p class="text-ttdk-neutral-800 leading-relaxed">
-                                        {{ filled($row['kendala']) ? $row['kendala'] : 'Tidak ada kendala yang dicatat.' }}
-                                    </p>
-                                </div>
-                                <div class="rounded-xl border border-ttdk-neutral-100 bg-white p-3">
-                                    <p class="font-bold text-ttdk-neutral-700 mb-1">Rencana Tindak Lanjut (RTL)</p>
-                                    <p class="text-ttdk-neutral-800 leading-relaxed">
-                                        {{ filled($row['rencana_tindak_lanjut']) ? $row['rencana_tindak_lanjut'] : 'Belum ada RTL yang dicatat.' }}
-                                    </p>
-                                </div>
-                                <div class="rounded-xl border border-ttdk-neutral-100 bg-white p-3 space-y-2">
-                                    <div class="flex items-center justify-between gap-2">
-                                        <p class="font-bold text-ttdk-neutral-700">Lampiran Bukti</p>
-                                        <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums {{ $row['bukti_count'] > 0 ? 'bg-ttdk-info-100 text-ttdk-info-700' : 'bg-ttdk-neutral-100 text-ttdk-neutral-600' }}">
-                                            <i class="fa-solid fa-paperclip text-[10px]" aria-hidden="true"></i>
-                                            <span>{{ $row['bukti_count'] }} Berkas</span>
-                                        </span>
-                                    </div>
-
-                                    @if ($row['bukti_count'] === 0)
-                                        <p class="text-ttdk-neutral-600">Tidak ada berkas bukti terlampir (opsional).</p>
-                                    @elseif (! $canAccessBukti)
-                                        <p class="text-ttdk-neutral-600">
-                                            {{ $row['bukti_count'] }} berkas bukti terlampir (hanya dapat diunduh oleh Pimpinan / Admin).
-                                        </p>
-                                    @else
-                                        <ul class="space-y-1.5 print:hidden">
-                                            @foreach ($buktiList as $bukti)
-                                                <li class="flex items-center justify-between gap-2 text-xs">
-                                                    <span class="truncate text-ttdk-neutral-800 font-medium" title="{{ $bukti->nama_file_asli }}">
-                                                        {{ $bukti->nama_file_asli }}
-                                                    </span>
-                                                    <span class="inline-flex items-center gap-1.5 shrink-0">
-                                                        @if ($bukti->isPreviewable())
-                                                            <a
-                                                                href="{{ route("{$routePrefix}.capaian.bukti.preview", $bukti) }}"
-                                                                target="_blank"
-                                                                rel="noopener noreferrer"
-                                                                class="text-ttdk-brand-700 hover:underline font-semibold"
-                                                            >
-                                                                Pratinjau
-                                                            </a>
-                                                        @endif
-                                                        <a
-                                                            href="{{ route("{$routePrefix}.capaian.bukti.download", $bukti) }}"
-                                                            class="text-ttdk-brand-700 hover:underline font-semibold"
-                                                        >
-                                                            Unduh
-                                                        </a>
-                                                    </span>
-                                                </li>
-                                            @endforeach
-                                        </ul>
-                                    @endif
-                                </div>
-                            </div>
-                        </article>
-                    @endforeach
+                                    <td class="px-4 py-3.5 text-right whitespace-nowrap print:hidden">
+                                        <a
+                                            href="{{ route("{$routePrefix}.laporan.show", ['indikator' => $row['indikator_id'], 'tahun' => $tahun, 'bulan' => $bulan]) }}"
+                                            class="min-h-10 px-3.5 py-2 rounded-xl border border-ttdk-brand-600 bg-ttdk-brand-subtle text-xs font-bold text-ttdk-brand-700 hover:bg-ttdk-brand-100 inline-flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-strong cursor-pointer"
+                                        >
+                                            <i class="fa-solid fa-magnifying-glass-chart text-xs shrink-0" aria-hidden="true"></i>
+                                            <span>Detail</span>
+                                        </a>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
                 </div>
-            @endif
-        </section>
+            </section>
+
+            {{-- Kartu Ringkas Mobile (< md) --}}
+            <section aria-label="Laporan Bulanan SPM Mobile" class="md:hidden print:hidden space-y-3">
+                @foreach ($filteredRows as $row)
+                    @php
+                        $kategori = $row['kategori'];
+                    @endphp
+                    <article class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm p-4 space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="space-y-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="inline-flex items-center rounded-lg bg-ttdk-brand-subtle px-2 py-0.5 font-mono text-xs font-bold text-ttdk-brand-700 tabular-nums">
+                                        {{ $row['kode'] }}
+                                    </span>
+                                    <span class="text-xs text-ttdk-neutral-600">
+                                        {{ $row['klaster_nama'] }}
+                                    </span>
+                                </div>
+                                <h2 class="text-sm font-bold text-ttdk-black leading-snug">
+                                    {{ $row['nama_indikator'] }}
+                                </h2>
+                                <p class="text-xs text-ttdk-neutral-600">
+                                    PJ: <strong class="text-ttdk-neutral-800">{{ $row['pj_nama'] }}</strong> · {{ $row['satuan_sasaran'] }}
+                                </p>
+                            </div>
+
+                            <span class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold shrink-0 {{ $kategori->badgeClasses() }}">
+                                <i class="{{ $kategori->iconClass() }} text-[10px]" aria-hidden="true"></i>
+                                <span>{{ $kategori->label() }}</span>
+                            </span>
+                        </div>
+
+                        <dl class="grid grid-cols-2 gap-2 rounded-xl bg-ttdk-neutral-50 border border-ttdk-neutral-100 p-2.5 text-xs tabular-nums">
+                            <div>
+                                <dt class="text-ttdk-neutral-600">Target</dt>
+                                <dd class="font-bold text-ttdk-black mt-0.5">
+                                    {{ $row['target_tahunan'] > 0 ? number_format($row['target_tahunan'], 0, ',', '.') : '—' }}
+                                </dd>
+                            </div>
+                            <div>
+                                <dt class="text-ttdk-neutral-600">Bulan {{ $namaBulan }}</dt>
+                                <dd class="font-bold text-ttdk-black mt-0.5">
+                                    {{ number_format($row['capaian_bulan'], 0, ',', '.') }}
+                                </dd>
+                            </div>
+                            <div>
+                                <dt class="text-ttdk-neutral-600">Kumulatif YTD</dt>
+                                <dd class="font-bold text-ttdk-black mt-0.5">
+                                    {{ number_format($row['capaian_ytd'], 0, ',', '.') }} ({{ $formatPersen($row['persen_ytd']) }})
+                                </dd>
+                            </div>
+                            <div>
+                                <dt class="text-ttdk-neutral-600">Gap Sasaran</dt>
+                                <dd class="font-bold text-ttdk-neutral-800 mt-0.5">
+                                    {{ $row['target_tahunan'] > 0 ? number_format($row['gap_sasaran'], 0, ',', '.') : '—' }}
+                                </dd>
+                            </div>
+                        </dl>
+
+                        <div class="flex items-center justify-between gap-2 pt-1">
+                            <div>
+                                @if ($row['bukti_count'] > 0)
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-ttdk-info-100 text-ttdk-info-700 px-2.5 py-1 text-[11px] font-bold tabular-nums">
+                                        <i class="fa-solid fa-paperclip text-[10px]" aria-hidden="true"></i>
+                                        <span>{{ $row['bukti_count'] }} Berkas</span>
+                                    </span>
+                                @endif
+                            </div>
+
+                            <a
+                                href="{{ route("{$routePrefix}.laporan.show", ['indikator' => $row['indikator_id'], 'tahun' => $tahun, 'bulan' => $bulan]) }}"
+                                class="min-h-11 px-4 py-2 rounded-xl border border-ttdk-brand-600 bg-ttdk-brand-subtle text-xs font-bold text-ttdk-brand-700 hover:bg-ttdk-brand-100 inline-flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-strong cursor-pointer"
+                            >
+                                <i class="fa-solid fa-magnifying-glass-chart text-xs shrink-0" aria-hidden="true"></i>
+                                <span>Detail</span>
+                            </a>
+                        </div>
+                    </article>
+                @endforeach
+            </section>
+        @endif
     </div>
 @endsection

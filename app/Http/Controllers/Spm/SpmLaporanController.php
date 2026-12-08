@@ -42,7 +42,7 @@ class SpmLaporanController extends Controller
         $unitId = $request->string('unit_id')->trim()->toString();
         $selectedUnitId = $unitId !== '' ? $unitId : null;
 
-        $summary = $this->kalkulasiService->getDashboardSummary($tahun, $bulan, includeBuktiList: true);
+        $summary = $this->kalkulasiService->getDashboardSummary($tahun, $bulan, includeBuktiList: false);
         $allRows = collect($summary['indikator_rows']);
         $filteredRows = $selectedUnitId !== null
             ? $allRows->where('unit_id', $selectedUnitId)->values()
@@ -56,7 +56,6 @@ class SpmLaporanController extends Controller
         $monthOptions = self::MONTH_NAMES;
         $periode = $summary['periode'];
         $kpi = $summary['kpi'];
-        $canAccessBukti = $request->user()?->hasRole('admin', 'programmer', 'kapus', 'kepala_tu') ?? false;
 
         return view('spm.laporan.index', compact(
             'tahun',
@@ -69,7 +68,6 @@ class SpmLaporanController extends Controller
             'filteredRows',
             'periode',
             'kpi',
-            'canAccessBukti',
         ));
     }
 

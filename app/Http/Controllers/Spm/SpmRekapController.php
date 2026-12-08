@@ -53,6 +53,8 @@ class SpmRekapController extends Controller
         $monthAbbreviations = self::MONTH_ABBREVIATIONS;
         $rows = $rekap['rows'];
         $bulanTotals = $rekap['bulan_totals'];
+        $triwulanTotals = $rekap['triwulan_totals'];
+        $triwulanGroups = SpmKalkulasiService::TRIWULAN_GROUPS;
 
         return view('spm.rekap.index', compact(
             'tahun',
@@ -61,17 +63,33 @@ class SpmRekapController extends Controller
             'monthAbbreviations',
             'rows',
             'bulanTotals',
+            'triwulanTotals',
+            'triwulanGroups',
         ));
     }
 
     /**
-     * Export the annual 12-month SPM achievement matrix as a safe CSV download.
+     * Export the annual 12-month or per-triwulan SPM achievement matrix as a safe CSV download.
      */
     public function export(Request $request): StreamedResponse
     {
         [$tahun] = $this->resolveTahun($request);
+        $triwulan = $this->resolveTriwulan($request);
 
-        return $this->exportService->streamRekapBulanan($tahun);
+        return $this->exportService->streamRekapBulanan($tahun, $triwulan);
+    }
+
+    private function resolveTriwulan(Request $request): ?int
+    {
+        $raw = $request->query('triwulan');
+
+        if (! is_scalar($raw) || ! is_numeric((string) $raw)) {
+            return null;
+        }
+
+        $triwulan = (int) $raw;
+
+        return isset(SpmKalkulasiService::TRIWULAN_GROUPS[$triwulan]) ? $triwulan : null;
     }
 
     /**

@@ -13,6 +13,16 @@ use Illuminate\Support\Collection;
 class SpmKalkulasiService
 {
     /**
+     * @var array<int, array{short_label: string, full_label: string, range_label: string, months: list<int>}>
+     */
+    public const array TRIWULAN_GROUPS = [
+        1 => ['short_label' => 'TW I', 'full_label' => 'Triwulan I', 'range_label' => 'Jan–Mar', 'months' => [1, 2, 3]],
+        2 => ['short_label' => 'TW II', 'full_label' => 'Triwulan II', 'range_label' => 'Apr–Jun', 'months' => [4, 5, 6]],
+        3 => ['short_label' => 'TW III', 'full_label' => 'Triwulan III', 'range_label' => 'Jul–Sep', 'months' => [7, 8, 9]],
+        4 => ['short_label' => 'TW IV', 'full_label' => 'Triwulan IV', 'range_label' => 'Okt–Des', 'months' => [10, 11, 12]],
+    ];
+
+    /**
      * Hitung ringkasan dashboard SPM terpusat untuk tahun dan bulan acuan.
      *
      * @return array{
@@ -200,6 +210,7 @@ class SpmKalkulasiService
      *         unit_id: ?string,
      *         klaster_nama: string,
      *         bulan_values: array<int, int>,
+     *         triwulan_values: array<int, int>,
      *         total_ytd: int,
      *         target_tahunan: int,
      *         persen_ytd: ?float,
@@ -208,7 +219,8 @@ class SpmKalkulasiService
      *         progress_bar_width: float,
      *         kategori: KategoriCapaianSpm
      *     }>,
-     *     bulan_totals: array<int, int>
+     *     bulan_totals: array<int, int>,
+     *     triwulan_totals: array<int, int>
      * }
      */
     public function getRekapMatriksBulanan(int $tahun): array
@@ -218,6 +230,7 @@ class SpmKalkulasiService
 
         $monthSelects = [];
         $bulanTotals = [];
+        $triwulanTotals = [1 => 0, 2 => 0, 3 => 0, 4 => 0];
 
         for ($m = 1; $m <= 12; $m++) {
             $monthSelects[] = "SUM(CASE WHEN bulan = {$m} THEN jumlah_dilayani ELSE 0 END) as bulan_{$m}";
@@ -245,6 +258,16 @@ class SpmKalkulasiService
                 $bulanTotals[$m] += $value;
             }
 
+            $triwulanValues = [];
+            foreach (self::TRIWULAN_GROUPS as $quarter => $group) {
+                $quarterSum = 0;
+                foreach ($group['months'] as $month) {
+                    $quarterSum += $bulanValues[$month] ?? 0;
+                }
+                $triwulanValues[$quarter] = $quarterSum;
+                $triwulanTotals[$quarter] += $quarterSum;
+            }
+
             $totalYtd = (int) ($aggregate?->total_ytd ?? 0);
             $metrics = $this->buildAchievementMetrics($targetTahunan, $totalYtd, 100.0);
 
@@ -258,6 +281,7 @@ class SpmKalkulasiService
                 'unit_id' => $indikator->unit_id,
                 'klaster_nama' => $indikator->unit?->nama_unit ?? 'Tanpa Klaster ILP',
                 'bulan_values' => $bulanValues,
+                'triwulan_values' => $triwulanValues,
                 'total_ytd' => $totalYtd,
                 'target_tahunan' => $targetTahunan,
                 'persen_ytd' => $metrics['persen_ytd'],
@@ -271,6 +295,7 @@ class SpmKalkulasiService
         return [
             'rows' => $rows,
             'bulan_totals' => $bulanTotals,
+            'triwulan_totals' => $triwulanTotals,
         ];
     }
 

@@ -357,15 +357,23 @@ class SpmPjAndBuktiTest extends TestCase
             'diunggah_oleh' => $pj->id,
         ]);
 
-        // Kapus sees all indicators + Klaster filter + bukti download/preview links
+        // Kapus sees table rows + Klaster + PJ + Bukti badge only when evidence exists (no Kendala, RTL, or file links)
         $allReport = $this->actingAs($kapus)->get(route('kepala-puskesmas.spm.laporan.index', ['tahun' => 2026, 'bulan' => 6]));
         $allReport->assertOk();
         $allReport->assertSeeText('SPM-01');
         $allReport->assertSeeText('SPM-11');
         $allReport->assertSeeText('Bidan Rina');
-        $allReport->assertSeeText('Cuaca ekstrem');
-        $allReport->assertSeeText('rekap-ibu-hamil-juni.pdf');
-        $allReport->assertSee(route('kepala-puskesmas.spm.capaian.bukti.download', $bukti), false);
+        $allReport->assertSeeText('1 Berkas');
+        $allReport->assertSee(route('kepala-puskesmas.spm.laporan.show', [
+            'indikator' => $indikator1,
+            'tahun' => 2026,
+            'bulan' => 6,
+        ]));
+        $allReport->assertDontSeeText('0 Berkas');
+        $allReport->assertDontSeeText('Cuaca ekstrem');
+        $allReport->assertDontSeeText('Posyandu keliling');
+        $allReport->assertDontSeeText('rekap-ibu-hamil-juni.pdf');
+        $allReport->assertDontSee(route('kepala-puskesmas.spm.capaian.bukti.download', $bukti), false);
 
         // Filter by Klaster 2 hides Klaster 4 indicator
         $filtered = $this->actingAs($kapus)->get(route('kepala-puskesmas.spm.laporan.index', [

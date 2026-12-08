@@ -69,13 +69,60 @@
                     </button>
                 </form>
 
-                <a
-                    href="{{ route("{$routePrefix}.rekap.export", ['tahun' => $tahun]) }}"
-                    class="min-h-11 sm:min-h-10 px-4 py-2 rounded-xl bg-ttdk-brand-700 hover:bg-ttdk-brand-800 text-sm font-semibold text-white inline-flex items-center justify-center gap-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-strong"
+                <div
+                    x-data="{ exportOpen: false }"
+                    @keydown.escape.window="exportOpen = false"
+                    class="relative"
                 >
-                    <i class="fa-solid fa-file-csv text-sm shrink-0" aria-hidden="true"></i>
-                    <span>Unduh CSV</span>
-                </a>
+                    <button
+                        type="button"
+                        @click="exportOpen = !exportOpen"
+                        aria-haspopup="menu"
+                        :aria-expanded="exportOpen"
+                        class="min-h-11 sm:min-h-10 px-4 py-2 rounded-xl bg-ttdk-brand-700 hover:bg-ttdk-brand-800 text-sm font-semibold text-white inline-flex items-center justify-center gap-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-strong cursor-pointer"
+                    >
+                        <i class="fa-solid fa-file-csv text-sm shrink-0" aria-hidden="true"></i>
+                        <span>Unduh CSV</span>
+                        <i
+                            class="fa-solid fa-chevron-down text-xs shrink-0 transition-transform"
+                            :class="{ 'rotate-180': exportOpen }"
+                            aria-hidden="true"
+                        ></i>
+                    </button>
+
+                    <div
+                        x-show="exportOpen"
+                        x-cloak
+                        @click.outside="exportOpen = false"
+                        role="menu"
+                        aria-label="Pilihan Export CSV SPM"
+                        class="absolute right-0 mt-2 w-64 rounded-2xl bg-white border border-ttdk-neutral-200 shadow-lg py-1.5 z-30"
+                    >
+                        <a
+                            href="{{ route("{$routePrefix}.rekap.export", ['tahun' => $tahun]) }}"
+                            role="menuitem"
+                            @click="exportOpen = false"
+                            class="flex flex-col px-4 py-2.5 text-sm text-ttdk-black hover:bg-ttdk-brand-subtle/40 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ttdk-brand-strong cursor-pointer"
+                        >
+                            <span class="font-semibold">Semua (Jan–Des)</span>
+                            <span class="text-xs text-ttdk-neutral-600">12 bulan &amp; subtotal TW I–IV</span>
+                        </a>
+
+                        <div class="my-1 border-t border-ttdk-neutral-100" role="separator"></div>
+
+                        @foreach ($triwulanGroups as $quarterNumber => $group)
+                            <a
+                                href="{{ route("{$routePrefix}.rekap.export", ['tahun' => $tahun, 'triwulan' => $quarterNumber]) }}"
+                                role="menuitem"
+                                @click="exportOpen = false"
+                                class="flex items-center justify-between gap-2 px-4 py-2.5 text-sm font-medium text-ttdk-neutral-800 hover:bg-ttdk-brand-subtle/40 hover:text-ttdk-black transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ttdk-brand-strong cursor-pointer"
+                            >
+                                <span>{{ $group['full_label'] }} ({{ $group['range_label'] }})</span>
+                                <span class="text-xs font-bold text-ttdk-brand-700">{{ $group['short_label'] }}</span>
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -121,30 +168,48 @@
                 <div class="overflow-x-auto">
                     <table class="w-full text-xs sm:text-sm text-left border-collapse">
                         <thead>
-                            <tr class="border-b border-ttdk-neutral-100 bg-ttdk-neutral-50 text-xs font-bold text-ttdk-neutral-700 uppercase tracking-wider">
+                            <tr class="border-b border-ttdk-neutral-200 bg-ttdk-neutral-50 text-[11px] font-bold text-ttdk-neutral-700 uppercase tracking-wider">
                                 <th
                                     scope="col"
-                                    class="sticky left-0 bg-ttdk-neutral-50 z-10 px-4 py-3.5 min-w-72 border-r border-ttdk-neutral-100"
+                                    rowspan="2"
+                                    class="sticky left-0 bg-ttdk-neutral-50 z-10 px-4 py-3 min-w-72 border-r border-ttdk-neutral-200 align-bottom"
                                 >
                                     Indikator SPM
                                 </th>
-                                @foreach ($monthAbbreviations as $monthLabel)
-                                    <th scope="col" class="px-3 py-3.5 text-right whitespace-nowrap tabular-nums">
-                                        {{ $monthLabel }}
+                                @foreach ($triwulanGroups as $group)
+                                    <th
+                                        scope="colgroup"
+                                        colspan="4"
+                                        class="px-3 py-2 text-center whitespace-nowrap bg-ttdk-neutral-100/60 border-r border-ttdk-neutral-200"
+                                    >
+                                        {{ $group['full_label'] }}
+                                        <span class="font-medium normal-case text-ttdk-neutral-600">({{ $group['range_label'] }})</span>
                                     </th>
                                 @endforeach
-                                <th scope="col" class="px-3.5 py-3.5 text-right whitespace-nowrap bg-ttdk-brand-subtle/40 text-ttdk-black">
+                                <th scope="col" rowspan="2" class="px-3.5 py-3 text-right whitespace-nowrap bg-ttdk-brand-subtle/40 text-ttdk-black align-bottom">
                                     Total YTD
                                 </th>
-                                <th scope="col" class="px-3.5 py-3.5 text-right whitespace-nowrap">
+                                <th scope="col" rowspan="2" class="px-3.5 py-3 text-right whitespace-nowrap align-bottom">
                                     Target
                                 </th>
-                                <th scope="col" class="px-3.5 py-3.5 text-right whitespace-nowrap">
+                                <th scope="col" rowspan="2" class="px-3.5 py-3 text-right whitespace-nowrap align-bottom">
                                     % YTD
                                 </th>
-                                <th scope="col" class="px-4 py-3.5 whitespace-nowrap">
+                                <th scope="col" rowspan="2" class="px-4 py-3 whitespace-nowrap align-bottom">
                                     Kategori
                                 </th>
+                            </tr>
+                            <tr class="border-b border-ttdk-neutral-200 bg-ttdk-neutral-50 text-xs font-bold text-ttdk-neutral-700 uppercase tracking-wider">
+                                @foreach ($triwulanGroups as $group)
+                                    @foreach ($group['months'] as $monthNumber)
+                                        <th scope="col" class="px-2.5 py-2.5 text-right whitespace-nowrap tabular-nums">
+                                            {{ $monthAbbreviations[$monthNumber] }}
+                                        </th>
+                                    @endforeach
+                                    <th scope="col" class="px-3 py-2.5 text-right whitespace-nowrap tabular-nums bg-ttdk-neutral-100/70 text-ttdk-black border-r border-ttdk-neutral-200">
+                                        {{ $group['short_label'] }}
+                                    </th>
+                                @endforeach
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-ttdk-neutral-100">
@@ -153,7 +218,7 @@
                                     $kategori = $row['kategori'];
                                 @endphp
                                 <tr class="group hover:bg-ttdk-neutral-50 transition-colors align-middle">
-                                    <td class="sticky left-0 bg-white group-hover:bg-ttdk-neutral-50 z-10 px-4 py-3 border-r border-ttdk-neutral-100">
+                                    <td class="sticky left-0 bg-white group-hover:bg-ttdk-neutral-50 z-10 px-4 py-3 border-r border-ttdk-neutral-200">
                                         <div class="flex items-center gap-2 mb-0.5">
                                             <span class="inline-flex items-center rounded-md bg-ttdk-brand-subtle px-2 py-0.5 font-mono text-[11px] font-bold text-ttdk-brand-700 tabular-nums">
                                                 {{ $row['kode'] }}
@@ -167,14 +232,22 @@
                                         </p>
                                     </td>
 
-                                    @for ($m = 1; $m <= 12; $m++)
+                                    @foreach ($triwulanGroups as $quarterNumber => $group)
+                                        @foreach ($group['months'] as $monthNumber)
+                                            @php
+                                                $monthValue = (int) ($row['bulan_values'][$monthNumber] ?? 0);
+                                            @endphp
+                                            <td class="px-2.5 py-3 text-right tabular-nums {{ $monthValue > 0 ? 'text-ttdk-black font-medium' : 'text-ttdk-neutral-600' }}">
+                                                {{ number_format($monthValue, 0, ',', '.') }}
+                                            </td>
+                                        @endforeach
                                         @php
-                                            $monthValue = (int) ($row['bulan_values'][$m] ?? 0);
+                                            $quarterValue = (int) ($row['triwulan_values'][$quarterNumber] ?? 0);
                                         @endphp
-                                        <td class="px-3 py-3 text-right tabular-nums {{ $monthValue > 0 ? 'text-ttdk-black font-medium' : 'text-ttdk-neutral-600' }}">
-                                            {{ number_format($monthValue, 0, ',', '.') }}
+                                        <td class="px-3 py-3 text-right font-bold tabular-nums bg-ttdk-neutral-50/80 border-r border-ttdk-neutral-200 {{ $quarterValue > 0 ? 'text-ttdk-black' : 'text-ttdk-neutral-600' }}">
+                                            {{ number_format($quarterValue, 0, ',', '.') }}
                                         </td>
-                                    @endfor
+                                    @endforeach
 
                                     <td class="px-3.5 py-3 text-right font-bold text-ttdk-black bg-ttdk-brand-subtle/20 tabular-nums">
                                         {{ number_format($row['total_ytd'], 0, ',', '.') }}
@@ -199,14 +272,19 @@
                         </tbody>
                         <tfoot>
                             <tr class="border-t-2 border-ttdk-neutral-200 bg-ttdk-neutral-50 font-bold text-ttdk-black">
-                                <td class="sticky left-0 bg-ttdk-neutral-50 z-10 px-4 py-3 border-r border-ttdk-neutral-100">
+                                <td class="sticky left-0 bg-ttdk-neutral-50 z-10 px-4 py-3 border-r border-ttdk-neutral-200">
                                     Total Layanan per Bulan
                                 </td>
-                                @for ($m = 1; $m <= 12; $m++)
-                                    <td class="px-3 py-3 text-right tabular-nums">
-                                        {{ number_format($bulanTotals[$m] ?? 0, 0, ',', '.') }}
+                                @foreach ($triwulanGroups as $quarterNumber => $group)
+                                    @foreach ($group['months'] as $monthNumber)
+                                        <td class="px-2.5 py-3 text-right tabular-nums">
+                                            {{ number_format($bulanTotals[$monthNumber] ?? 0, 0, ',', '.') }}
+                                        </td>
+                                    @endforeach
+                                    <td class="px-3 py-3 text-right tabular-nums bg-ttdk-neutral-100/70 border-r border-ttdk-neutral-200">
+                                        {{ number_format($triwulanTotals[$quarterNumber] ?? 0, 0, ',', '.') }}
                                     </td>
-                                @endfor
+                                @endforeach
                                 <td class="px-3.5 py-3 text-right bg-ttdk-brand-subtle/40 tabular-nums">
                                     {{ number_format($grandTotalYtd, 0, ',', '.') }}
                                 </td>
@@ -264,16 +342,34 @@
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-4 gap-1.5 text-xs tabular-nums">
-                            @foreach ($monthAbbreviations as $monthNumber => $monthLabel)
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs tabular-nums">
+                            @foreach ($triwulanGroups as $quarterNumber => $group)
                                 @php
-                                    $monthValue = (int) ($row['bulan_values'][$monthNumber] ?? 0);
+                                    $quarterValue = (int) ($row['triwulan_values'][$quarterNumber] ?? 0);
                                 @endphp
-                                <div class="rounded-lg border border-ttdk-neutral-100 px-2 py-1.5 flex items-center justify-between gap-1">
-                                    <span class="text-ttdk-neutral-600 font-medium">{{ $monthLabel }}</span>
-                                    <span class="font-bold {{ $monthValue > 0 ? 'text-ttdk-black' : 'text-ttdk-neutral-600' }}">
-                                        {{ number_format($monthValue, 0, ',', '.') }}
-                                    </span>
+                                <div class="rounded-xl border border-ttdk-neutral-100 bg-ttdk-neutral-50/60 p-2.5 space-y-2">
+                                    <div class="flex items-center justify-between gap-2 border-b border-ttdk-neutral-100 pb-1.5">
+                                        <span class="font-bold text-ttdk-black">
+                                            {{ $group['full_label'] }}
+                                            <span class="font-medium text-ttdk-neutral-600">({{ $group['short_label'] }})</span>
+                                        </span>
+                                        <span class="font-bold {{ $quarterValue > 0 ? 'text-ttdk-brand-700' : 'text-ttdk-neutral-600' }}">
+                                            {{ number_format($quarterValue, 0, ',', '.') }}
+                                        </span>
+                                    </div>
+                                    <div class="grid grid-cols-3 gap-1.5">
+                                        @foreach ($group['months'] as $monthNumber)
+                                            @php
+                                                $monthValue = (int) ($row['bulan_values'][$monthNumber] ?? 0);
+                                            @endphp
+                                            <div class="rounded-lg bg-white border border-ttdk-neutral-100 px-2 py-1 flex items-center justify-between gap-1">
+                                                <span class="text-ttdk-neutral-600 font-medium">{{ $monthAbbreviations[$monthNumber] }}</span>
+                                                <span class="font-bold {{ $monthValue > 0 ? 'text-ttdk-black' : 'text-ttdk-neutral-600' }}">
+                                                    {{ number_format($monthValue, 0, ',', '.') }}
+                                                </span>
+                                            </div>
+                                        @endforeach
+                                    </div>
                                 </div>
                             @endforeach
                         </div>

@@ -7,31 +7,112 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class SpmExportService
 {
     /**
-     * @var list<string>
+     * @var array<int, string>
      */
     private const array MONTH_ABBREVIATIONS = [
-        'Jan',
-        'Feb',
-        'Mar',
-        'Apr',
-        'Mei',
-        'Jun',
-        'Jul',
-        'Agu',
-        'Sep',
-        'Okt',
-        'Nov',
-        'Des',
+        1 => 'Jan',
+        2 => 'Feb',
+        3 => 'Mar',
+        4 => 'Apr',
+        5 => 'Mei',
+        6 => 'Jun',
+        7 => 'Jul',
+        8 => 'Agu',
+        9 => 'Sep',
+        10 => 'Okt',
+        11 => 'Nov',
+        12 => 'Des',
     ];
 
     public function __construct(private readonly SpmKalkulasiService $kalkulasiService) {}
 
     /**
-     * Stream the annual 12-month SPM recap matrix as an Excel-safe UTF-8 BOM CSV.
+     * Stream the annual 12-month (with triwulan subtotals) or per-triwulan SPM recap matrix as an Excel-safe UTF-8 BOM CSV.
      */
-    public function streamRekapBulanan(int $tahun): StreamedResponse
+    public function streamRekapBulanan(int $tahun, ?int $triwulan = null): StreamedResponse
     {
+        $normalizedTriwulan = ($triwulan !== null && isset(SpmKalkulasiService::TRIWULAN_GROUPS[$triwulan]))
+            ? $triwulan
+            : null;
+
         $rekap = $this->kalkulasiService->getRekapMatriksBulanan($tahun);
+
+        if ($normalizedTriwulan !== null) {
+            return $this->streamTriwulanCsv($tahun, $normalizedTriwulan, $rekap['rows']);
+        }
+
+        return $this->streamFullYearCsv($tahun, $rekap['rows']);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     */
+    private function streamFullYearCsv(int $tahun, array $rows): StreamedResponse
+    {
+        $headers = [
+            'No',
+            'Kode',
+            'Nama Indikator',
+            'Klaster ILP',
+            'Satuan Sasaran',
+        ];
+
+        foreach (SpmKalkulasiService::TRIWULAN_GROUPS as $group) {
+            foreach ($group['months'] as $month) {
+                $headers[] = self::MONTH_ABBREVIATIONS[$month];
+            }
+            $headers[] = $group['short_label'];
+        }
+
+        $headers[] = 'Total YTD';
+        $headers[] = 'Target Tahunan';
+        $headers[] = '% YTD';
+        $headers[] = 'Kategori';
+
+        $filename = "rekap-spm-{$tahun}.csv";
+
+        $csvRows = [];
+        foreach ($rows as $index => $row) {
+            $persenFormatted = $row['persen_ytd'] === null
+                ? '—'
+                : $this->formatPersen($row['persen_ytd']);
+
+            $line = [
+                $index + 1,
+                $row['kode'],
+                $row['nama_indikator'],
+                $row['klaster_nama'],
+                $row['satuan_sasaran'],
+            ];
+
+            foreach (SpmKalkulasiService::TRIWULAN_GROUPS as $quarter => $group) {
+                foreach ($group['months'] as $month) {
+                    $line[] = $row['bulan_values'][$month] ?? 0;
+                }
+                $line[] = $row['triwulan_values'][$quarter] ?? 0;
+            }
+
+            $line[] = $row['total_ytd'];
+            $line[] = $row['target_tahunan'];
+            $line[] = $persenFormatted;
+            $line[] = $row['kategori']->label();
+
+            $csvRows[] = $line;
+        }
+
+        return $this->streamCsv($filename, $headers, $csvRows);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     */
+    private function streamTriwulanCsv(int $tahun, int $triwulan, array $rows): StreamedResponse
+    {
+        $group = SpmKalkulasiService::TRIWULAN_GROUPS[$triwulan];
+        $shortLabel = $group['short_label'];
+        $months = $group['months'];
+        $endMonth = $months[2];
+        $targetProporsionalPersen = round(($endMonth / 12) * 100, 2);
 
         $headers = [
             'No',
@@ -39,16 +120,74 @@ class SpmExportService
             'Nama Indikator',
             'Klaster ILP',
             'Satuan Sasaran',
-            ...self::MONTH_ABBREVIATIONS,
-            'Total YTD',
-            'Target Tahunan',
-            '% YTD',
-            'Kategori',
         ];
 
-        $filename = "rekap-spm-{$tahun}.csv";
+        foreach ($months as $month) {
+            $headers[] = self::MONTH_ABBREVIATIONS[$month];
+        }
 
-        return response()->streamDownload(function () use ($headers, $rekap): void {
+        $headers[] = "Total {$shortLabel}";
+        $headers[] = "% {$shortLabel}";
+        $headers[] = 'Total YTD';
+        $headers[] = 'Target Tahunan';
+        $headers[] = '% YTD';
+        $headers[] = 'Kategori';
+
+        $filename = "rekap-spm-{$tahun}-tw{$triwulan}.csv";
+
+        $csvRows = [];
+        foreach ($rows as $index => $row) {
+            $totalTriwulan = (int) ($row['triwulan_values'][$triwulan] ?? 0);
+            $totalYtd = 0;
+            for ($m = 1; $m <= $endMonth; $m++) {
+                $totalYtd += (int) ($row['bulan_values'][$m] ?? 0);
+            }
+
+            $targetTahunan = (int) $row['target_tahunan'];
+            $persenTriwulan = $targetTahunan > 0
+                ? round(($totalTriwulan / $targetTahunan) * 100, 2)
+                : null;
+            $persenYtd = $targetTahunan > 0
+                ? round(($totalYtd / $targetTahunan) * 100, 2)
+                : null;
+            $kategori = $this->kalkulasiService->resolveKategori(
+                $targetTahunan,
+                $persenYtd,
+                $targetProporsionalPersen,
+            );
+
+            $line = [
+                $index + 1,
+                $row['kode'],
+                $row['nama_indikator'],
+                $row['klaster_nama'],
+                $row['satuan_sasaran'],
+            ];
+
+            foreach ($months as $month) {
+                $line[] = $row['bulan_values'][$month] ?? 0;
+            }
+
+            $line[] = $totalTriwulan;
+            $line[] = $persenTriwulan === null ? '—' : $this->formatPersen($persenTriwulan);
+            $line[] = $totalYtd;
+            $line[] = $targetTahunan;
+            $line[] = $persenYtd === null ? '—' : $this->formatPersen($persenYtd);
+            $line[] = $kategori->label();
+
+            $csvRows[] = $line;
+        }
+
+        return $this->streamCsv($filename, $headers, $csvRows);
+    }
+
+    /**
+     * @param  list<string>  $headers
+     * @param  list<list<string|int|float|null>>  $csvRows
+     */
+    private function streamCsv(string $filename, array $headers, array $csvRows): StreamedResponse
+    {
+        return response()->streamDownload(function () use ($headers, $csvRows): void {
             $handle = fopen('php://output', 'w');
 
             if ($handle === false) {
@@ -58,29 +197,8 @@ class SpmExportService
             fwrite($handle, "\xEF\xBB\xBF");
             fputcsv($handle, array_map($this->sanitizeCsvCell(...), $headers));
 
-            foreach ($rekap['rows'] as $index => $row) {
-                $persenFormatted = $row['persen_ytd'] === null
-                    ? '—'
-                    : $this->formatPersen($row['persen_ytd']);
-
-                $line = [
-                    $this->sanitizeCsvCell($index + 1),
-                    $this->sanitizeCsvCell($row['kode']),
-                    $this->sanitizeCsvCell($row['nama_indikator']),
-                    $this->sanitizeCsvCell($row['klaster_nama']),
-                    $this->sanitizeCsvCell($row['satuan_sasaran']),
-                ];
-
-                for ($bulan = 1; $bulan <= 12; $bulan++) {
-                    $line[] = $this->sanitizeCsvCell($row['bulan_values'][$bulan] ?? 0);
-                }
-
-                $line[] = $this->sanitizeCsvCell($row['total_ytd']);
-                $line[] = $this->sanitizeCsvCell($row['target_tahunan']);
-                $line[] = $this->sanitizeCsvCell($persenFormatted);
-                $line[] = $this->sanitizeCsvCell($row['kategori']->label());
-
-                fputcsv($handle, $line);
+            foreach ($csvRows as $row) {
+                fputcsv($handle, array_map($this->sanitizeCsvCell(...), $row));
             }
 
             fclose($handle);
