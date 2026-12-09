@@ -4,8 +4,11 @@ namespace App\Http\Controllers\Absensi;
 
 use App\Enums\Absensi\TingkatAnomali;
 use App\Enums\Absensi\TipeEventAudit;
+use App\Enums\Audit\AksiAuditAktivitas;
+use App\Enums\Audit\ModulAuditAktivitas;
 use App\Http\Controllers\Controller;
 use App\Models\AbsensiAuditLog;
+use App\Services\Audit\ActivityAuditService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -13,6 +16,8 @@ use Illuminate\Http\Request;
 
 class AbsensiAuditController extends Controller
 {
+    public function __construct(private readonly ActivityAuditService $activityAuditService) {}
+
     /**
      * Display attendance security and operational audit logs.
      */
@@ -85,6 +90,16 @@ class AbsensiAuditController extends Controller
                 'ditinjau_oleh' => $user->id,
                 'ditinjau_pada' => now(),
             ]);
+
+            $this->activityAuditService->record(
+                modul: ModulAuditAktivitas::Absensi,
+                aksi: AksiAuditAktivitas::Update,
+                actor: $user,
+                deskripsi: "Menandai log anomali absensi ({$auditLog->tipe_event->label()}) sebagai sudah ditinjau.",
+                subject: $auditLog,
+                subjectLabel: $auditLog->tipe_event->label(),
+                request: $request,
+            );
         }
 
         return back()->with('success', 'Log audit berhasil ditandai sudah ditinjau.');
@@ -98,13 +113,25 @@ class AbsensiAuditController extends Controller
         $user = $request->user()->loadMissing('role');
         abort_unless($user->hasRole('admin', 'kapus', 'kepala_tu'), 403);
 
-        AbsensiAuditLog::query()
+        $updatedCount = AbsensiAuditLog::query()
             ->where('sudah_ditinjau', false)
             ->update([
                 'sudah_ditinjau' => true,
                 'ditinjau_oleh' => $user->id,
                 'ditinjau_pada' => now(),
             ]);
+
+        if ($updatedCount > 0) {
+            $this->activityAuditService->record(
+                modul: ModulAuditAktivitas::Absensi,
+                aksi: AksiAuditAktivitas::Update,
+                actor: $user,
+                deskripsi: "Menandai {$updatedCount} log anomali absensi sebagai sudah ditinjau sekaligus.",
+                subjectLabel: 'Audit Anomali Absensi',
+                metadata: ['jumlah_ditinjau' => $updatedCount],
+                request: $request,
+            );
+        }
 
         return back()->with('success', 'Seluruh log audit yang belum ditinjau berhasil ditandai selesai.');
     }

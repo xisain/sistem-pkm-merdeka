@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers\Master;
 
+use App\Enums\Audit\AksiAuditAktivitas;
+use App\Enums\Audit\ModulAuditAktivitas;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Master\JabatanRequest;
 use App\Models\Master\Jabatan;
+use App\Services\Audit\ActivityAuditService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -13,6 +16,8 @@ use Illuminate\Support\Facades\Route;
 
 class JabatanController extends Controller
 {
+    public function __construct(private readonly ActivityAuditService $activityAuditService) {}
+
     /**
      * Display a listing of the resource.
      */
@@ -49,7 +54,21 @@ class JabatanController extends Controller
      */
     public function store(JabatanRequest $request): RedirectResponse
     {
-        Jabatan::create($request->validated());
+        $jabatan = Jabatan::create($request->validated());
+
+        $this->activityAuditService->record(
+            modul: ModulAuditAktivitas::Master,
+            aksi: AksiAuditAktivitas::Create,
+            actor: $request->user(),
+            deskripsi: "Menambahkan jabatan baru \"{$jabatan->nama_jabatan}\".",
+            subject: $jabatan,
+            subjectLabel: $jabatan->nama_jabatan,
+            changes: $this->activityAuditService->buildDiff([], [
+                'nama_jabatan' => $jabatan->nama_jabatan,
+                'jenis_jabatan' => $jabatan->jenis_jabatan,
+            ], ['nama_jabatan' => 'Nama Jabatan', 'jenis_jabatan' => 'Jenis Jabatan']),
+            request: $request,
+        );
 
         return redirect()
             ->route($this->indexRoute())
@@ -77,7 +96,31 @@ class JabatanController extends Controller
      */
     public function update(JabatanRequest $request, Jabatan $jabatan): RedirectResponse
     {
+        $before = [
+            'nama_jabatan' => $jabatan->nama_jabatan,
+            'jenis_jabatan' => $jabatan->jenis_jabatan,
+        ];
+
         $jabatan->update($request->validated());
+
+        $after = [
+            'nama_jabatan' => $jabatan->nama_jabatan,
+            'jenis_jabatan' => $jabatan->jenis_jabatan,
+        ];
+
+        $this->activityAuditService->record(
+            modul: ModulAuditAktivitas::Master,
+            aksi: AksiAuditAktivitas::Update,
+            actor: $request->user(),
+            deskripsi: "Memperbarui data jabatan \"{$jabatan->nama_jabatan}\".",
+            subject: $jabatan,
+            subjectLabel: $jabatan->nama_jabatan,
+            changes: $this->activityAuditService->buildDiff($before, $after, [
+                'nama_jabatan' => 'Nama Jabatan',
+                'jenis_jabatan' => 'Jenis Jabatan',
+            ]),
+            request: $request,
+        );
 
         return redirect()
             ->route($this->indexRoute())
@@ -87,9 +130,20 @@ class JabatanController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Jabatan $jabatan): RedirectResponse
+    public function destroy(Request $request, Jabatan $jabatan): RedirectResponse
     {
+        $namaJabatan = $jabatan->nama_jabatan;
         $jabatan->delete();
+
+        $this->activityAuditService->record(
+            modul: ModulAuditAktivitas::Master,
+            aksi: AksiAuditAktivitas::Delete,
+            actor: $request->user(),
+            deskripsi: "Menghapus data jabatan \"{$namaJabatan}\".",
+            subject: $jabatan,
+            subjectLabel: $namaJabatan,
+            request: $request,
+        );
 
         return redirect()
             ->route($this->indexRoute())

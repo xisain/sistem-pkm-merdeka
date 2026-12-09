@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Absensi;
 
 use App\Enums\Absensi\TingkatAnomali;
 use App\Enums\Absensi\TipeEventAudit;
+use App\Enums\Audit\AksiAuditAktivitas;
+use App\Enums\Audit\ModulAuditAktivitas;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Absensi\CheckLokasiRequest;
 use App\Http\Requests\Absensi\SubmitAbsensiKeluarRequest;
@@ -19,6 +21,7 @@ use App\Models\User;
 use App\Services\Absensi\AbsensiRekapService;
 use App\Services\Absensi\AbsensiSecurityService;
 use App\Services\Absensi\AbsensiSelfieService;
+use App\Services\Audit\ActivityAuditService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -268,6 +271,16 @@ class AbsensiController extends Controller
                 ? "Presensi masuk berhasil dicatat pada pukul {$jamMasukFormatted} WIB (Terlambat)."
                 : "Presensi masuk berhasil dicatat pada pukul {$jamMasukFormatted} WIB.");
 
+        app(ActivityAuditService::class)->record(
+            modul: ModulAuditAktivitas::Absensi,
+            aksi: AksiAuditAktivitas::Create,
+            actor: $user,
+            deskripsi: "Mencatat presensi masuk pada {$today} pukul {$jamMasukFormatted} WIB ({$absensi->status}).",
+            subject: $absensi,
+            subjectLabel: "Presensi Masuk {$today}",
+            request: $request,
+        );
+
         return response()->json([
             'message' => $message,
             'data' => [
@@ -395,6 +408,16 @@ class AbsensiController extends Controller
         $message = $isPulangCepat
             ? "Presensi keluar berhasil dicatat pada pukul {$jamKeluarFormatted} WIB (Pulang Cepat)."
             : "Presensi keluar berhasil dicatat pada pukul {$jamKeluarFormatted} WIB.";
+
+        app(ActivityAuditService::class)->record(
+            modul: ModulAuditAktivitas::Absensi,
+            aksi: AksiAuditAktivitas::Update,
+            actor: $user,
+            deskripsi: "Mencatat presensi keluar pada {$today} pukul {$jamKeluarFormatted} WIB.",
+            subject: $updatedAbsensi,
+            subjectLabel: "Presensi Keluar {$today}",
+            request: $request,
+        );
 
         return response()->json([
             'message' => $message,
@@ -563,6 +586,15 @@ class AbsensiController extends Controller
 
             $csv = $rekapService->generatePersonalDailyCsv($user, $pegawai, $periodeStart, $pengaturan);
 
+            app(ActivityAuditService::class)->record(
+                modul: ModulAuditAktivitas::Absensi,
+                aksi: AksiAuditAktivitas::Export,
+                actor: $user,
+                deskripsi: "Mengekspor rekap absensi pribadi periode {$bulanInput} (CSV).",
+                subjectLabel: "Rekap Absensi {$bulanInput}",
+                request: $request,
+            );
+
             return response($csv, 200, [
                 'Content-Type' => 'text/csv; charset=UTF-8',
                 'Content-Disposition' => "attachment; filename=\"rekap-absensi-kinerja-{$bulanInput}.csv\"",
@@ -571,6 +603,15 @@ class AbsensiController extends Controller
 
         $pegawais = $this->buildRekapPegawaiQuery($request, $user->id, $canViewAll)->get();
         $csv = $rekapService->generateCsv($pegawais, $periodeStart, $pengaturan);
+
+        app(ActivityAuditService::class)->record(
+            modul: ModulAuditAktivitas::Absensi,
+            aksi: AksiAuditAktivitas::Export,
+            actor: $user,
+            deskripsi: "Mengekspor rekap absensi seluruh pegawai periode {$bulanInput} (CSV).",
+            subjectLabel: "Rekap Absensi {$bulanInput}",
+            request: $request,
+        );
 
         return response($csv, 200, [
             'Content-Type' => 'text/csv; charset=UTF-8',
@@ -630,6 +671,15 @@ class AbsensiController extends Controller
         $validated = $request->validated();
         $pengaturan = AbsensiPengaturan::current();
 
+        $before = [
+            'jam_masuk' => $pengaturan->jam_masuk,
+            'jam_pulang_senin_kamis' => $pengaturan->jam_pulang_senin_kamis,
+            'toleransi_terlambat_menit' => (int) $pengaturan->toleransi_terlambat_menit,
+            'wajib_selfie' => (bool) $pengaturan->wajib_selfie,
+            'blokir_multi_akun_perangkat' => (bool) $pengaturan->blokir_multi_akun_perangkat,
+            'wajib_wifi_kantor' => (bool) $pengaturan->wajib_wifi_kantor,
+        ];
+
         $pengaturan->update([
             'jam_masuk' => $validated['jam_masuk'].':00',
             'jam_pulang_senin_kamis' => $validated['jam_pulang_senin_kamis'].':00',
@@ -660,6 +710,34 @@ class AbsensiController extends Controller
                 : null,
         ]);
 
+        $after = [
+            'jam_masuk' => $pengaturan->jam_masuk,
+            'jam_pulang_senin_kamis' => $pengaturan->jam_pulang_senin_kamis,
+            'toleransi_terlambat_menit' => (int) $pengaturan->toleransi_terlambat_menit,
+            'wajib_selfie' => (bool) $pengaturan->wajib_selfie,
+            'blokir_multi_akun_perangkat' => (bool) $pengaturan->blokir_multi_akun_perangkat,
+            'wajib_wifi_kantor' => (bool) $pengaturan->wajib_wifi_kantor,
+        ];
+
+        $auditService = app(ActivityAuditService::class);
+        $auditService->record(
+            modul: ModulAuditAktivitas::Absensi,
+            aksi: AksiAuditAktivitas::Update,
+            actor: $request->user(),
+            deskripsi: 'Memperbarui pengaturan jam kerja dan keamanan absensi.',
+            subject: $pengaturan,
+            subjectLabel: 'Pengaturan Absensi',
+            changes: $auditService->buildDiff($before, $after, [
+                'jam_masuk' => 'Jam Masuk',
+                'jam_pulang_senin_kamis' => 'Jam Pulang Senin–Kamis',
+                'toleransi_terlambat_menit' => 'Toleransi Terlambat (Menit)',
+                'wajib_selfie' => 'Wajib Selfie',
+                'blokir_multi_akun_perangkat' => 'Blokir Multi Akun Perangkat',
+                'wajib_wifi_kantor' => 'Wajib WiFi Kantor',
+            ]),
+            request: $request,
+        );
+
         return back()->with('success', 'Pengaturan jam kerja dan keamanan absensi berhasil disimpan.');
     }
 
@@ -669,6 +747,11 @@ class AbsensiController extends Controller
     public function updateShiftPegawai(UpdateShiftPegawaiRequest $request): RedirectResponse
     {
         $shifts = $request->validated('shifts');
+        $pegawaiIds = array_keys($shifts);
+        $beforeMap = Pegawai::query()
+            ->whereIn('id', $pegawaiIds)
+            ->get(['id', 'nama', 'shift_tim'])
+            ->keyBy('id');
 
         DB::transaction(function () use ($shifts): void {
             foreach ($shifts as $pegawaiId => $shiftTim) {
@@ -679,6 +762,32 @@ class AbsensiController extends Controller
                     ->update(['shift_tim' => $normalized]);
             }
         });
+
+        $changes = [];
+        foreach ($shifts as $pegawaiId => $shiftTim) {
+            $peg = $beforeMap->get($pegawaiId);
+            $normalized = filled($shiftTim) ? (string) $shiftTim : null;
+            if ($peg !== null && $peg->shift_tim !== $normalized) {
+                $changes[] = [
+                    'field' => "shift.{$pegawaiId}",
+                    'label' => "{$peg->nama} · Shift",
+                    'before' => $peg->shift_tim,
+                    'after' => $normalized,
+                ];
+            }
+        }
+
+        if ($changes !== []) {
+            app(ActivityAuditService::class)->record(
+                modul: ModulAuditAktivitas::Absensi,
+                aksi: AksiAuditAktivitas::Update,
+                actor: $request->user(),
+                deskripsi: 'Memperbarui pembagian shift untuk '.count($changes).' pegawai.',
+                subjectLabel: 'Pembagian Shift Pegawai',
+                changes: $changes,
+                request: $request,
+            );
+        }
 
         return back()->with('success', 'Pembagian shift pegawai berhasil diperbarui.');
     }

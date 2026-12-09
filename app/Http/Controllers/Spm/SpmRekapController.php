@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers\Spm;
 
+use App\Enums\Audit\AksiAuditAktivitas;
+use App\Enums\Audit\ModulAuditAktivitas;
 use App\Http\Controllers\Controller;
+use App\Services\Audit\ActivityAuditService;
 use App\Services\Spm\SpmExportService;
 use App\Services\Spm\SpmKalkulasiService;
 use Illuminate\Contracts\View\View;
@@ -33,6 +36,7 @@ class SpmRekapController extends Controller
     public function __construct(
         private readonly SpmKalkulasiService $kalkulasiService,
         private readonly SpmExportService $exportService,
+        private readonly ActivityAuditService $activityAuditService,
     ) {}
 
     /**
@@ -75,6 +79,21 @@ class SpmRekapController extends Controller
     {
         [$tahun] = $this->resolveTahun($request);
         $triwulan = $this->resolveTriwulan($request);
+
+        $this->activityAuditService->record(
+            modul: ModulAuditAktivitas::Spm,
+            aksi: AksiAuditAktivitas::Export,
+            actor: $request->user(),
+            deskripsi: $triwulan !== null
+                ? "Mengekspor rekap matriks SPM Triwulan {$triwulan} tahun {$tahun} (CSV)."
+                : "Mengekspor rekap matriks SPM tahun {$tahun} (CSV).",
+            subjectLabel: "Rekap SPM {$tahun}".($triwulan !== null ? " TW {$triwulan}" : ''),
+            metadata: array_filter([
+                'tahun' => $tahun,
+                'triwulan' => $triwulan,
+            ], static fn (mixed $v): bool => $v !== null),
+            request: $request,
+        );
 
         return $this->exportService->streamRekapBulanan($tahun, $triwulan);
     }

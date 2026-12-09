@@ -77,11 +77,62 @@ class SpmTargetController extends Controller
         $validated = $request->validated();
         $tahun = (int) $validated['tahun'];
 
+        $indikatorIds = array_values(array_map(
+            static fn (array $item): string => (string) $item['indikator_id'],
+            $validated['targets'],
+        ));
+
+        $indikatorMap = SpmIndikator::query()
+            ->whereIn('id', $indikatorIds)
+            ->get(['id', 'kode', 'nama_indikator'])
+            ->keyBy('id');
+
+        $existingTargets = SpmTargetTahunan::query()
+            ->where('tahun', $tahun)
+            ->whereIn('indikator_id', $indikatorIds)
+            ->get()
+            ->keyBy('indikator_id');
+
         $this->spmCapaianService->upsertTargetTahunan(
             $tahun,
             $validated['targets'],
             $request->user(),
         );
+
+        $changes = [];
+
+        foreach ($validated['targets'] as $item) {
+            $id = (string) $item['indikator_id'];
+            $ind = $indikatorMap->get($id);
+            $prefix = $ind !== null ? $ind->kode : $id;
+            $existing = $existingTargets->get($id);
+
+            $oldSasaran = $existing?->jumlah_sasaran;
+            $newSasaran = max(0, (int) $item['jumlah_sasaran']);
+
+            if ($oldSasaran !== $newSasaran) {
+                $changes[] = [
+                    'field' => "{$prefix}.jumlah_sasaran",
+                    'label' => "{$prefix} · Target Sasaran",
+                    'before' => $oldSasaran,
+                    'after' => $newSasaran,
+                ];
+            }
+
+            $oldCatatan = $existing?->catatan;
+            $newCatatan = isset($item['catatan']) && trim((string) $item['catatan']) !== ''
+                ? trim((string) $item['catatan'])
+                : null;
+
+            if ($oldCatatan !== $newCatatan) {
+                $changes[] = [
+                    'field' => "{$prefix}.catatan",
+                    'label' => "{$prefix} · Catatan Target",
+                    'before' => $oldCatatan,
+                    'after' => $newCatatan,
+                ];
+            }
+        }
 
         $targetCount = count($validated['targets']);
         $this->spmAuditService->record(
@@ -91,6 +142,7 @@ class SpmTargetController extends Controller
             tahun: $tahun,
             metadata: [
                 'jumlah_indikator' => $targetCount,
+                'changes' => $changes,
             ],
             request: $request,
         );
@@ -114,12 +166,38 @@ class SpmTargetController extends Controller
         $targetTahun = (int) $validated['target_tahun'];
         $overwriteExisting = (bool) ($validated['overwrite_existing'] ?? false);
 
+        $existingTargetBefore = SpmTargetTahunan::query()
+            ->where('tahun', $targetTahun)
+            ->get()
+            ->keyBy('indikator_id');
+
         $copiedCount = $this->spmCapaianService->copyTargetFromYear(
             $sourceTahun,
             $targetTahun,
             $overwriteExisting,
             $request->user(),
         );
+
+        $afterTargets = SpmTargetTahunan::query()
+            ->with('indikator:id,kode,nama_indikator')
+            ->where('tahun', $targetTahun)
+            ->get();
+
+        $changes = [];
+
+        foreach ($afterTargets as $afterTarget) {
+            $beforeTarget = $existingTargetBefore->get($afterTarget->indikator_id);
+            $prefix = $afterTarget->indikator?->kode ?? (string) $afterTarget->indikator_id;
+
+            if ($beforeTarget?->jumlah_sasaran !== $afterTarget->jumlah_sasaran) {
+                $changes[] = [
+                    'field' => "{$prefix}.jumlah_sasaran",
+                    'label' => "{$prefix} · Target Sasaran ({$targetTahun})",
+                    'before' => $beforeTarget?->jumlah_sasaran,
+                    'after' => $afterTarget->jumlah_sasaran,
+                ];
+            }
+        }
 
         $this->spmAuditService->record(
             tipeEvent: TipeEventAuditSpm::TargetDisalin,
@@ -131,6 +209,7 @@ class SpmTargetController extends Controller
                 'target_tahun' => $targetTahun,
                 'copied_count' => $copiedCount,
                 'overwrite_existing' => $overwriteExisting,
+                'changes' => $changes,
             ],
             request: $request,
         );

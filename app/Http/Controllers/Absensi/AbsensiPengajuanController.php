@@ -4,12 +4,15 @@ namespace App\Http\Controllers\Absensi;
 
 use App\Enums\Absensi\JenisPengajuanAbsensi;
 use App\Enums\Absensi\StatusPengajuanAbsensi;
+use App\Enums\Audit\AksiAuditAktivitas;
+use App\Enums\Audit\ModulAuditAktivitas;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Absensi\ProcessAbsensiPengajuanRequest;
 use App\Http\Requests\Absensi\StoreAbsensiPengajuanRequest;
 use App\Models\AbsensiPengajuan;
 use App\Models\Master\Pegawai;
 use App\Services\Absensi\AbsensiPengajuanService;
+use App\Services\Audit\ActivityAuditService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -107,7 +110,7 @@ class AbsensiPengajuanController extends Controller
             $lampiranPath = $request->file('lampiran')->store('absensi/pengajuan', 'local');
         }
 
-        AbsensiPengajuan::create([
+        $pengajuan = AbsensiPengajuan::create([
             'user_id' => $user->id,
             'pegawai_id' => $pegawai?->id,
             'jenis' => $jenis,
@@ -120,6 +123,16 @@ class AbsensiPengajuanController extends Controller
             'lampiran_path' => $lampiranPath,
             'status' => StatusPengajuanAbsensi::Menunggu,
         ]);
+
+        app(ActivityAuditService::class)->record(
+            modul: ModulAuditAktivitas::Absensi,
+            aksi: AksiAuditAktivitas::Create,
+            actor: $user,
+            deskripsi: "Mengajukan {$jenis->label()} untuk tanggal {$pengajuan->tanggal_mulai}.",
+            subject: $pengajuan,
+            subjectLabel: $jenis->label(),
+            request: $request,
+        );
 
         $routePrefix = $this->resolveAbsensiRoutePrefix($request);
 
@@ -165,6 +178,23 @@ class AbsensiPengajuanController extends Controller
             return back()->with('error', $exception->getMessage());
         }
 
+        $pengajuan->loadMissing('user:id,name');
+        app(ActivityAuditService::class)->record(
+            modul: ModulAuditAktivitas::Absensi,
+            aksi: AksiAuditAktivitas::Approve,
+            actor: $request->user(),
+            deskripsi: "Menyetujui pengajuan {$pengajuan->jenis->label()} milik ".($pengajuan->user?->name ?? 'Pegawai').'.',
+            subject: $pengajuan,
+            subjectLabel: $pengajuan->jenis->label(),
+            changes: [[
+                'field' => 'status',
+                'label' => 'Status Pengajuan',
+                'before' => 'Menunggu',
+                'after' => 'Disetujui',
+            ]],
+            request: $request,
+        );
+
         return back()->with('success', 'Pengajuan disetujui dan data absensi telah disinkronkan.');
     }
 
@@ -186,6 +216,23 @@ class AbsensiPengajuanController extends Controller
         } catch (InvalidArgumentException $exception) {
             return back()->with('error', $exception->getMessage());
         }
+
+        $pengajuan->loadMissing('user:id,name');
+        app(ActivityAuditService::class)->record(
+            modul: ModulAuditAktivitas::Absensi,
+            aksi: AksiAuditAktivitas::Reject,
+            actor: $request->user(),
+            deskripsi: "Menolak pengajuan {$pengajuan->jenis->label()} milik ".($pengajuan->user?->name ?? 'Pegawai').'.',
+            subject: $pengajuan,
+            subjectLabel: $pengajuan->jenis->label(),
+            changes: [[
+                'field' => 'status',
+                'label' => 'Status Pengajuan',
+                'before' => 'Menunggu',
+                'after' => 'Ditolak',
+            ]],
+            request: $request,
+        );
 
         return back()->with('success', 'Pengajuan berhasil ditolak.');
     }

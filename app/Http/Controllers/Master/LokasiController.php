@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers\Master;
 
+use App\Enums\Audit\AksiAuditAktivitas;
+use App\Enums\Audit\ModulAuditAktivitas;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Master\LokasiRequest;
 use App\Models\Master\Lokasi;
+use App\Services\Audit\ActivityAuditService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -13,6 +16,8 @@ use Illuminate\Support\Facades\Route;
 
 class LokasiController extends Controller
 {
+    public function __construct(private readonly ActivityAuditService $activityAuditService) {}
+
     /**
      * Display a listing of the resource.
      */
@@ -47,7 +52,22 @@ class LokasiController extends Controller
      */
     public function store(LokasiRequest $request): RedirectResponse
     {
-        Lokasi::create($request->validated());
+        $lokasi = Lokasi::create($request->validated());
+
+        $this->activityAuditService->record(
+            modul: ModulAuditAktivitas::Master,
+            aksi: AksiAuditAktivitas::Create,
+            actor: $request->user(),
+            deskripsi: "Menambahkan lokasi baru \"{$lokasi->nama_lokasi}\".",
+            subject: $lokasi,
+            subjectLabel: $lokasi->nama_lokasi,
+            changes: $this->activityAuditService->buildDiff([], [
+                'nama_lokasi' => $lokasi->nama_lokasi,
+                'alamat' => $lokasi->alamat,
+                'radius' => $lokasi->radius,
+            ], ['nama_lokasi' => 'Nama Lokasi', 'alamat' => 'Alamat', 'radius' => 'Radius (m)']),
+            request: $request,
+        );
 
         return redirect()
             ->route($this->indexRoute())
@@ -75,7 +95,40 @@ class LokasiController extends Controller
      */
     public function update(LokasiRequest $request, Lokasi $lokasi): RedirectResponse
     {
+        $before = [
+            'nama_lokasi' => $lokasi->nama_lokasi,
+            'alamat' => $lokasi->alamat,
+            'latitude' => $lokasi->latitude,
+            'longitude' => $lokasi->longitude,
+            'radius' => $lokasi->radius,
+        ];
+
         $lokasi->update($request->validated());
+
+        $after = [
+            'nama_lokasi' => $lokasi->nama_lokasi,
+            'alamat' => $lokasi->alamat,
+            'latitude' => $lokasi->latitude,
+            'longitude' => $lokasi->longitude,
+            'radius' => $lokasi->radius,
+        ];
+
+        $this->activityAuditService->record(
+            modul: ModulAuditAktivitas::Master,
+            aksi: AksiAuditAktivitas::Update,
+            actor: $request->user(),
+            deskripsi: "Memperbarui data lokasi \"{$lokasi->nama_lokasi}\".",
+            subject: $lokasi,
+            subjectLabel: $lokasi->nama_lokasi,
+            changes: $this->activityAuditService->buildDiff($before, $after, [
+                'nama_lokasi' => 'Nama Lokasi',
+                'alamat' => 'Alamat',
+                'latitude' => 'Latitude',
+                'longitude' => 'Longitude',
+                'radius' => 'Radius (m)',
+            ]),
+            request: $request,
+        );
 
         return redirect()
             ->route($this->indexRoute())
@@ -85,9 +138,20 @@ class LokasiController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Lokasi $lokasi): RedirectResponse
+    public function destroy(Request $request, Lokasi $lokasi): RedirectResponse
     {
+        $namaLokasi = $lokasi->nama_lokasi;
         $lokasi->delete();
+
+        $this->activityAuditService->record(
+            modul: ModulAuditAktivitas::Master,
+            aksi: AksiAuditAktivitas::Delete,
+            actor: $request->user(),
+            deskripsi: "Menghapus data lokasi \"{$namaLokasi}\".",
+            subject: $lokasi,
+            subjectLabel: $namaLokasi,
+            request: $request,
+        );
 
         return redirect()
             ->route($this->indexRoute())

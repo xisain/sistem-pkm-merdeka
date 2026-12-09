@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers\Master;
 
+use App\Enums\Audit\AksiAuditAktivitas;
+use App\Enums\Audit\ModulAuditAktivitas;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Master\UnitRequest;
 use App\Models\Master\Unit;
+use App\Services\Audit\ActivityAuditService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -13,6 +16,8 @@ use Illuminate\Support\Facades\Route;
 
 class UnitController extends Controller
 {
+    public function __construct(private readonly ActivityAuditService $activityAuditService) {}
+
     /**
      * Display a listing of the resource.
      */
@@ -49,7 +54,21 @@ class UnitController extends Controller
      */
     public function store(UnitRequest $request): RedirectResponse
     {
-        Unit::create($request->validated());
+        $unit = Unit::create($request->validated());
+
+        $this->activityAuditService->record(
+            modul: ModulAuditAktivitas::Master,
+            aksi: AksiAuditAktivitas::Create,
+            actor: $request->user(),
+            deskripsi: "Menambahkan unit baru \"{$unit->nama_unit}\".",
+            subject: $unit,
+            subjectLabel: $unit->nama_unit,
+            changes: $this->activityAuditService->buildDiff([], [
+                'nama_unit' => $unit->nama_unit,
+                'is_active' => (bool) $unit->is_active,
+            ], ['nama_unit' => 'Nama Unit', 'is_active' => 'Status Aktif']),
+            request: $request,
+        );
 
         return redirect()
             ->route($this->indexRoute())
@@ -77,7 +96,31 @@ class UnitController extends Controller
      */
     public function update(UnitRequest $request, Unit $unit): RedirectResponse
     {
+        $before = [
+            'nama_unit' => $unit->nama_unit,
+            'is_active' => (bool) $unit->is_active,
+        ];
+
         $unit->update($request->validated());
+
+        $after = [
+            'nama_unit' => $unit->nama_unit,
+            'is_active' => (bool) $unit->is_active,
+        ];
+
+        $this->activityAuditService->record(
+            modul: ModulAuditAktivitas::Master,
+            aksi: AksiAuditAktivitas::Update,
+            actor: $request->user(),
+            deskripsi: "Memperbarui data unit \"{$unit->nama_unit}\".",
+            subject: $unit,
+            subjectLabel: $unit->nama_unit,
+            changes: $this->activityAuditService->buildDiff($before, $after, [
+                'nama_unit' => 'Nama Unit',
+                'is_active' => 'Status Aktif',
+            ]),
+            request: $request,
+        );
 
         return redirect()
             ->route($this->indexRoute())
@@ -87,9 +130,20 @@ class UnitController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Unit $unit): RedirectResponse
+    public function destroy(Request $request, Unit $unit): RedirectResponse
     {
+        $namaUnit = $unit->nama_unit;
         $unit->delete();
+
+        $this->activityAuditService->record(
+            modul: ModulAuditAktivitas::Master,
+            aksi: AksiAuditAktivitas::Delete,
+            actor: $request->user(),
+            deskripsi: "Menghapus data unit \"{$namaUnit}\".",
+            subject: $unit,
+            subjectLabel: $namaUnit,
+            request: $request,
+        );
 
         return redirect()
             ->route($this->indexRoute())

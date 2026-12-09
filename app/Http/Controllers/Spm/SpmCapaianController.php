@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Spm;
 
+use App\Enums\Audit\AksiAuditAktivitas;
+use App\Enums\Audit\ModulAuditAktivitas;
 use App\Enums\Spm\TipeEventAuditSpm;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Spm\StoreSpmCapaianBuktiRequest;
@@ -12,6 +14,7 @@ use App\Models\Spm\SpmCapaianBulanan;
 use App\Models\Spm\SpmIndikator;
 use App\Models\Spm\SpmPeriode;
 use App\Models\Spm\SpmTargetTahunan;
+use App\Services\Audit\ActivityAuditService;
 use App\Services\Spm\SpmAuditService;
 use App\Services\Spm\SpmBuktiService;
 use App\Services\Spm\SpmCapaianService;
@@ -47,6 +50,7 @@ class SpmCapaianController extends Controller
         private readonly SpmCapaianService $spmCapaianService,
         private readonly SpmBuktiService $spmBuktiService,
         private readonly SpmAuditService $spmAuditService,
+        private readonly ActivityAuditService $activityAuditService,
     ) {}
 
     /**
@@ -167,6 +171,23 @@ class SpmCapaianController extends Controller
         $tahun = (int) $validated['tahun'];
         $bulan = (int) $validated['bulan'];
 
+        $indikatorIds = array_values(array_map(
+            static fn (array $item): string => (string) $item['indikator_id'],
+            $validated['items'],
+        ));
+
+        $indikatorMap = SpmIndikator::query()
+            ->whereIn('id', $indikatorIds)
+            ->get(['id', 'kode', 'nama_indikator'])
+            ->keyBy('id');
+
+        $existingByIndikator = SpmCapaianBulanan::query()
+            ->where('tahun', $tahun)
+            ->where('bulan', $bulan)
+            ->whereIn('indikator_id', $indikatorIds)
+            ->get()
+            ->keyBy('indikator_id');
+
         $this->spmCapaianService->upsertCapaianBulanan(
             $tahun,
             $bulan,
@@ -174,10 +195,59 @@ class SpmCapaianController extends Controller
             $user,
         );
 
+        $changes = [];
+
+        foreach ($validated['items'] as $item) {
+            $id = (string) $item['indikator_id'];
+            $ind = $indikatorMap->get($id);
+            $prefix = $ind !== null ? $ind->kode : $id;
+            $existing = $existingByIndikator->get($id);
+
+            $oldJumlah = $existing?->jumlah_dilayani;
+            $newJumlah = max(0, (int) $item['jumlah_dilayani']);
+
+            if ($oldJumlah !== $newJumlah) {
+                $changes[] = [
+                    'field' => "{$prefix}.jumlah_dilayani",
+                    'label' => "{$prefix} · Jumlah Dilayani",
+                    'before' => $oldJumlah,
+                    'after' => $newJumlah,
+                ];
+            }
+
+            $oldKendala = $existing?->kendala;
+            $newKendala = isset($item['kendala']) && trim((string) $item['kendala']) !== ''
+                ? trim((string) $item['kendala'])
+                : null;
+
+            if ($oldKendala !== $newKendala) {
+                $changes[] = [
+                    'field' => "{$prefix}.kendala",
+                    'label' => "{$prefix} · Kendala",
+                    'before' => $oldKendala,
+                    'after' => $newKendala,
+                ];
+            }
+
+            $oldRtl = $existing?->rencana_tindak_lanjut;
+            $newRtl = isset($item['rencana_tindak_lanjut']) && trim((string) $item['rencana_tindak_lanjut']) !== ''
+                ? trim((string) $item['rencana_tindak_lanjut'])
+                : null;
+
+            if ($oldRtl !== $newRtl) {
+                $changes[] = [
+                    'field' => "{$prefix}.rencana_tindak_lanjut",
+                    'label' => "{$prefix} · Rencana Tindak Lanjut",
+                    'before' => $oldRtl,
+                    'after' => $newRtl,
+                ];
+            }
+        }
+
         $namaBulan = self::MONTH_NAMES[$bulan] ?? (string) $bulan;
         $itemCount = count($validated['items']);
         $singleIndikator = $itemCount === 1
-            ? SpmIndikator::query()->find($validated['items'][0]['indikator_id'])
+            ? $indikatorMap->get($indikatorIds[0])
             : null;
 
         $this->spmAuditService->record(
@@ -191,10 +261,8 @@ class SpmCapaianController extends Controller
             bulan: $bulan,
             metadata: [
                 'jumlah_indikator' => $itemCount,
-                'indikator_ids' => array_values(array_map(
-                    static fn (array $item): string => (string) $item['indikator_id'],
-                    $validated['items'],
-                )),
+                'indikator_ids' => $indikatorIds,
+                'changes' => $changes,
             ],
             request: $request,
         );
@@ -297,6 +365,24 @@ class SpmCapaianController extends Controller
         abort_unless(Storage::disk('local')->exists($bukti->file_path), 404);
 
         $safeName = $this->sanitizeDownloadFilename($bukti->nama_file_asli);
+        $bukti->loadMissing('capaian.indikator');
+        $indikator = $bukti->capaian?->indikator;
+
+        $this->activityAuditService->record(
+            modul: ModulAuditAktivitas::Spm,
+            aksi: AksiAuditAktivitas::Export,
+            actor: $request->user(),
+            deskripsi: "Mengunduh berkas bukti SPM {$bukti->nama_file_asli}".($indikator !== null ? " ({$indikator->kode})." : '.'),
+            subject: $bukti,
+            subjectLabel: $bukti->nama_file_asli,
+            metadata: array_filter([
+                'nama_file' => $bukti->nama_file_asli,
+                'indikator_kode' => $indikator?->kode,
+                'tahun' => $bukti->capaian?->tahun,
+                'bulan' => $bukti->capaian?->bulan,
+            ], static fn (mixed $v): bool => $v !== null),
+            request: $request,
+        );
 
         return Storage::disk('local')->download($bukti->file_path, $safeName);
     }

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Master;
 
+use App\Enums\Audit\AksiAuditAktivitas;
+use App\Enums\Audit\ModulAuditAktivitas;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Master\ImportPegawaiRequest;
 use App\Http\Requests\Master\PegawaiRequest;
@@ -10,6 +12,7 @@ use App\Models\Master\Pegawai;
 use App\Models\Master\Unit;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Audit\ActivityAuditService;
 use App\Services\Master\PegawaiImportService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -22,6 +25,8 @@ use Illuminate\Support\Str;
 
 class PegawaiController extends Controller
 {
+    public function __construct(private readonly ActivityAuditService $activityAuditService) {}
+
     /**
      * Display a listing of the resource.
      */
@@ -100,7 +105,7 @@ class PegawaiController extends Controller
         $canAssignRole = $actor?->hasRole('admin', 'kapus', 'kepala_tu') ?? false;
         $isAdmin = $actor?->hasRole('admin') ?? false;
 
-        DB::transaction(function () use ($validated, $importService, $canAssignRole, $isAdmin): void {
+        $pegawai = DB::transaction(function () use ($validated, $importService, $canAssignRole, $isAdmin): Pegawai {
             $requestedRole = ($canAssignRole && filled($validated['role_id'] ?? null))
                 ? Role::query()->findOrFail($validated['role_id'])
                 : null;
@@ -124,11 +129,38 @@ class PegawaiController extends Controller
                 'role_id' => $role->id,
             ]);
 
-            Pegawai::create([
+            return Pegawai::create([
                 'user_id' => $user->id,
                 ...$this->mapPegawaiAttributes($validated),
             ]);
         });
+
+        $pegawai->loadMissing(['unit:id,nama_unit', 'jabatan:id,nama_jabatan', 'user.role:id,nama']);
+
+        $this->activityAuditService->record(
+            modul: ModulAuditAktivitas::Master,
+            aksi: AksiAuditAktivitas::Create,
+            actor: $actor,
+            deskripsi: "Menambahkan data pegawai dan akun baru untuk \"{$pegawai->nama}\".",
+            subject: $pegawai,
+            subjectLabel: $pegawai->nama,
+            changes: $this->activityAuditService->buildDiff([], [
+                'nama' => $pegawai->nama,
+                'nip' => $pegawai->nip,
+                'unit' => $pegawai->unit?->nama_unit,
+                'jabatan' => $pegawai->jabatan?->nama_jabatan,
+                'role' => $pegawai->user?->role?->nama,
+                'status_kepegawaian' => $pegawai->status_kepegawaian,
+            ], [
+                'nama' => 'Nama Pegawai',
+                'nip' => 'NIP',
+                'unit' => 'Unit / Klaster',
+                'jabatan' => 'Jabatan',
+                'role' => 'Role Akun',
+                'status_kepegawaian' => 'Status Kepegawaian',
+            ]),
+            request: $request,
+        );
 
         return redirect()
             ->route($this->indexRoute($request))
@@ -173,6 +205,19 @@ class PegawaiController extends Controller
         $canAssignRole = $actor?->hasRole('admin', 'kapus', 'kepala_tu') ?? false;
         $isAdmin = $actor?->hasRole('admin') ?? false;
 
+        $pegawai->loadMissing(['unit:id,nama_unit', 'jabatan:id,nama_jabatan', 'user.role:id,nama']);
+
+        $before = [
+            'nama' => $pegawai->nama,
+            'nip' => $pegawai->nip,
+            'email' => $pegawai->user?->email ?? $pegawai->email,
+            'username' => $pegawai->user?->username,
+            'unit' => $pegawai->unit?->nama_unit,
+            'jabatan' => $pegawai->jabatan?->nama_jabatan,
+            'role' => $pegawai->user?->role?->nama,
+            'status_kepegawaian' => $pegawai->status_kepegawaian,
+        ];
+
         DB::transaction(function () use ($validated, $pegawai, $canAssignRole, $isAdmin): void {
             $pegawai->update($this->mapPegawaiAttributes($validated));
 
@@ -198,6 +243,39 @@ class PegawaiController extends Controller
             }
         });
 
+        $pegawai->load(['unit:id,nama_unit', 'jabatan:id,nama_jabatan', 'user.role:id,nama']);
+
+        $after = [
+            'nama' => $pegawai->nama,
+            'nip' => $pegawai->nip,
+            'email' => $pegawai->user?->email ?? $pegawai->email,
+            'username' => $pegawai->user?->username,
+            'unit' => $pegawai->unit?->nama_unit,
+            'jabatan' => $pegawai->jabatan?->nama_jabatan,
+            'role' => $pegawai->user?->role?->nama,
+            'status_kepegawaian' => $pegawai->status_kepegawaian,
+        ];
+
+        $this->activityAuditService->record(
+            modul: ModulAuditAktivitas::Master,
+            aksi: AksiAuditAktivitas::Update,
+            actor: $actor,
+            deskripsi: "Memperbarui data pegawai \"{$pegawai->nama}\".",
+            subject: $pegawai,
+            subjectLabel: $pegawai->nama,
+            changes: $this->activityAuditService->buildDiff($before, $after, [
+                'nama' => 'Nama Pegawai',
+                'nip' => 'NIP',
+                'email' => 'Email',
+                'username' => 'Username',
+                'unit' => 'Unit / Klaster',
+                'jabatan' => 'Jabatan',
+                'role' => 'Role Akun',
+                'status_kepegawaian' => 'Status Kepegawaian',
+            ]),
+            request: $request,
+        );
+
         return redirect()
             ->route($this->indexRoute($request))
             ->with('success', 'Data pegawai berhasil diperbarui.');
@@ -208,7 +286,18 @@ class PegawaiController extends Controller
      */
     public function destroy(Request $request, Pegawai $pegawai): RedirectResponse
     {
+        $namaPegawai = $pegawai->nama;
         $pegawai->delete();
+
+        $this->activityAuditService->record(
+            modul: ModulAuditAktivitas::Master,
+            aksi: AksiAuditAktivitas::Delete,
+            actor: $request->user(),
+            deskripsi: "Menghapus data pegawai \"{$namaPegawai}\".",
+            subject: $pegawai,
+            subjectLabel: $namaPegawai,
+            request: $request,
+        );
 
         return redirect()
             ->route($this->indexRoute($request))
@@ -232,6 +321,19 @@ class PegawaiController extends Controller
     public function import(ImportPegawaiRequest $request, PegawaiImportService $importService): RedirectResponse
     {
         $result = $importService->import($request->file('file'));
+
+        $this->activityAuditService->record(
+            modul: ModulAuditAktivitas::Master,
+            aksi: AksiAuditAktivitas::Import,
+            actor: $request->user(),
+            deskripsi: "Mengimpor {$result['imported']} data pegawai dan akun dari file CSV.",
+            subjectLabel: 'Import CSV Pegawai',
+            metadata: [
+                'imported' => $result['imported'],
+                'nama_file' => $request->file('file')?->getClientOriginalName(),
+            ],
+            request: $request,
+        );
 
         return redirect()
             ->route($this->indexRoute($request))

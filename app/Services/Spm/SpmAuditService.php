@@ -2,17 +2,22 @@
 
 namespace App\Services\Spm;
 
+use App\Enums\Audit\AksiAuditAktivitas;
+use App\Enums\Audit\ModulAuditAktivitas;
 use App\Enums\Spm\TipeEventAuditSpm;
 use App\Models\Spm\SpmAuditLog;
 use App\Models\Spm\SpmIndikator;
 use App\Models\User;
+use App\Services\Audit\ActivityAuditService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 class SpmAuditService
 {
+    public function __construct(private readonly ActivityAuditService $activityAuditService) {}
+
     /**
-     * Catat satu event audit operasional SPM.
+     * Catat satu event audit operasional SPM sekaligus sinkronkan ke audit aktivitas global.
      *
      * @param  array<string, mixed>  $metadata
      */
@@ -30,7 +35,7 @@ class SpmAuditService
         $ipAddress = $activeRequest instanceof Request ? $activeRequest->ip() : null;
         $userAgent = $activeRequest instanceof Request ? $activeRequest->userAgent() : null;
 
-        return SpmAuditLog::query()->create([
+        $spmLog = SpmAuditLog::query()->create([
             'actor_user_id' => $actor?->id,
             'indikator_id' => $indikator?->id,
             'tipe_event' => $tipeEvent,
@@ -41,5 +46,47 @@ class SpmAuditService
             'user_agent' => $userAgent !== null ? Str::limit($userAgent, 255, '') : null,
             'metadata' => $metadata !== [] ? $metadata : null,
         ]);
+
+        $changes = is_array($metadata['changes'] ?? null) ? $metadata['changes'] : [];
+        $globalMetadata = array_filter([
+            'spm_audit_log_id' => $spmLog->id,
+            'tipe_event_spm' => $tipeEvent->value,
+            'tahun' => $tahun,
+            'bulan' => $bulan,
+            'catatan_kunci' => $metadata['catatan_kunci'] ?? null,
+            'nama_file' => $metadata['nama_file'] ?? null,
+            'source_tahun' => $metadata['source_tahun'] ?? null,
+            'target_tahun' => $metadata['target_tahun'] ?? null,
+            'copied_count' => $metadata['copied_count'] ?? null,
+        ], static fn (mixed $v): bool => $v !== null && $v !== '');
+
+        $subjectLabel = $indikator !== null
+            ? "{$indikator->kode} — {$indikator->nama_indikator}"
+            : ($tahun !== null ? ($bulan !== null ? "SPM Periode {$bulan}/{$tahun}" : "SPM Tahun {$tahun}") : 'Modul SPM');
+
+        $this->activityAuditService->record(
+            modul: ModulAuditAktivitas::Spm,
+            aksi: $this->mapSpmEventToGlobalAction($tipeEvent),
+            actor: $actor,
+            deskripsi: $deskripsi,
+            subject: $indikator ?? $spmLog,
+            subjectLabel: $subjectLabel,
+            changes: $changes,
+            metadata: $globalMetadata,
+            request: $activeRequest,
+        );
+
+        return $spmLog;
+    }
+
+    private function mapSpmEventToGlobalAction(TipeEventAuditSpm $tipeEvent): AksiAuditAktivitas
+    {
+        return match ($tipeEvent) {
+            TipeEventAuditSpm::PeriodeDikunci => AksiAuditAktivitas::Lock,
+            TipeEventAuditSpm::PeriodeDibuka => AksiAuditAktivitas::Unlock,
+            TipeEventAuditSpm::BuktiDiunggah => AksiAuditAktivitas::Upload,
+            TipeEventAuditSpm::BuktiDihapus => AksiAuditAktivitas::Delete,
+            default => AksiAuditAktivitas::Update,
+        };
     }
 }

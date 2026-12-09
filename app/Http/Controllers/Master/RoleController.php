@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers\Master;
 
+use App\Enums\Audit\AksiAuditAktivitas;
+use App\Enums\Audit\ModulAuditAktivitas;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Master\RoleRequest;
 use App\Models\Role;
+use App\Services\Audit\ActivityAuditService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -13,6 +16,8 @@ use Illuminate\Support\Facades\Route;
 
 class RoleController extends Controller
 {
+    public function __construct(private readonly ActivityAuditService $activityAuditService) {}
+
     /**
      * Display a listing of roles.
      */
@@ -49,7 +54,22 @@ class RoleController extends Controller
      */
     public function store(RoleRequest $request): RedirectResponse
     {
-        Role::create($request->validated());
+        $role = Role::create($request->validated());
+
+        $this->activityAuditService->record(
+            modul: ModulAuditAktivitas::Master,
+            aksi: AksiAuditAktivitas::Create,
+            actor: $request->user(),
+            deskripsi: "Menambahkan role baru \"{$role->nama}\" ({$role->slug}).",
+            subject: $role,
+            subjectLabel: $role->nama,
+            changes: $this->activityAuditService->buildDiff([], [
+                'nama' => $role->nama,
+                'slug' => $role->slug,
+                'tugas' => $role->tugas,
+            ], ['nama' => 'Nama Role', 'slug' => 'Slug', 'tugas' => 'Tugas']),
+            request: $request,
+        );
 
         return redirect()
             ->route($this->indexRoute())
@@ -69,6 +89,12 @@ class RoleController extends Controller
      */
     public function update(RoleRequest $request, Role $role): RedirectResponse
     {
+        $before = [
+            'nama' => $role->nama,
+            'slug' => $role->slug,
+            'tugas' => $role->tugas,
+        ];
+
         $validated = $request->validated();
 
         if ($role->isSystemRole()) {
@@ -76,6 +102,27 @@ class RoleController extends Controller
         }
 
         $role->update($validated);
+
+        $after = [
+            'nama' => $role->nama,
+            'slug' => $role->slug,
+            'tugas' => $role->tugas,
+        ];
+
+        $this->activityAuditService->record(
+            modul: ModulAuditAktivitas::Master,
+            aksi: AksiAuditAktivitas::Update,
+            actor: $request->user(),
+            deskripsi: "Memperbarui role \"{$role->nama}\" ({$role->slug}).",
+            subject: $role,
+            subjectLabel: $role->nama,
+            changes: $this->activityAuditService->buildDiff($before, $after, [
+                'nama' => 'Nama Role',
+                'slug' => 'Slug',
+                'tugas' => 'Tugas',
+            ]),
+            request: $request,
+        );
 
         return redirect()
             ->route($this->indexRoute())
@@ -85,7 +132,7 @@ class RoleController extends Controller
     /**
      * Remove the specified role from storage.
      */
-    public function destroy(Role $role): RedirectResponse
+    public function destroy(Request $request, Role $role): RedirectResponse
     {
         if ($role->isSystemRole()) {
             return redirect()
@@ -99,7 +146,19 @@ class RoleController extends Controller
                 ->with('error', "Role {$role->nama} masih digunakan oleh pengguna dan tidak dapat dihapus.");
         }
 
+        $namaRole = $role->nama;
+        $slugRole = $role->slug;
         $role->delete();
+
+        $this->activityAuditService->record(
+            modul: ModulAuditAktivitas::Master,
+            aksi: AksiAuditAktivitas::Delete,
+            actor: $request->user(),
+            deskripsi: "Menghapus role \"{$namaRole}\" ({$slugRole}).",
+            subject: $role,
+            subjectLabel: $namaRole,
+            request: $request,
+        );
 
         return redirect()
             ->route($this->indexRoute())

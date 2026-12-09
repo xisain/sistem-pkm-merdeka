@@ -61,6 +61,8 @@ class SpmAuditLogTest extends TestCase
         $response->assertSeeText('Audit Log SPM');
         $response->assertSeeText('Memperbarui master indikator SPM-01.');
         $response->assertSeeText('Mengunci periode pelaporan SPM Juni 2026.');
+        $response->assertSeeText('Lihat Detail');
+        $response->assertSeeText('Detail Perubahan Audit SPM');
 
         $filtered = $this->actingAs($actor)->get(route("{$routePrefix}.audit.index", [
             'tipe_event' => TipeEventAuditSpm::PeriodeDikunci->value,
