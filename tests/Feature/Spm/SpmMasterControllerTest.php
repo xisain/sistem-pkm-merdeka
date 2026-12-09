@@ -58,6 +58,15 @@ class SpmMasterControllerTest extends TestCase
         $response->assertSeeText('Target Tahunan');
         $response->assertSeeText('Rekap Matriks');
         $response->assertSeeText('Master Indikator');
+
+        if ($roleSlug === 'programmer') {
+            $response->assertViewHas('canEditMaster', false);
+            $response->assertSeeText('Mode Baca Saja');
+            $response->assertDontSeeText('Ubah Indikator');
+        } else {
+            $response->assertViewHas('canEditMaster', true);
+            $response->assertSeeText('Ubah Indikator');
+        }
     }
 
     public function test_master_indikator_index_displays_indonesian_empty_state_when_no_indicators_exist(): void
@@ -71,10 +80,9 @@ class SpmMasterControllerTest extends TestCase
     }
 
     #[TestWith(['admin', 'admin.spm'])]
-    #[TestWith(['programmer', 'programmer.spm'])]
     #[TestWith(['kapus', 'kepala-puskesmas.spm'])]
     #[TestWith(['kepala_tu', 'kepala-tu.spm'])]
-    public function test_admin_and_programmer_can_update_indikator_metadata_without_changing_kode(
+    public function test_leadership_and_admin_can_update_indikator_metadata_without_changing_kode(
         string $roleSlug,
         string $routePrefix,
     ): void {
@@ -128,6 +136,30 @@ class SpmMasterControllerTest extends TestCase
 
         $response->assertRedirect(route('admin.spm.master.index'));
         $response->assertSessionHasErrors(['nama_indikator', 'unit_id']);
+
+        $indikator->refresh();
+        $this->assertSame($originalName, $indikator->nama_indikator);
+    }
+
+    public function test_programmer_cannot_update_master_indikator_metadata(): void
+    {
+        $this->seed(UnitSeeders::class);
+        $this->seed(SpmSeeder::class);
+        $programmer = $this->createUserWithRole('programmer');
+        $indikator = SpmIndikator::query()->where('kode', 'SPM-01')->firstOrFail();
+        $originalName = $indikator->nama_indikator;
+
+        foreach (['programmer.spm', 'spm'] as $prefix) {
+            $this->actingAs($programmer)
+                ->put(route("{$prefix}.master.indikator.update", $indikator), [
+                    'nama_indikator' => 'Percobaan Ubah oleh Programmer',
+                    'unit_id' => $indikator->unit_id,
+                    'satuan_sasaran' => 'Ibu Hamil',
+                    'definisi_operasional' => 'Tidak boleh tersimpan.',
+                    'is_active' => true,
+                ])
+                ->assertForbidden();
+        }
 
         $indikator->refresh();
         $this->assertSame($originalName, $indikator->nama_indikator);

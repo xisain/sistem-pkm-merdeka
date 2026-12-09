@@ -174,8 +174,7 @@ class SpmRouteAndAuthorizationTest extends TestCase
     }
 
     #[TestWith(['admin', 'admin.spm'])]
-    #[TestWith(['programmer', 'programmer.spm'])]
-    public function test_admin_and_programmer_can_access_all_spm_routes_including_master(
+    public function test_admin_can_access_all_spm_routes_including_master(
         string $roleSlug,
         string $rolePrefix,
     ): void {
@@ -183,7 +182,7 @@ class SpmRouteAndAuthorizationTest extends TestCase
         $unit = Unit::create(['nama_unit' => 'Klaster 2 - Ibu dan Anak', 'is_active' => true]);
         $indikator = SpmIndikator::factory()->create([
             'unit_id' => $unit->id,
-            'pj_user_id' => $roleSlug === 'programmer' ? $user->id : null,
+            'pj_user_id' => null,
         ]);
 
         foreach ([$rolePrefix, 'spm'] as $prefix) {
@@ -222,11 +221,72 @@ class SpmRouteAndAuthorizationTest extends TestCase
             $this->actingAs($user)->put(route("{$prefix}.master.indikator.update", $indikator), [
                 'nama_indikator' => 'Pelayanan Kesehatan Ibu Hamil',
                 'unit_id' => $unit->id,
-                'pj_user_id' => $roleSlug === 'programmer' ? $user->id : null,
+                'pj_user_id' => null,
                 'satuan_sasaran' => 'Ibu Hamil',
                 'definisi_operasional' => 'Antenatal terpadu sesuai standar.',
                 'is_active' => true,
             ])->assertRedirect()->assertSessionHas('success');
+        }
+    }
+
+    public function test_programmer_has_scoped_capaian_write_and_read_only_target_master_without_periode_locking(): void
+    {
+        $programmer = $this->createUserWithRole('programmer');
+        $unit = Unit::create(['nama_unit' => 'Klaster 2 - Ibu dan Anak', 'is_active' => true]);
+        $indikator = SpmIndikator::factory()->create([
+            'unit_id' => $unit->id,
+            'pj_user_id' => $programmer->id,
+        ]);
+
+        foreach (['programmer.spm', 'spm'] as $prefix) {
+            $this->actingAs($programmer)->get(route("{$prefix}.dashboard"))->assertOk();
+            $this->actingAs($programmer)->get(route("{$prefix}.rekap.index"))->assertOk();
+            $this->actingAs($programmer)->get(route("{$prefix}.rekap.export"))->assertOk();
+
+            $capaianResponse = $this->actingAs($programmer)->get(route("{$prefix}.capaian.index"));
+            $capaianResponse->assertOk();
+            $capaianResponse->assertDontSeeText('Kunci Periode');
+            $capaianResponse->assertDontSeeText('Buka Kunci Periode');
+
+            $this->actingAs($programmer)->put(route("{$prefix}.capaian.upsert"), [
+                'tahun' => 2026,
+                'bulan' => 6,
+                'items' => [
+                    ['indikator_id' => $indikator->id, 'jumlah_dilayani' => 30],
+                ],
+            ])->assertRedirect()->assertSessionHas('success');
+
+            $this->actingAs($programmer)->post(route("{$prefix}.periode.lock"), [
+                'tahun' => 2026,
+                'bulan' => 6,
+            ])->assertForbidden();
+            $this->actingAs($programmer)->post(route("{$prefix}.periode.unlock"), [
+                'tahun' => 2026,
+                'bulan' => 6,
+            ])->assertForbidden();
+
+            $this->actingAs($programmer)->get(route("{$prefix}.target.index"))->assertOk();
+            $this->actingAs($programmer)->put(route("{$prefix}.target.upsert"), [
+                'tahun' => 2026,
+                'targets' => [
+                    ['indikator_id' => $indikator->id, 'jumlah_sasaran' => 250],
+                ],
+            ])->assertForbidden();
+            $this->actingAs($programmer)->post(route("{$prefix}.target.copy"), [
+                'source_tahun' => 2025,
+                'target_tahun' => 2026,
+                'overwrite_existing' => false,
+            ])->assertForbidden();
+
+            $this->actingAs($programmer)->get(route("{$prefix}.master.index"))->assertOk();
+            $this->actingAs($programmer)->put(route("{$prefix}.master.indikator.update", $indikator), [
+                'nama_indikator' => 'Pelayanan Kesehatan Ibu Hamil',
+                'unit_id' => $unit->id,
+                'pj_user_id' => $programmer->id,
+                'satuan_sasaran' => 'Ibu Hamil',
+                'definisi_operasional' => 'Antenatal terpadu sesuai standar.',
+                'is_active' => true,
+            ])->assertForbidden();
         }
     }
 
@@ -353,20 +413,20 @@ class SpmRouteAndAuthorizationTest extends TestCase
 
     public function test_update_spm_indikator_request_validates_metadata_and_unit_existence(): void
     {
-        $programmer = $this->createUserWithRole('programmer');
+        $kapus = $this->createUserWithRole('kapus');
         $indikator = SpmIndikator::factory()->create();
         $missingUnitId = (string) Str::uuid();
 
-        $this->actingAs($programmer)
-            ->from(route('programmer.spm.master.index'))
-            ->put(route('programmer.spm.master.indikator.update', $indikator), [
+        $this->actingAs($kapus)
+            ->from(route('kepala-puskesmas.spm.master.index'))
+            ->put(route('kepala-puskesmas.spm.master.indikator.update', $indikator), [
                 'nama_indikator' => '',
                 'unit_id' => $missingUnitId,
                 'satuan_sasaran' => '',
                 'definisi_operasional' => str_repeat('d', 2001),
                 'is_active' => 'not-a-bool',
             ])
-            ->assertRedirect(route('programmer.spm.master.index'))
+            ->assertRedirect(route('kepala-puskesmas.spm.master.index'))
             ->assertSessionHasErrors([
                 'nama_indikator',
                 'unit_id',
@@ -375,8 +435,8 @@ class SpmRouteAndAuthorizationTest extends TestCase
                 'is_active',
             ]);
 
-        $this->actingAs($programmer)
-            ->put(route('programmer.spm.master.indikator.update', $indikator), [
+        $this->actingAs($kapus)
+            ->put(route('kepala-puskesmas.spm.master.indikator.update', $indikator), [
                 'nama_indikator' => 'Indikator Valid Tanpa Klaster',
                 'unit_id' => null,
                 'satuan_sasaran' => 'Ibu Hamil',

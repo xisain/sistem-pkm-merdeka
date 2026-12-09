@@ -54,7 +54,9 @@ class SpmMasterController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'username', 'role_id']);
 
-        return view('spm.master.index', compact('indikatorList', 'klasterOptions', 'pjOptions'));
+        $canEditMaster = $request->user()?->hasRole('admin', 'kapus', 'kepala_tu') ?? false;
+
+        return view('spm.master.index', compact('indikatorList', 'klasterOptions', 'pjOptions', 'canEditMaster'));
     }
 
     /**
@@ -62,7 +64,7 @@ class SpmMasterController extends Controller
      */
     public function updateIndikator(UpdateSpmIndikatorRequest $request, SpmIndikator $indikator): RedirectResponse
     {
-        abort_unless($request->user()?->hasRole('admin', 'programmer', 'kapus', 'kepala_tu'), 403);
+        abort_unless($request->user()?->hasRole('admin', 'kapus', 'kepala_tu'), 403);
 
         $validated = $request->validated();
 

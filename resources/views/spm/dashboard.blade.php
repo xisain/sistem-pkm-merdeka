@@ -11,6 +11,7 @@
 
         $namaBulan = $monthOptions[$bulan] ?? (string) $bulan;
         $canOperateSpm = auth()->user()?->hasRole('admin', 'programmer', 'kapus', 'kepala_tu') ?? false;
+        $canManageSpm = auth()->user()?->hasRole('admin', 'kapus', 'kepala_tu') ?? false;
         $isLocked = $periode?->isLocked() ?? false;
         $dikunciPadaWib = $periode?->dikunci_pada?->timezone('Asia/Jakarta')->format('d M Y H:i');
 
@@ -268,7 +269,7 @@
                         </p>
                     </div>
                 </div>
-                @if ($canOperateSpm)
+                @if ($canManageSpm)
                     <a
                         href="{{ route("{$routePrefix}.target.index", ['tahun' => $tahun]) }}"
                         class="min-h-11 sm:min-h-10 px-4 py-2 rounded-xl bg-white border border-(--ttdk-stroke-status-warning) text-sm font-semibold text-ttdk-warning-700 hover:bg-ttdk-warning-50 inline-flex items-center justify-center gap-2 shrink-0 transition-colors"
@@ -287,7 +288,7 @@
                     <i class="fa-solid fa-circle-info text-ttdk-brand-700 mr-1.5" aria-hidden="true"></i>
                     Sebanyak <strong class="text-ttdk-black tabular-nums">{{ $kpi['indikator_belum_ada_target'] }}</strong> indikator belum memiliki target sasaran tahun {{ $tahun }} dan ditampilkan sebagai <strong class="text-ttdk-black">Belum Ada Target (—)</strong>.
                 </p>
-                @if ($canOperateSpm)
+                @if ($canManageSpm)
                     <a
                         href="{{ route("{$routePrefix}.target.index", ['tahun' => $tahun]) }}"
                         class="inline-flex items-center gap-1.5 min-h-11 sm:min-h-10 px-2 rounded-lg text-xs font-semibold text-ttdk-brand-700 hover:underline shrink-0 focus-visible:outline-2 focus-visible:outline-ttdk-brand-600"

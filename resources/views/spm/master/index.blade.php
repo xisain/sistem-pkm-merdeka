@@ -102,10 +102,18 @@
                         Kode baku indikator (SPM-01 s.d. SPM-12) dikunci sistem agar integritas referensi nasional tetap terjaga.
                     </p>
                 </div>
-                <span class="inline-flex items-center gap-1.5 self-start sm:self-center rounded-full bg-ttdk-brand-subtle px-3 py-1 text-xs font-semibold text-ttdk-brand-700">
-                    <i class="fa-solid fa-lock text-[11px]" aria-hidden="true"></i>
-                    <span>Kode Baku Terkunci</span>
-                </span>
+                <div class="flex flex-wrap items-center gap-2 self-start sm:self-center">
+                    @if (! $canEditMaster)
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-ttdk-neutral-100 px-3 py-1 text-xs font-semibold text-ttdk-neutral-700">
+                            <i class="fa-solid fa-eye text-[11px]" aria-hidden="true"></i>
+                            <span>Mode Baca Saja</span>
+                        </span>
+                    @endif
+                    <span class="inline-flex items-center gap-1.5 rounded-full bg-ttdk-brand-subtle px-3 py-1 text-xs font-semibold text-ttdk-brand-700">
+                        <i class="fa-solid fa-lock text-[11px]" aria-hidden="true"></i>
+                        <span>Kode Baku Terkunci</span>
+                    </span>
+                </div>
             </div>
 
             @if ($indikatorList->isEmpty())
@@ -132,7 +140,9 @@
                                 <th scope="col" class="px-5 py-3.5 w-48">Penanggung Jawab (PJ)</th>
                                 <th scope="col" class="px-5 py-3.5 w-44">Satuan Sasaran</th>
                                 <th scope="col" class="px-5 py-3.5 w-32">Status</th>
-                                <th scope="col" class="px-5 py-3.5 w-32 text-right">Aksi</th>
+                                @if ($canEditMaster)
+                                    <th scope="col" class="px-5 py-3.5 w-32 text-right">Aksi</th>
+                                @endif
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-ttdk-neutral-100">
@@ -197,17 +207,19 @@
                                             </span>
                                         @endif
                                     </td>
-                                    <td class="px-5 py-4 text-right whitespace-nowrap">
-                                        <button
-                                            type="button"
-                                            @click="openEdit(@js($payload))"
-                                            aria-label="Ubah indikator {{ $indikator->kode }}"
-                                            class="min-h-10 px-3.5 py-2 inline-flex items-center justify-center gap-1.5 rounded-xl border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-neutral-800 hover:border-ttdk-brand-600 hover:text-ttdk-brand-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-strong cursor-pointer"
-                                        >
-                                            <i class="fa-solid fa-pen-to-square text-[11px]" aria-hidden="true"></i>
-                                            <span>Ubah</span>
-                                        </button>
-                                    </td>
+                                    @if ($canEditMaster)
+                                        <td class="px-5 py-4 text-right whitespace-nowrap">
+                                            <button
+                                                type="button"
+                                                @click="openEdit(@js($payload))"
+                                                aria-label="Ubah indikator {{ $indikator->kode }}"
+                                                class="min-h-10 px-3.5 py-2 inline-flex items-center justify-center gap-1.5 rounded-xl border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-neutral-800 hover:border-ttdk-brand-600 hover:text-ttdk-brand-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-strong cursor-pointer"
+                                            >
+                                                <i class="fa-solid fa-pen-to-square text-[11px]" aria-hidden="true"></i>
+                                                <span>Ubah</span>
+                                            </button>
+                                        </td>
+                                    @endif
                                 </tr>
                             @endforeach
                         </tbody>
@@ -279,15 +291,17 @@
                                 </div>
                             </dl>
 
-                            <button
-                                type="button"
-                                @click="openEdit(@js($payload))"
-                                aria-label="Ubah indikator {{ $indikator->kode }}"
-                                class="w-full min-h-11 px-4 py-2.5 inline-flex items-center justify-center gap-2 rounded-xl border border-ttdk-neutral-200 bg-white text-sm font-semibold text-ttdk-neutral-800 hover:border-ttdk-brand-600 hover:text-ttdk-brand-700 transition-colors cursor-pointer"
-                            >
-                                <i class="fa-solid fa-pen-to-square text-xs" aria-hidden="true"></i>
-                                <span>Ubah Indikator</span>
-                            </button>
+                            @if ($canEditMaster)
+                                <button
+                                    type="button"
+                                    @click="openEdit(@js($payload))"
+                                    aria-label="Ubah indikator {{ $indikator->kode }}"
+                                    class="w-full min-h-11 px-4 py-2.5 inline-flex items-center justify-center gap-2 rounded-xl border border-ttdk-neutral-200 bg-white text-sm font-semibold text-ttdk-neutral-800 hover:border-ttdk-brand-600 hover:text-ttdk-brand-700 transition-colors cursor-pointer"
+                                >
+                                    <i class="fa-solid fa-pen-to-square text-xs" aria-hidden="true"></i>
+                                    <span>Ubah Indikator</span>
+                                </button>
+                            @endif
                         </div>
                     @endforeach
                 </div>
@@ -295,6 +309,7 @@
         </section>
 
         {{-- Modal Ubah Indikator --}}
+        @if ($canEditMaster)
         <div
             x-show="modalOpen"
             x-cloak
@@ -538,5 +553,6 @@
                 </form>
             </div>
         </div>
+        @endif
     </div>
 @endsection

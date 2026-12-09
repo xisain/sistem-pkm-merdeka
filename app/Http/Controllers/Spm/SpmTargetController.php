@@ -55,12 +55,15 @@ class SpmTargetController extends Controller
             ->values()
             ->all();
 
+        $canEditTarget = $request->user()?->hasRole('admin', 'kapus', 'kepala_tu') ?? false;
+
         return view('spm.target.index', compact(
             'tahun',
             'currentYear',
             'yearOptions',
             'indikatorList',
             'targetsByIndikator',
+            'canEditTarget',
         ));
     }
 
@@ -69,7 +72,7 @@ class SpmTargetController extends Controller
      */
     public function upsert(StoreSpmTargetRequest $request): RedirectResponse
     {
-        abort_unless($request->user()?->hasRole('admin', 'programmer', 'kapus', 'kepala_tu'), 403);
+        abort_unless($request->user()?->hasRole('admin', 'kapus', 'kepala_tu'), 403);
 
         $validated = $request->validated();
         $tahun = (int) $validated['tahun'];
@@ -104,7 +107,7 @@ class SpmTargetController extends Controller
      */
     public function copyFromYear(CopySpmTargetRequest $request): RedirectResponse
     {
-        abort_unless($request->user()?->hasRole('admin', 'programmer', 'kapus', 'kepala_tu'), 403);
+        abort_unless($request->user()?->hasRole('admin', 'kapus', 'kepala_tu'), 403);
 
         $validated = $request->validated();
         $sourceTahun = (int) $validated['source_tahun'];

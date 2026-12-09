@@ -91,14 +91,16 @@
                     </button>
                 </form>
 
-                <button
-                    type="button"
-                    @click="openCopyModal()"
-                    class="min-h-11 sm:min-h-10 px-4 py-2 rounded-xl border border-ttdk-brand-600 bg-ttdk-brand-subtle text-sm font-semibold text-ttdk-brand-700 hover:bg-ttdk-brand-100 inline-flex items-center justify-center gap-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-strong cursor-pointer"
-                >
-                    <i class="fa-solid fa-copy text-xs shrink-0" aria-hidden="true"></i>
-                    <span>Salin Target dari Tahun Sebelumnya</span>
-                </button>
+                @if ($canEditTarget)
+                    <button
+                        type="button"
+                        @click="openCopyModal()"
+                        class="min-h-11 sm:min-h-10 px-4 py-2 rounded-xl border border-ttdk-brand-600 bg-ttdk-brand-subtle text-sm font-semibold text-ttdk-brand-700 hover:bg-ttdk-brand-100 inline-flex items-center justify-center gap-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-strong cursor-pointer"
+                    >
+                        <i class="fa-solid fa-copy text-xs shrink-0" aria-hidden="true"></i>
+                        <span>Salin Target dari Tahun Sebelumnya</span>
+                    </button>
+                @endif
             </div>
         </div>
 
@@ -165,10 +167,18 @@
                         Nilai sasaran bernilai 0 akan ditandai sebagai belum bertarget pada dashboard capaian hingga sasaran tahunan diisi.
                     </p>
                 </div>
-                <span class="inline-flex items-center gap-1.5 self-start sm:self-center rounded-full bg-ttdk-neutral-100 px-3 py-1 text-xs font-semibold text-ttdk-neutral-700 tabular-nums">
-                    <i class="fa-solid fa-hospital text-[11px] text-ttdk-brand-700" aria-hidden="true"></i>
-                    <span>Agregat Terpusat PKM Merdeka</span>
-                </span>
+                <div class="flex flex-wrap items-center gap-2 self-start sm:self-center">
+                    @if (! $canEditTarget)
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-ttdk-brand-subtle px-3 py-1 text-xs font-semibold text-ttdk-brand-700">
+                            <i class="fa-solid fa-eye text-[11px]" aria-hidden="true"></i>
+                            <span>Mode Baca Saja</span>
+                        </span>
+                    @endif
+                    <span class="inline-flex items-center gap-1.5 rounded-full bg-ttdk-neutral-100 px-3 py-1 text-xs font-semibold text-ttdk-neutral-700 tabular-nums">
+                        <i class="fa-solid fa-hospital text-[11px] text-ttdk-brand-700" aria-hidden="true"></i>
+                        <span>Agregat Terpusat PKM Merdeka</span>
+                    </span>
+                </div>
             </div>
 
             @if ($indikatorList->isEmpty())
@@ -184,10 +194,12 @@
                     </p>
                 </div>
             @else
-                <form method="POST" action="{{ route("{$routePrefix}.target.upsert") }}">
-                    @csrf
-                    @method('PUT')
-                    <input type="hidden" name="tahun" value="{{ $tahun }}">
+                @if ($canEditTarget)
+                    <form method="POST" action="{{ route("{$routePrefix}.target.upsert") }}">
+                        @csrf
+                        @method('PUT')
+                        <input type="hidden" name="tahun" value="{{ $tahun }}">
+                @endif
 
                     <div class="md:overflow-x-auto">
                         <table class="block md:table w-full text-sm text-left">
@@ -210,11 +222,13 @@
                                     <tr class="block md:table-row p-4 md:p-0 space-y-3 md:space-y-0 hover:bg-ttdk-neutral-50 transition-colors align-top">
                                         {{-- Kode --}}
                                         <td class="block md:table-cell md:px-5 md:py-4 whitespace-nowrap">
-                                            <input
-                                                type="hidden"
-                                                name="targets[{{ $index }}][indikator_id]"
-                                                value="{{ $indikator->id }}"
-                                            >
+                                            @if ($canEditTarget)
+                                                <input
+                                                    type="hidden"
+                                                    name="targets[{{ $index }}][indikator_id]"
+                                                    value="{{ $indikator->id }}"
+                                                >
+                                            @endif
                                             <div class="flex items-center justify-between md:block">
                                                 <span class="inline-flex items-center rounded-lg bg-ttdk-brand-subtle px-2.5 py-1 font-mono text-xs font-bold text-ttdk-brand-700 tabular-nums">
                                                     {{ $indikator->kode }}
@@ -241,59 +255,77 @@
                                             {{ $indikator->satuan_sasaran }}
                                         </td>
 
-                                        {{-- Input Jumlah Sasaran --}}
+                                        {{-- Input / Nilai Jumlah Sasaran --}}
                                         <td class="block md:table-cell md:px-5 md:py-4">
-                                            <label
-                                                for="target_sasaran_{{ $index }}"
-                                                class="block md:hidden text-xs font-semibold text-ttdk-neutral-700 mb-1"
-                                            >
-                                                Jumlah Sasaran ({{ $indikator->satuan_sasaran }})
-                                            </label>
-                                            <input
-                                                id="target_sasaran_{{ $index }}"
-                                                type="number"
-                                                name="targets[{{ $index }}][jumlah_sasaran]"
-                                                x-model.number="targets[{{ $index }}].jumlah_sasaran"
-                                                value="{{ old("targets.{$index}.jumlah_sasaran", $existingTarget?->jumlah_sasaran ?? 0) }}"
-                                                min="0"
-                                                step="1"
-                                                inputmode="numeric"
-                                                required
-                                                aria-label="Jumlah sasaran {{ $indikator->kode }} {{ $indikator->nama_indikator }}"
-                                                class="w-full min-h-11 px-3.5 py-2 text-sm font-semibold border rounded-xl bg-white text-ttdk-black tabular-nums focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has($sasaranErrorKey) ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
-                                            >
-                                            @error($sasaranErrorKey)
-                                                <p role="alert" class="mt-1 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
-                                                    <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
-                                                    <span>{{ $message }}</span>
+                                            @if ($canEditTarget)
+                                                <label
+                                                    for="target_sasaran_{{ $index }}"
+                                                    class="block md:hidden text-xs font-semibold text-ttdk-neutral-700 mb-1"
+                                                >
+                                                    Jumlah Sasaran ({{ $indikator->satuan_sasaran }})
+                                                </label>
+                                                <input
+                                                    id="target_sasaran_{{ $index }}"
+                                                    type="number"
+                                                    name="targets[{{ $index }}][jumlah_sasaran]"
+                                                    x-model.number="targets[{{ $index }}].jumlah_sasaran"
+                                                    value="{{ old("targets.{$index}.jumlah_sasaran", $existingTarget?->jumlah_sasaran ?? 0) }}"
+                                                    min="0"
+                                                    step="1"
+                                                    inputmode="numeric"
+                                                    required
+                                                    aria-label="Jumlah sasaran {{ $indikator->kode }} {{ $indikator->nama_indikator }}"
+                                                    class="w-full min-h-11 px-3.5 py-2 text-sm font-semibold border rounded-xl bg-white text-ttdk-black tabular-nums focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has($sasaranErrorKey) ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                                                >
+                                                @error($sasaranErrorKey)
+                                                    <p role="alert" class="mt-1 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                                                        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                                                        <span>{{ $message }}</span>
+                                                    </p>
+                                                @enderror
+                                            @else
+                                                <p class="block md:hidden text-xs font-semibold text-ttdk-neutral-600 mb-0.5">
+                                                    Jumlah Sasaran ({{ $indikator->satuan_sasaran }})
                                                 </p>
-                                            @enderror
+                                                <p class="text-sm font-bold text-ttdk-black tabular-nums">
+                                                    {{ number_format((int) ($existingTarget?->jumlah_sasaran ?? 0), 0, ',', '.') }}
+                                                </p>
+                                            @endif
                                         </td>
 
-                                        {{-- Input Catatan --}}
+                                        {{-- Input / Nilai Catatan --}}
                                         <td class="block md:table-cell md:px-5 md:py-4">
-                                            <label
-                                                for="target_catatan_{{ $index }}"
-                                                class="block md:hidden text-xs font-semibold text-ttdk-neutral-700 mb-1"
-                                            >
-                                                Catatan Sasaran
-                                            </label>
-                                            <input
-                                                id="target_catatan_{{ $index }}"
-                                                type="text"
-                                                name="targets[{{ $index }}][catatan]"
-                                                value="{{ old("targets.{$index}.catatan", $existingTarget?->catatan ?? '') }}"
-                                                maxlength="1000"
-                                                placeholder="Sumber estimasi / catatan (opsional)"
-                                                aria-label="Catatan sasaran {{ $indikator->kode }}"
-                                                class="w-full min-h-11 px-3.5 py-2 text-sm border rounded-xl bg-white text-ttdk-black placeholder:text-ttdk-neutral-400 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has($catatanErrorKey) ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
-                                            >
-                                            @error($catatanErrorKey)
-                                                <p role="alert" class="mt-1 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
-                                                    <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
-                                                    <span>{{ $message }}</span>
+                                            @if ($canEditTarget)
+                                                <label
+                                                    for="target_catatan_{{ $index }}"
+                                                    class="block md:hidden text-xs font-semibold text-ttdk-neutral-700 mb-1"
+                                                >
+                                                    Catatan Sasaran
+                                                </label>
+                                                <input
+                                                    id="target_catatan_{{ $index }}"
+                                                    type="text"
+                                                    name="targets[{{ $index }}][catatan]"
+                                                    value="{{ old("targets.{$index}.catatan", $existingTarget?->catatan ?? '') }}"
+                                                    maxlength="1000"
+                                                    placeholder="Sumber estimasi / catatan (opsional)"
+                                                    aria-label="Catatan sasaran {{ $indikator->kode }}"
+                                                    class="w-full min-h-11 px-3.5 py-2 text-sm border rounded-xl bg-white text-ttdk-black placeholder:text-ttdk-neutral-400 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has($catatanErrorKey) ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                                                >
+                                                @error($catatanErrorKey)
+                                                    <p role="alert" class="mt-1 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                                                        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                                                        <span>{{ $message }}</span>
+                                                    </p>
+                                                @enderror
+                                            @else
+                                                <p class="block md:hidden text-xs font-semibold text-ttdk-neutral-600 mb-0.5">
+                                                    Catatan Sasaran
                                                 </p>
-                                            @enderror
+                                                <p class="text-sm text-ttdk-neutral-700">
+                                                    {{ $existingTarget?->catatan ?: '—' }}
+                                                </p>
+                                            @endif
                                         </td>
                                     </tr>
                                 @endforeach
@@ -303,22 +335,31 @@
 
                     {{-- Sticky Footer Action Bar --}}
                     <div class="px-4 sm:px-6 py-4 border-t border-ttdk-neutral-100 bg-ttdk-neutral-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <p class="text-xs text-ttdk-neutral-600">
-                            Pastikan angka proyeksi sasaran sesuai data penduduk wilayah kerja Puskesmas Merdeka tahun <span class="font-semibold text-ttdk-black tabular-nums">{{ $tahun }}</span>.
-                        </p>
-                        <button
-                            type="submit"
-                            class="w-full sm:w-auto min-h-11 px-5 py-2.5 rounded-xl bg-ttdk-brand-700 hover:bg-ttdk-brand-800 text-sm font-semibold text-white inline-flex items-center justify-center gap-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-strong cursor-pointer"
-                        >
-                            <i class="fa-solid fa-floppy-disk text-xs shrink-0" aria-hidden="true"></i>
-                            <span>Simpan Target Tahunan {{ $tahun }}</span>
-                        </button>
+                        @if ($canEditTarget)
+                            <p class="text-xs text-ttdk-neutral-600">
+                                Pastikan angka proyeksi sasaran sesuai data penduduk wilayah kerja Puskesmas Merdeka tahun <span class="font-semibold text-ttdk-black tabular-nums">{{ $tahun }}</span>.
+                            </p>
+                            <button
+                                type="submit"
+                                class="w-full sm:w-auto min-h-11 px-5 py-2.5 rounded-xl bg-ttdk-brand-700 hover:bg-ttdk-brand-800 text-sm font-semibold text-white inline-flex items-center justify-center gap-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-strong cursor-pointer"
+                            >
+                                <i class="fa-solid fa-floppy-disk text-xs shrink-0" aria-hidden="true"></i>
+                                <span>Simpan Target Tahunan {{ $tahun }}</span>
+                            </button>
+                        @else
+                            <p class="text-xs text-ttdk-neutral-600">
+                                Penetapan dan perubahan target sasaran tahunan hanya dapat dilakukan oleh Kepala Puskesmas, Kepala TU, atau Administrator.
+                            </p>
+                        @endif
                     </div>
-                </form>
+                @if ($canEditTarget)
+                    </form>
+                @endif
             @endif
         </section>
 
         {{-- Modal Konfirmasi Salin Target dari Tahun Sebelumnya --}}
+        @if ($canEditTarget)
         <div
             x-show="copyModalOpen"
             x-cloak
@@ -469,5 +510,6 @@
                 </form>
             </div>
         </div>
+        @endif
     </div>
 @endsection

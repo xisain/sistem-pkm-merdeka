@@ -128,12 +128,22 @@ $registerSpmRoutes = static function (): void {
             ->middleware('throttle:spm-write')
             ->name('capaian.bukti.destroy');
 
-        // Pengelola operasional & pimpinan
+        // Preview & download bukti, serta tampilan read-only Target & Master (admin/programmer/kapus/kepala_tu)
         Route::middleware('role:admin,programmer,kapus,kepala_tu')->group(function (): void {
             Route::get('/capaian/bukti/{bukti}/download', [SpmCapaianController::class, 'downloadBukti'])
                 ->name('capaian.bukti.download');
             Route::get('/capaian/bukti/{bukti}/preview', [SpmCapaianController::class, 'previewBukti'])
                 ->name('capaian.bukti.preview');
+
+            Route::get('/target', [SpmTargetController::class, 'index'])->name('target.index');
+
+            Route::prefix('master')->name('master.')->group(function (): void {
+                Route::get('/', [SpmMasterController::class, 'index'])->name('index');
+            });
+        });
+
+        // Pengelolaan penuh SPM khusus pimpinan & admin (kunci/buka periode, ubah target, ubah master, audit log)
+        Route::middleware('role:admin,kapus,kepala_tu')->group(function (): void {
             Route::post('/periode/kunci', [SpmCapaianController::class, 'lockPeriode'])
                 ->middleware('throttle:spm-write')
                 ->name('periode.lock');
@@ -141,25 +151,19 @@ $registerSpmRoutes = static function (): void {
                 ->middleware('throttle:spm-write')
                 ->name('periode.unlock');
 
-            Route::get('/target', [SpmTargetController::class, 'index'])->name('target.index');
             Route::put('/target', [SpmTargetController::class, 'upsert'])
                 ->middleware('throttle:spm-write')
                 ->name('target.upsert');
             Route::post('/target/salin', [SpmTargetController::class, 'copyFromYear'])
                 ->middleware('throttle:spm-write')
                 ->name('target.copy');
-        });
 
-        // Pengelola master indikator SPM
-        Route::middleware('role:admin,programmer,kapus,kepala_tu')->prefix('master')->name('master.')->group(function (): void {
-            Route::get('/', [SpmMasterController::class, 'index'])->name('index');
-            Route::put('/indikator/{indikator}', [SpmMasterController::class, 'updateIndikator'])
-                ->middleware('throttle:spm-write')
-                ->name('indikator.update');
-        });
+            Route::prefix('master')->name('master.')->group(function (): void {
+                Route::put('/indikator/{indikator}', [SpmMasterController::class, 'updateIndikator'])
+                    ->middleware('throttle:spm-write')
+                    ->name('indikator.update');
+            });
 
-        // Audit log SPM (khusus pengawas: admin, kapus, kepala_tu)
-        Route::middleware('role:admin,kapus,kepala_tu')->group(function (): void {
             Route::get('/audit', [SpmAuditController::class, 'index'])->name('audit.index');
         });
     });

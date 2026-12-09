@@ -262,7 +262,7 @@
                     </div>
                 </div>
 
-                @if ($canManageAll)
+                @if ($canLockPeriode)
                     <button
                         type="button"
                         @click="openPeriodeModal()"
@@ -303,7 +303,7 @@
                     </div>
                 </div>
 
-                @if ($canManageAll)
+                @if ($canLockPeriode)
                     <button
                         type="button"
                         @click="openPeriodeModal()"
@@ -864,7 +864,7 @@
         </div>
 
         {{-- Modal Konfirmasi Kunci / Buka Kunci Periode --}}
-        @if ($canManageAll)
+        @if ($canLockPeriode)
             <div
             x-show="periodeModalOpen"
             x-cloak

@@ -60,9 +60,19 @@ class SpmTargetControllerTest extends TestCase
         $filteredResponse->assertViewIs('spm.target.index');
         $filteredResponse->assertViewHas('tahun', 2026);
         $filteredResponse->assertSeeText('Target Sasaran Tahunan SPM');
-        $filteredResponse->assertSeeText('Salin Target dari Tahun Sebelumnya');
         $filteredResponse->assertSeeText('SPM-01');
         $filteredResponse->assertSeeText('SPM-12');
+
+        if ($roleSlug === 'programmer') {
+            $filteredResponse->assertViewHas('canEditTarget', false);
+            $filteredResponse->assertSeeText('Mode Baca Saja');
+            $filteredResponse->assertDontSeeText('Salin Target dari Tahun Sebelumnya');
+            $filteredResponse->assertDontSeeText('Simpan Target Tahunan 2026');
+        } else {
+            $filteredResponse->assertViewHas('canEditTarget', true);
+            $filteredResponse->assertSeeText('Salin Target dari Tahun Sebelumnya');
+            $filteredResponse->assertSeeText('Simpan Target Tahunan 2026');
+        }
     }
 
     public function test_target_index_displays_indonesian_empty_state_when_no_active_indicators_exist(): void
@@ -77,7 +87,6 @@ class SpmTargetControllerTest extends TestCase
     }
 
     #[TestWith(['admin', 'admin.spm'])]
-    #[TestWith(['programmer', 'programmer.spm'])]
     #[TestWith(['kapus', 'kepala-puskesmas.spm'])]
     #[TestWith(['kepala_tu', 'kepala-tu.spm'])]
     public function test_authorized_roles_can_save_all_twelve_indicators_annual_targets_in_one_submit(
@@ -127,6 +136,39 @@ class SpmTargetControllerTest extends TestCase
             $this->assertSame($user->id, $saved->created_by);
             $this->assertSame($user->id, $saved->updated_by);
         }
+    }
+
+    public function test_programmer_cannot_upsert_or_copy_annual_targets(): void
+    {
+        $this->seed(UnitSeeders::class);
+        $this->seed(SpmSeeder::class);
+        $programmer = $this->createUserWithRole('programmer');
+        $indikator = SpmIndikator::query()->where('kode', 'SPM-01')->firstOrFail();
+
+        foreach (['programmer.spm', 'spm'] as $prefix) {
+            $this->actingAs($programmer)
+                ->put(route("{$prefix}.target.upsert"), [
+                    'tahun' => 2026,
+                    'targets' => [
+                        [
+                            'indikator_id' => $indikator->id,
+                            'jumlah_sasaran' => 500,
+                            'catatan' => 'Tidak diizinkan',
+                        ],
+                    ],
+                ])
+                ->assertForbidden();
+
+            $this->actingAs($programmer)
+                ->post(route("{$prefix}.target.copy"), [
+                    'source_tahun' => 2025,
+                    'target_tahun' => 2026,
+                    'overwrite_existing' => false,
+                ])
+                ->assertForbidden();
+        }
+
+        $this->assertSame(0, SpmTargetTahunan::query()->where('tahun', 2026)->count());
     }
 
     public function test_authorized_role_can_copy_targets_from_previous_year_respecting_overwrite_existing(): void

@@ -156,7 +156,7 @@
                         href="{{ route('programmer.spm.master.index') }}"
                         class="min-h-11 sm:min-h-10 px-2 -mx-2 inline-flex items-center gap-1.5 rounded-lg text-xs font-semibold text-ttdk-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-ttdk-brand-600"
                     >
-                        <span>Atur Master PJ</span>
+                        <span>Lihat Master Indikator</span>
                         <i class="fa-solid fa-chevron-right text-[10px]" aria-hidden="true"></i>
                     </a>
                 </article>

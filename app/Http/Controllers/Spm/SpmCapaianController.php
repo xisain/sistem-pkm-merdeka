@@ -57,6 +57,7 @@ class SpmCapaianController extends Controller
         $user = $request->user();
         $canManageAll = $user?->hasRole('admin', 'programmer', 'kapus', 'kepala_tu') ?? false;
         $canFillAllIndikators = $user?->hasRole('admin', 'kapus', 'kepala_tu') ?? false;
+        $canLockPeriode = $canFillAllIndikators;
 
         $indikatorQuery = SpmIndikator::query()
             ->with(['unit:id,nama_unit', 'pjUser:id,name'])
@@ -149,6 +150,7 @@ class SpmCapaianController extends Controller
             'targetProporsionalPersen',
             'canManageAll',
             'canFillAllIndikators',
+            'canLockPeriode',
             'canDownloadBukti',
         ));
     }
@@ -324,7 +326,7 @@ class SpmCapaianController extends Controller
      */
     public function lockPeriode(ToggleSpmPeriodeRequest $request): RedirectResponse
     {
-        abort_unless($request->user()?->hasRole('admin', 'programmer', 'kapus', 'kepala_tu'), 403);
+        abort_unless($request->user()?->hasRole('admin', 'kapus', 'kepala_tu'), 403);
 
         $validated = $request->validated();
         $tahun = (int) $validated['tahun'];
@@ -362,7 +364,7 @@ class SpmCapaianController extends Controller
      */
     public function unlockPeriode(ToggleSpmPeriodeRequest $request): RedirectResponse
     {
-        abort_unless($request->user()?->hasRole('admin', 'programmer', 'kapus', 'kepala_tu'), 403);
+        abort_unless($request->user()?->hasRole('admin', 'kapus', 'kepala_tu'), 403);
 
         $validated = $request->validated();
         $tahun = (int) $validated['tahun'];
