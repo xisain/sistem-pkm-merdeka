@@ -1,3 +1,4 @@
+
 name: CI & Auto Deploy
 
 on:
@@ -6,17 +7,34 @@ on:
       - main
       - master
       - lanjut-spm
+
   pull_request:
+
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+# Jangan membatalkan deployment yang sedang berjalan.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
+  # ==========================================
+  # 1. TESTING
+  # ==========================================
   tests:
     name: Test & Lint
     runs-on: ubuntu-latest
+
+    env:
+      APP_ENV: testing
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ":memory:"
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
 
     steps:
       - name: Checkout code
@@ -42,15 +60,16 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
 
-      - name: Install frontend dependencies and build assets
-        run: |
-          bun install --frozen-lockfile
-          bun run build
+      - name: Install frontend dependencies
+        run: bun install --frozen-lockfile
 
       - name: Prepare environment
         run: |
           cp .env.example .env
           php artisan key:generate
+
+      - name: Build frontend assets
+        run: bun run build
 
       - name: Check code style with Pint
         run: vendor/bin/pint --test
@@ -58,11 +77,25 @@ jobs:
       - name: Run PHPUnit test suite
         run: php artisan test --compact
 
+  # ==========================================
+  # 2. DEPLOYMENT TO LARAPANEL
+  # ==========================================
   deploy:
     name: Deploy to VPS (LaraPanel)
     needs: tests
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/lanjut-spm'))
     runs-on: ubuntu-latest
+
+    # Staging hanya menggunakan branch lanjut-spm.
+    if: >-
+      needs.tests.result == 'success' &&
+      github.ref == 'refs/heads/lanjut-spm' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+
+    environment: staging
+
+    concurrency:
+      group: spkm-staging-deployment
+      cancel-in-progress: false
 
     steps:
       - name: Trigger LaraPanel Git Webhook
@@ -73,38 +106,83 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [ -z "$LARAPANEL_URL" ] || [ -z "$LARAPANEL_SITE_SLUG" ] || [ -z "$LARAPANEL_WEBHOOK_SECRET" ]; then
-            echo "::error::Missing required secrets: LARAPANEL_URL, LARAPANEL_SITE_SLUG, or LARAPANEL_WEBHOOK_SECRET."
-            exit 1
-          fi
+          for SECRET_NAME in LARAPANEL_URL LARAPANEL_SITE_SLUG LARAPANEL_WEBHOOK_SECRET; do
+            if [ -z "${!SECRET_NAME:-}" ]; then
+              echo "::error::Missing secret: ${SECRET_NAME}"
+              exit 1
+            fi
+          done
 
           BASE_URL="${LARAPANEL_URL%/}"
           ENDPOINT="${BASE_URL}/api/webhooks/git/${LARAPANEL_SITE_SLUG}"
 
-          PAYLOAD=$(printf '{"ref":"%s","after":"%s","repository":{"full_name":"%s"},"pusher":{"name":"%s"}}' \
-            "${GITHUB_REF}" \
-            "${GITHUB_SHA}" \
-            "${GITHUB_REPOSITORY}" \
-            "${GITHUB_ACTOR}")
+          # Buat payload menggunakan jq agar JSON valid.
+          jq -n \
+            --arg ref "$GITHUB_REF" \
+            --arg after "$GITHUB_SHA" \
+            --arg repository "$GITHUB_REPOSITORY" \
+            --arg pusher "$GITHUB_ACTOR" \
+            '{
+              ref: $ref,
+              after: $after,
+              repository: {
+                full_name: $repository
+              },
+              pusher: {
+                name: $pusher
+              }
+            }' > payload.json
 
-          SIGNATURE="sha256=$(printf '%s' "$PAYLOAD" | openssl dgst -sha256 -hmac "$LARAPANEL_WEBHOOK_SECRET" -hex | awk '{print $NF}')"
+          # Signature harus dihitung dari payload yang sama persis
+          # dengan payload yang dikirim ke LaraPanel.
+          SIGNATURE="sha256=$(openssl dgst -sha256 \
+            -hmac "$LARAPANEL_WEBHOOK_SECRET" \
+            -hex payload.json | awk '{print $NF}')"
 
-          HTTP_CODE=$(curl -sS -o response.json -w '%{http_code}' \
+          echo "Triggering LaraPanel deployment..."
+          echo "Repository: ${GITHUB_REPOSITORY}"
+          echo "Branch: ${GITHUB_REF_NAME}"
+          echo "Commit: ${GITHUB_SHA:0:7}"
+
+          set +e
+
+          HTTP_CODE=$(curl -sS \
+            --connect-timeout 10 \
+            --max-time 60 \
+            -o response.json \
+            -w '%{http_code}' \
             -X POST "$ENDPOINT" \
             -H "Content-Type: application/json" \
             -H "X-GitHub-Event: push" \
             -H "X-Hub-Signature-256: ${SIGNATURE}" \
-            --data "$PAYLOAD")
+            --data-binary @payload.json)
 
-          echo "LaraPanel HTTP status: ${HTTP_CODE}"
-          cat response.json
-          echo ""
+          CURL_EXIT=$?
 
-          if [ "$HTTP_CODE" -ne 202 ]; then
-            echo "::error::LaraPanel webhook deploy failed with HTTP ${HTTP_CODE}."
+          set -e
+
+          if [ "$CURL_EXIT" -ne 0 ]; then
+            echo "::error::Failed to connect to LaraPanel. Curl exit: ${CURL_EXIT}"
             exit 1
           fi
 
+          echo "LaraPanel HTTP status: ${HTTP_CODE}"
+
+          if [ -f response.json ]; then
+            echo "LaraPanel response:"
+            jq -C . response.json 2>/dev/null || cat response.json
+          fi
+
+          if [ "$HTTP_CODE" != "202" ]; then
+            echo "::error::LaraPanel did not accept deployment. HTTP ${HTTP_CODE}"
+            exit 1
+          fi
+
+          echo "Webhook accepted by LaraPanel."
+
+  # ==========================================
+  # 3. TELEGRAM NOTIFICATION
+  # ==========================================
   notify:
     name: Telegram Notification
     needs: [tests, deploy]
@@ -113,47 +191,104 @@ jobs:
 
     steps:
       - name: Send Telegram notification
+        continue-on-error: true
+
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+
           TESTS_RESULT: ${{ needs.tests.result }}
           DEPLOY_RESULT: ${{ needs.deploy.result }}
+
           COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+
         run: |
           set -euo pipefail
 
           if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
-            echo "::notice::TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID not set; skipping Telegram notification."
+            echo "::notice::Telegram credentials missing. Skipping."
             exit 0
           fi
 
-          if [ "$TESTS_RESULT" != "success" ]; then
-            STATUS_LINE="❌ <b>CI Gagal (Tests: ${TESTS_RESULT})</b>"
-          elif [ "$DEPLOY_RESULT" = "success" ]; then
-            STATUS_LINE="✅ <b>Test Lulus &amp; Deploy Dipicu ke VPS</b>"
-          elif [ "$DEPLOY_RESULT" = "skipped" ]; then
-            STATUS_LINE="✅ <b>Test Lulus</b> (Deploy dilewati)"
-          else
-            STATUS_LINE="⚠️ <b>Test Lulus, Deploy Gagal (${DEPLOY_RESULT})</b>"
-          fi
+          python3 <<'PY'
+          import os
+          import html
+          import json
+          import urllib.parse
+          import urllib.request
+          import urllib.error
 
-          SHORT_SHA="${GITHUB_SHA::7}"
-          FIRST_LINE=$(printf '%s' "$COMMIT_MESSAGE" | head -n 1 | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')
-          RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          def esc(value):
+              return html.escape(str(value), quote=True)
 
-          MESSAGE=$(printf '%s\n\n<b>Repo:</b> %s\n<b>Branch:</b> <code>%s</code>\n<b>Commit:</b> <code>%s</code>\n<b>Pelaku:</b> %s\n<b>Pesan:</b> %s\n<b>Test:</b> %s | <b>Deploy:</b> %s\n<a href="%s">Lihat Detail Workflow</a>' \
-            "$STATUS_LINE" \
-            "$GITHUB_REPOSITORY" \
-            "$GITHUB_REF_NAME" \
-            "$SHORT_SHA" \
-            "$GITHUB_ACTOR" \
-            "${FIRST_LINE:-$GITHUB_EVENT_NAME}" \
-            "$TESTS_RESULT" \
-            "$DEPLOY_RESULT" \
-            "$RUN_URL")
+          tests = os.environ["TESTS_RESULT"]
+          deploy = os.environ["DEPLOY_RESULT"]
 
-          curl -sS -f -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
-            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
-            --data-urlencode "parse_mode=HTML" \
-            --data-urlencode "disable_web_page_preview=true" \
-            --data-urlencode "text=${MESSAGE}" > /dev/null
+          if tests != "success":
+              status = f"❌ <b>CI Gagal (Tests: {esc(tests)})</b>"
+          elif deploy == "success":
+              status = "✅ <b>Test Lulus &amp; Webhook Diterima LaraPanel</b>"
+          elif deploy == "skipped":
+              status = "ℹ️ <b>Test Lulus (Deploy Dilewati)</b>"
+          else:
+              status = f"⚠️ <b>Test Lulus, Deploy Gagal ({esc(deploy)})</b>"
+
+          commit_message = os.environ.get("COMMIT_MESSAGE", "")
+          first_line = (
+              commit_message.splitlines()[0]
+              if commit_message.strip()
+              else os.environ["GITHUB_EVENT_NAME"]
+          )
+
+          run_url = (
+              f"{os.environ['GITHUB_SERVER_URL']}/"
+              f"{os.environ['GITHUB_REPOSITORY']}/actions/runs/"
+              f"{os.environ['GITHUB_RUN_ID']}"
+          )
+
+          message = f"""{status}
+
+          <b>Repo:</b> {esc(os.environ['GITHUB_REPOSITORY'])}
+          <b>Branch:</b> <code>{esc(os.environ['GITHUB_REF_NAME'])}</code>
+          <b>Commit:</b> <code>{esc(os.environ['GITHUB_SHA'][:7])}</code>
+          <b>Pelaku:</b> {esc(os.environ['GITHUB_ACTOR'])}
+          <b>Pesan:</b> {esc(first_line)}
+          <b>Test:</b> {esc(tests)} | <b>Deploy:</b> {esc(deploy)}
+
+          <a href="{esc(run_url)}">Lihat Detail Workflow</a>"""
+
+          token = os.environ["TELEGRAM_BOT_TOKEN"]
+          chat_id = os.environ["TELEGRAM_CHAT_ID"]
+
+          url = f"https://api.telegram.org/bot{token}/sendMessage"
+
+          data = urllib.parse.urlencode({
+              "chat_id": chat_id,
+              "text": message,
+              "parse_mode": "HTML",
+              "disable_web_page_preview": "true"
+          }).encode("utf-8")
+
+          request = urllib.request.Request(url, data=data, method="POST")
+
+          try:
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  result = json.loads(response.read())
+
+              if not result.get("ok"):
+                  raise RuntimeError(result.get("description", "Telegram API error"))
+
+              print("Telegram notification sent successfully.")
+
+          except urllib.error.HTTPError as error:
+              print(f"Telegram HTTP Error: {error.code}")
+              print("Telegram response:", error.read().decode("utf-8"))
+              raise
+          PY
