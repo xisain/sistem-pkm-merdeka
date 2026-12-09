@@ -79,13 +79,13 @@ class PegawaiController extends Controller
     {
         $unit = Unit::query()->orderBy('nama_unit')->get();
         $jabatan = Jabatan::query()->orderBy('nama_jabatan')->get();
-        $roles = Role::query()->orderBy('nama')->get(['id', 'nama', 'slug', 'tugas']);
+        $user = $request->user();
+        $canAssignRole = $user?->hasRole('admin', 'kapus', 'kepala_tu') ?? false;
+        $roles = Role::query()
+            ->when(! ($user?->hasRole('admin') ?? false), fn ($query) => $query->where('slug', '!=', 'admin'))
+            ->orderBy('nama')
+            ->get(['id', 'nama', 'slug', 'tugas']);
         $defaultRoleId = $roles->firstWhere('slug', 'pegawai')?->id;
-        $canAssignRole = in_array(
-            $request->user()?->role?->slug,
-            ['admin', 'kapus', 'kepala_tu'],
-            true
-        );
 
         return view('master.pegawai.create', compact('unit', 'jabatan', 'roles', 'defaultRoleId', 'canAssignRole'));
     }
@@ -96,15 +96,17 @@ class PegawaiController extends Controller
     public function store(PegawaiRequest $request, PegawaiImportService $importService): RedirectResponse
     {
         $validated = $request->validated();
-        $canAssignRole = in_array(
-            $request->user()?->role?->slug,
-            ['admin', 'kapus', 'kepala-tu'],
-            true
-        );
+        $actor = $request->user();
+        $canAssignRole = $actor?->hasRole('admin', 'kapus', 'kepala_tu') ?? false;
+        $isAdmin = $actor?->hasRole('admin') ?? false;
 
-        DB::transaction(function () use ($validated, $importService, $canAssignRole): void {
-            $role = ($canAssignRole && filled($validated['role_id'] ?? null))
+        DB::transaction(function () use ($validated, $importService, $canAssignRole, $isAdmin): void {
+            $requestedRole = ($canAssignRole && filled($validated['role_id'] ?? null))
                 ? Role::query()->findOrFail($validated['role_id'])
+                : null;
+
+            $role = ($requestedRole !== null && ($isAdmin || $requestedRole->slug !== 'admin'))
+                ? $requestedRole
                 : Role::where('slug', 'pegawai')->firstOrFail();
 
             $username = $importService->generateUniqueUsername(
@@ -151,12 +153,12 @@ class PegawaiController extends Controller
         $pegawai->loadMissing('user.role:id,nama,slug');
         $unit = Unit::query()->orderBy('nama_unit')->get();
         $jabatan = Jabatan::query()->orderBy('nama_jabatan')->get();
-        $roles = Role::query()->orderBy('nama')->get(['id', 'nama', 'slug', 'tugas']);
-        $canAssignRole = in_array(
-            $request->user()?->role?->slug,
-            ['admin', 'kapus', 'kepala_tu'],
-            true
-        );
+        $user = $request->user();
+        $canAssignRole = $user?->hasRole('admin', 'kapus', 'kepala_tu') ?? false;
+        $roles = Role::query()
+            ->when(! ($user?->hasRole('admin') ?? false), fn ($query) => $query->where('slug', '!=', 'admin'))
+            ->orderBy('nama')
+            ->get(['id', 'nama', 'slug', 'tugas']);
 
         return view('master.pegawai.edit', compact('pegawai', 'unit', 'jabatan', 'roles', 'canAssignRole'));
     }
@@ -167,13 +169,11 @@ class PegawaiController extends Controller
     public function update(PegawaiRequest $request, Pegawai $pegawai): RedirectResponse
     {
         $validated = $request->validated();
-        $canAssignRole = in_array(
-            $request->user()?->role?->slug,
-            ['admin', 'kapus', 'kepala_tu'],
-            true
-        );
+        $actor = $request->user();
+        $canAssignRole = $actor?->hasRole('admin', 'kapus', 'kepala_tu') ?? false;
+        $isAdmin = $actor?->hasRole('admin') ?? false;
 
-        DB::transaction(function () use ($validated, $pegawai, $canAssignRole): void {
+        DB::transaction(function () use ($validated, $pegawai, $canAssignRole, $isAdmin): void {
             $pegawai->update($this->mapPegawaiAttributes($validated));
 
             if ($pegawai->user !== null) {
@@ -187,7 +187,11 @@ class PegawaiController extends Controller
                 }
 
                 if ($canAssignRole && filled($validated['role_id'] ?? null)) {
-                    $userUpdates['role_id'] = $validated['role_id'];
+                    $requestedRole = Role::query()->find($validated['role_id']);
+
+                    if ($requestedRole !== null && ($isAdmin || $requestedRole->slug !== 'admin')) {
+                        $userUpdates['role_id'] = $requestedRole->id;
+                    }
                 }
 
                 $pegawai->user->update($userUpdates);

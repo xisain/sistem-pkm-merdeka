@@ -174,4 +174,20 @@ class MasterRoleTest extends TestCase
         $user->refresh();
         $this->assertSame($pegawaiRole->id, $user->role_id);
     }
+
+    public function test_kepala_tu_can_assign_non_admin_role_to_pegawai_without_escalating_to_admin(): void
+    {
+        $kepalaTu = $this->createUserWithRole('kepala_tu');
+        $programmerRole = Role::query()->where('slug', 'programmer')->firstOrFail();
+
+        $this->actingAs($kepalaTu)->post(route('kepala-tu.pegawai.store'), [
+            'nama' => 'Dina Marlina',
+            'email' => 'dina.marlina@pkm-merdeka.test',
+            'username' => 'dina.marlina',
+            'role_id' => $programmerRole->id,
+        ])->assertRedirect(route('kepala-tu.pegawai.index'))->assertSessionHas('success');
+
+        $user = User::query()->where('username', 'dina.marlina')->firstOrFail();
+        $this->assertSame($programmerRole->id, $user->role_id);
+    }
 }
