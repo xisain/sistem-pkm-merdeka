@@ -1,5 +1,5 @@
 <header
-    class="flex flex-wrap items-center justify-between gap-3 px-3 sm:px-6 py-3.5 bg-white/85 backdrop-blur-md border-b border-ttdk-neutral-100 sticky top-0 z-20"
+    class="flex flex-wrap items-center justify-between gap-3 px-3 sm:px-6 py-3.5 bg-white border-b border-ttdk-neutral-100 sticky top-0 z-20"
     x-data="{ userOpen: false }"
     @keydown.escape.window="userOpen = false"
 >
@@ -25,6 +25,8 @@
                 type="button"
                 @click="userOpen = !userOpen"
                 @click.outside="userOpen = false"
+                :aria-expanded="userOpen.toString()"
+                aria-haspopup="menu"
                 class="flex min-h-10 min-w-0 items-center gap-2.5 px-3 py-1.5 rounded-xl hover:bg-ttdk-neutral-50 transition-colors focus-visible:outline-2 focus-visible:outline-ttdk-brand-600"
             >
                 <div class="w-8 h-8 rounded-full bg-ttdk-brand-100 border border-ttdk-brand-200 flex items-center justify-center shrink-0 text-ttdk-brand-700 font-semibold text-sm">
@@ -52,7 +54,7 @@
                 class="absolute right-0 mt-2 w-52 max-w-full bg-white rounded-xl shadow-(--ttdk-shadow-lg) border border-ttdk-neutral-100 py-1 origin-top-right z-40"
             >
                 <div class="px-4 py-2.5 border-b border-ttdk-neutral-100">
-                    <p class="text-xs text-ttdk-neutral-500">Masuk sebagai</p>
+                    <p class="text-xs text-ttdk-neutral-600">Masuk sebagai</p>
                     <p class="text-sm font-semibold text-ttdk-black truncate">{{ auth()->user()->email }}</p>
                 </div>
 
@@ -60,7 +62,7 @@
                     @csrf
                     <button
                         type="submit"
-                        class="w-full text-left flex items-center gap-2 px-4 py-2 text-sm font-medium text-(--ttdk-color-red-500) hover:bg-(--ttdk-color-red-100) transition-colors"
+                        class="w-full text-left flex items-center gap-2 px-4 py-2 text-sm font-medium text-ttdk-error-600 hover:bg-ttdk-error-100 transition-colors"
                     >
                         <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
                         <span>Keluar</span>

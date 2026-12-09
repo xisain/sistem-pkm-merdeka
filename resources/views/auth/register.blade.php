@@ -15,7 +15,7 @@
                 <label for="name" class="form-label">Nama Lengkap</label>
                 <input id="name" name="name" type="text" value="{{ old('name') }}" placeholder="Masukkan nama lengkap" class="form-input" />
                 @error('name')
-                    <span class="text-sm text-red-500">{{ $message }}</span>
+                    <span class="text-sm text-ttdk-error-600">{{ $message }}</span>
                 @enderror
             </div>
 
@@ -23,7 +23,7 @@
                 <label for="username" class="form-label">Username</label>
                 <input id="username" name="username" type="text" value="{{ old('username') }}" placeholder="Masukkan username" autocomplete="username" class="form-input" />
                 @error('username')
-                    <span class="text-sm text-red-500">{{ $message }}</span>
+                    <span class="text-sm text-ttdk-error-600">{{ $message }}</span>
                 @enderror
             </div>
 
@@ -31,7 +31,7 @@
                 <label for="email" class="form-label">Alamat Email</label>
                 <input id="email" name="email" type="email" value="{{ old('email') }}" placeholder="nama@email.com" class="form-input" />
                 @error('email')
-                    <span class="text-sm text-red-500">{{ $message }}</span>
+                    <span class="text-sm text-ttdk-error-600">{{ $message }}</span>
                 @enderror
             </div>
 
@@ -39,7 +39,7 @@
                 <label for="password" class="form-label">Kata Sandi</label>
                 <input id="password" name="password" type="password" placeholder="Buat kata sandi" class="form-input" />
                 @error('password')
-                    <span class="text-sm text-red-500">{{ $message }}</span>
+                    <span class="text-sm text-ttdk-error-600">{{ $message }}</span>
                 @enderror
             </div>
 

@@ -5,6 +5,7 @@ namespace App\Services\Absensi;
 use App\Models\Absensi;
 use App\Models\AbsensiPengaturan;
 use App\Models\Master\Pegawai;
+use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -165,7 +166,7 @@ class AbsensiRekapService
                     ? (self::NON_HADIR_CODES[$record->status] ?? null)
                     : null;
 
-                $isTerlambat = $record !== null && (
+                $isTerlambat = $kodeStatus === null && $record !== null && (
                     $record->status === 'Terlambat'
                     || (
                         $jamMasukRaw !== null
@@ -174,11 +175,20 @@ class AbsensiRekapService
                     )
                 );
 
-                $isPulangCepat = $jamKeluarRaw !== null
+                $isPulangCepat = $kodeStatus === null
+                    && $jamKeluarRaw !== null
                     && $schedule['jam_pulang'] !== null
                     && $jamKeluarRaw < $schedule['jam_pulang'];
 
-                if ($record !== null && $jamMasukRaw !== null) {
+                if ($kodeStatus !== null) {
+                    match ($record?->status) {
+                        'Izin' => $izinCount++,
+                        'Sakit' => $sakitCount++,
+                        'Cuti' => $cutiCount++,
+                        'Dinas Luar' => $dinasLuarCount++,
+                        default => null,
+                    };
+                } elseif ($record !== null && $jamMasukRaw !== null) {
                     $hadir++;
                     if ($jamKeluarRaw !== null) {
                         $lengkap++;
@@ -191,14 +201,6 @@ class AbsensiRekapService
                     if ($isPulangCepat) {
                         $pulangCepatCount++;
                     }
-                } elseif ($kodeStatus !== null) {
-                    match ($record?->status) {
-                        'Izin' => $izinCount++,
-                        'Sakit' => $sakitCount++,
-                        'Cuti' => $cutiCount++,
-                        'Dinas Luar' => $dinasLuarCount++,
-                        default => null,
-                    };
                 } elseif ($schedule['is_working_day'] && $dayInfo['date'] <= $todayDate) {
                     $tidakHadir++;
                 }
@@ -297,8 +299,17 @@ class AbsensiRekapService
 
             foreach ($matrix['days'] as $dayInfo) {
                 $cell = $row['cells'][$dayInfo['day']];
-                $line[] = $cell['masuk'] ?? ($cell['kode_status'] ?? '-');
-                $line[] = $cell['keluar'] ?? '-';
+                $kodeStatus = $cell['kode_status'];
+
+                if ($cell['masuk'] !== null && $kodeStatus !== null) {
+                    $line[] = $cell['masuk'];
+                    $line[] = $cell['keluar'] !== null
+                        ? "{$cell['keluar']} ({$kodeStatus})"
+                        : $kodeStatus;
+                } else {
+                    $line[] = $cell['masuk'] ?? ($kodeStatus ?? '-');
+                    $line[] = $cell['keluar'] ?? '-';
+                }
             }
 
             $line[] = (string) $summary['hadir'];
@@ -318,5 +329,306 @@ class AbsensiRekapService
         fclose($handle);
 
         return $contents === false ? '' : $contents;
+    }
+
+    /**
+     * Build a day-by-day monthly attendance and daily activity (kinerja harian) recap for a single user.
+     *
+     * @return array{
+     *     days: list<array{
+     *         day: int,
+     *         date: string,
+     *         date_label: string,
+     *         day_name: string,
+     *         is_working_day: bool,
+     *         is_sunday: bool,
+     *         is_saturday: bool,
+     *         is_future: bool,
+     *         schedule_label: string,
+     *         masuk: ?string,
+     *         keluar: ?string,
+     *         durasi: ?string,
+     *         terlambat: bool,
+     *         pulang_cepat: bool,
+     *         status: ?string,
+     *         kode_status: ?string,
+     *         status_label: string,
+     *         status_tone: string,
+     *         kegiatan_harian: ?string,
+     *         keterangan: ?string,
+     *         lokasi_masuk: ?string,
+     *         lokasi_keluar: ?string,
+     *         has_record: bool
+     *     }>,
+     *     summary: array{
+     *         hadir: int,
+     *         lengkap: int,
+     *         terlambat: int,
+     *         pulang_cepat: int,
+     *         belum_pulang: int,
+     *         tidak_hadir: int,
+     *         izin: int,
+     *         sakit: int,
+     *         cuti: int,
+     *         dinas_luar: int,
+     *         kinerja_terisi: int
+     *     }
+     * }
+     */
+    public function buildPersonalDailyRecap(
+        User $user,
+        ?Pegawai $pegawai,
+        Carbon $periodeStart,
+        AbsensiPengaturan $pengaturan,
+    ): array {
+        $periodeEnd = $periodeStart->copy()->endOfMonth();
+        $daysInMonth = $periodeStart->daysInMonth;
+        $todayDate = now(self::TIMEZONE)->toDateString();
+
+        $dayNames = [
+            0 => 'Minggu',
+            1 => 'Senin',
+            2 => 'Selasa',
+            3 => 'Rabu',
+            4 => 'Kamis',
+            5 => 'Jumat',
+            6 => 'Sabtu',
+        ];
+
+        $records = Absensi::query()
+            ->with([
+                'lokasiMasuk:id,nama_lokasi',
+                'lokasiKeluar:id,nama_lokasi',
+            ])
+            ->where('user_id', $user->id)
+            ->whereBetween('tanggal', [$periodeStart->toDateString(), $periodeEnd->toDateString()])
+            ->get([
+                'id',
+                'user_id',
+                'lokasi_masuk_id',
+                'lokasi_keluar_id',
+                'tanggal',
+                'jam_masuk',
+                'jam_keluar',
+                'status',
+                'keterangan',
+                'kegiatan_harian',
+            ]);
+
+        /** @var array<int, Absensi> $recordsByDay */
+        $recordsByDay = [];
+        foreach ($records as $record) {
+            $dayNum = $record->tanggal instanceof Carbon
+                ? $record->tanggal->day
+                : Carbon::parse((string) $record->tanggal)->day;
+            $recordsByDay[$dayNum] = $record;
+        }
+
+        $days = [];
+        $hadir = 0;
+        $lengkap = 0;
+        $terlambatCount = 0;
+        $pulangCepatCount = 0;
+        $belumPulang = 0;
+        $tidakHadir = 0;
+        $izinCount = 0;
+        $sakitCount = 0;
+        $cutiCount = 0;
+        $dinasLuarCount = 0;
+        $kinerjaTerisi = 0;
+
+        for ($day = 1; $day <= $daysInMonth; $day++) {
+            $date = $periodeStart->copy()->day($day);
+            $dateStr = $date->toDateString();
+            $isFuture = $dateStr > $todayDate;
+            $schedule = $pengaturan->resolveScheduleForDate($date, $pegawai?->shift_tim);
+            $record = $recordsByDay[$day] ?? null;
+
+            $jamMasukRaw = $record?->jam_masuk ? substr((string) $record->jam_masuk, 0, 8) : null;
+            $jamKeluarRaw = $record?->jam_keluar ? substr((string) $record->jam_keluar, 0, 8) : null;
+
+            $masukShort = $jamMasukRaw !== null ? substr($jamMasukRaw, 0, 5) : null;
+            $keluarShort = $jamKeluarRaw !== null ? substr($jamKeluarRaw, 0, 5) : null;
+
+            $kodeStatus = $record?->status !== null
+                ? (self::NON_HADIR_CODES[$record->status] ?? null)
+                : null;
+
+            $isTerlambat = $kodeStatus === null && $record !== null && (
+                $record->status === 'Terlambat'
+                || (
+                    $jamMasukRaw !== null
+                    && $schedule['batas_terlambat'] !== null
+                    && $jamMasukRaw > $schedule['batas_terlambat']
+                )
+            );
+
+            $isPulangCepat = $kodeStatus === null
+                && $jamKeluarRaw !== null
+                && $schedule['jam_pulang'] !== null
+                && $jamKeluarRaw < $schedule['jam_pulang'];
+
+            if (filled($record?->kegiatan_harian)) {
+                $kinerjaTerisi++;
+            }
+
+            if ($kodeStatus !== null) {
+                match ($record?->status) {
+                    'Izin' => $izinCount++,
+                    'Sakit' => $sakitCount++,
+                    'Cuti' => $cutiCount++,
+                    'Dinas Luar' => $dinasLuarCount++,
+                    default => null,
+                };
+                $statusLabel = (string) $record?->status;
+                $statusTone = 'blue';
+            } elseif ($record !== null && $jamMasukRaw !== null) {
+                $hadir++;
+                if ($jamKeluarRaw !== null) {
+                    $lengkap++;
+                } else {
+                    $belumPulang++;
+                }
+                if ($isTerlambat) {
+                    $terlambatCount++;
+                }
+                if ($isPulangCepat) {
+                    $pulangCepatCount++;
+                }
+
+                if ($jamKeluarRaw === null) {
+                    $statusLabel = $isTerlambat ? 'Terlambat · Belum Pulang' : 'Belum Pulang';
+                    $statusTone = $isTerlambat ? 'error' : 'neutral';
+                } elseif ($isTerlambat) {
+                    $statusLabel = 'Terlambat';
+                    $statusTone = 'error';
+                } elseif ($isPulangCepat) {
+                    $statusLabel = 'Pulang Cepat';
+                    $statusTone = 'warning';
+                } else {
+                    $statusLabel = 'Hadir';
+                    $statusTone = 'brand';
+                }
+            } elseif (! $schedule['is_working_day']) {
+                $statusLabel = 'Libur';
+                $statusTone = 'muted';
+            } elseif ($isFuture) {
+                $statusLabel = 'Belum Berlangsung';
+                $statusTone = 'muted';
+            } else {
+                $tidakHadir++;
+                $statusLabel = 'Tidak Hadir';
+                $statusTone = 'error';
+            }
+
+            $days[] = [
+                'day' => $day,
+                'date' => $dateStr,
+                'date_label' => $date->locale('id')->translatedFormat('d M Y'),
+                'day_name' => $dayNames[$date->dayOfWeek],
+                'is_working_day' => $schedule['is_working_day'],
+                'is_sunday' => $date->isSunday(),
+                'is_saturday' => $date->isSaturday(),
+                'is_future' => $isFuture,
+                'schedule_label' => $schedule['keterangan'],
+                'masuk' => $masukShort,
+                'keluar' => $keluarShort,
+                'durasi' => $record?->durasiKerja(),
+                'terlambat' => $isTerlambat,
+                'pulang_cepat' => $isPulangCepat,
+                'status' => $record?->status,
+                'kode_status' => $kodeStatus,
+                'status_label' => $statusLabel,
+                'status_tone' => $statusTone,
+                'kegiatan_harian' => $record?->kegiatan_harian,
+                'keterangan' => $record?->keterangan,
+                'lokasi_masuk' => $record?->lokasiMasuk?->nama_lokasi,
+                'lokasi_keluar' => $record?->lokasiKeluar?->nama_lokasi,
+                'has_record' => $record !== null,
+            ];
+        }
+
+        return [
+            'days' => $days,
+            'summary' => [
+                'hadir' => $hadir,
+                'lengkap' => $lengkap,
+                'terlambat' => $terlambatCount,
+                'pulang_cepat' => $pulangCepatCount,
+                'belum_pulang' => $belumPulang,
+                'tidak_hadir' => $tidakHadir,
+                'izin' => $izinCount,
+                'sakit' => $sakitCount,
+                'cuti' => $cutiCount,
+                'dinas_luar' => $dinasLuarCount,
+                'kinerja_terisi' => $kinerjaTerisi,
+            ],
+        ];
+    }
+
+    /**
+     * Generate a UTF-8 BOM CSV file for a single user's daily attendance and activity recap.
+     */
+    public function generatePersonalDailyCsv(
+        User $user,
+        ?Pegawai $pegawai,
+        Carbon $periodeStart,
+        AbsensiPengaturan $pengaturan,
+    ): string {
+        $recap = $this->buildPersonalDailyRecap($user, $pegawai, $periodeStart, $pengaturan);
+
+        $headers = [
+            'No',
+            'Tanggal',
+            'Hari',
+            'Status',
+            'Jam Masuk',
+            'Jam Keluar',
+            'Durasi Kerja',
+            'Keterangan',
+            'Kegiatan / Kinerja Harian',
+        ];
+
+        $handle = fopen('php://temp', 'r+');
+
+        if ($handle === false) {
+            return '';
+        }
+
+        fwrite($handle, "\xEF\xBB\xBF");
+        fputcsv($handle, $headers);
+
+        foreach ($recap['days'] as $index => $day) {
+            $keluarCell = $day['masuk'] !== null && $day['kode_status'] !== null
+                ? ($day['keluar'] !== null ? "{$day['keluar']} ({$day['kode_status']})" : $day['kode_status'])
+                : ($day['keluar'] ?? '-');
+
+            fputcsv($handle, [
+                (string) ($index + 1),
+                $day['date'],
+                $day['day_name'],
+                $day['status_label'],
+                $day['masuk'] ?? ($day['kode_status'] ?? '-'),
+                $keluarCell,
+                $day['durasi'] ?? '-',
+                $this->neutralizeCsvFormula($day['keterangan'] ?? '-'),
+                $this->neutralizeCsvFormula($day['kegiatan_harian'] ?? '-'),
+            ]);
+        }
+
+        rewind($handle);
+        $contents = stream_get_contents($handle);
+        fclose($handle);
+
+        return $contents === false ? '' : $contents;
+    }
+
+    private function neutralizeCsvFormula(string $value): string
+    {
+        if ($value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true) && $value !== '-') {
+            return "'".$value;
+        }
+
+        return $value;
     }
 }

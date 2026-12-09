@@ -11,6 +11,7 @@ use App\Http\Controllers\Master\LokasiController;
 use App\Http\Controllers\Master\PegawaiController;
 use App\Http\Controllers\Master\RoleController;
 use App\Http\Controllers\Master\UnitController;
+use App\Http\Controllers\Spm\SpmAuditController;
 use App\Http\Controllers\Spm\SpmCapaianController;
 use App\Http\Controllers\Spm\SpmDashboardController;
 use App\Http\Controllers\Spm\SpmLaporanController;
@@ -48,8 +49,8 @@ Route::post('/sidebar/toggle', function (Request $request) {
 Route::middleware('guest')->group(function () {
     Route::get('login', [LoginController::class, 'loginPage'])->name('login');
     Route::post('login', [LoginController::class, 'login']);
-    Route::get('register', [RegisterController::class, 'create'])->name('register');
-    Route::post('register', [RegisterController::class, 'store']);
+    // Route::get('register', [RegisterController::class, 'create'])->name('register');
+    // Route::post('register', [RegisterController::class, 'store']); -> turn off register for security purpose
 });
 
 Route::post('logout', [LoginController::class, 'logout'])
@@ -149,12 +150,17 @@ $registerSpmRoutes = static function (): void {
                 ->name('target.copy');
         });
 
-        // Khusus admin & programmer
-        Route::middleware('role:admin,programmer')->prefix('master')->name('master.')->group(function (): void {
+        // Pengelola master indikator SPM
+        Route::middleware('role:admin,programmer,kapus,kepala_tu')->prefix('master')->name('master.')->group(function (): void {
             Route::get('/', [SpmMasterController::class, 'index'])->name('index');
             Route::put('/indikator/{indikator}', [SpmMasterController::class, 'updateIndikator'])
                 ->middleware('throttle:spm-write')
                 ->name('indikator.update');
+        });
+
+        // Audit log SPM (khusus pengawas: admin, kapus, kepala_tu)
+        Route::middleware('role:admin,kapus,kepala_tu')->group(function (): void {
+            Route::get('/audit', [SpmAuditController::class, 'index'])->name('audit.index');
         });
     });
 };

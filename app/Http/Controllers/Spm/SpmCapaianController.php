@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Spm;
 
+use App\Enums\Spm\TipeEventAuditSpm;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Spm\StoreSpmCapaianBuktiRequest;
 use App\Http\Requests\Spm\ToggleSpmPeriodeRequest;
@@ -11,6 +12,7 @@ use App\Models\Spm\SpmCapaianBulanan;
 use App\Models\Spm\SpmIndikator;
 use App\Models\Spm\SpmPeriode;
 use App\Models\Spm\SpmTargetTahunan;
+use App\Services\Spm\SpmAuditService;
 use App\Services\Spm\SpmBuktiService;
 use App\Services\Spm\SpmCapaianService;
 use Illuminate\Contracts\View\View;
@@ -44,6 +46,7 @@ class SpmCapaianController extends Controller
     public function __construct(
         private readonly SpmCapaianService $spmCapaianService,
         private readonly SpmBuktiService $spmBuktiService,
+        private readonly SpmAuditService $spmAuditService,
     ) {}
 
     /**
@@ -53,6 +56,7 @@ class SpmCapaianController extends Controller
     {
         $user = $request->user();
         $canManageAll = $user?->hasRole('admin', 'programmer', 'kapus', 'kepala_tu') ?? false;
+        $canFillAllIndikators = $user?->hasRole('admin', 'kapus', 'kepala_tu') ?? false;
 
         $indikatorQuery = SpmIndikator::query()
             ->with(['unit:id,nama_unit', 'pjUser:id,name'])
@@ -60,7 +64,7 @@ class SpmCapaianController extends Controller
             ->orderBy('urutan')
             ->orderBy('kode');
 
-        if (! $canManageAll) {
+        if (! $canFillAllIndikators) {
             abort_if($user === null, 403);
             $indikatorQuery->where('pj_user_id', $user->id);
         }
@@ -144,6 +148,7 @@ class SpmCapaianController extends Controller
             'isLocked',
             'targetProporsionalPersen',
             'canManageAll',
+            'canFillAllIndikators',
             'canDownloadBukti',
         ));
     }
@@ -167,8 +172,32 @@ class SpmCapaianController extends Controller
             $user,
         );
 
-        $routePrefix = $this->resolveRoutePrefix($request);
         $namaBulan = self::MONTH_NAMES[$bulan] ?? (string) $bulan;
+        $itemCount = count($validated['items']);
+        $singleIndikator = $itemCount === 1
+            ? SpmIndikator::query()->find($validated['items'][0]['indikator_id'])
+            : null;
+
+        $this->spmAuditService->record(
+            tipeEvent: TipeEventAuditSpm::CapaianDisimpan,
+            actor: $user,
+            deskripsi: $singleIndikator !== null
+                ? "Menyimpan capaian {$singleIndikator->kode} periode {$namaBulan} {$tahun}."
+                : "Menyimpan capaian {$itemCount} indikator periode {$namaBulan} {$tahun}.",
+            indikator: $singleIndikator,
+            tahun: $tahun,
+            bulan: $bulan,
+            metadata: [
+                'jumlah_indikator' => $itemCount,
+                'indikator_ids' => array_values(array_map(
+                    static fn (array $item): string => (string) $item['indikator_id'],
+                    $validated['items'],
+                )),
+            ],
+            request: $request,
+        );
+
+        $routePrefix = $this->resolveRoutePrefix($request);
 
         return redirect()
             ->route("{$routePrefix}.capaian.index", ['tahun' => $tahun, 'bulan' => $bulan])
@@ -199,6 +228,20 @@ class SpmCapaianController extends Controller
         $routePrefix = $this->resolveRoutePrefix($request);
         $namaBulan = self::MONTH_NAMES[$bulan] ?? (string) $bulan;
 
+        $this->spmAuditService->record(
+            tipeEvent: TipeEventAuditSpm::BuktiDiunggah,
+            actor: $user,
+            deskripsi: "Mengunggah {$uploaded->count()} berkas bukti {$indikator->kode} periode {$namaBulan} {$tahun}.",
+            indikator: $indikator,
+            tahun: $tahun,
+            bulan: $bulan,
+            metadata: [
+                'jumlah_file' => $uploaded->count(),
+                'nama_file' => $uploaded->pluck('nama_file_asli')->values()->all(),
+            ],
+            request: $request,
+        );
+
         return redirect()
             ->route("{$routePrefix}.capaian.index", ['tahun' => $tahun, 'bulan' => $bulan])
             ->with('success', "{$uploaded->count()} berkas bukti {$indikator->kode} bulan {$namaBulan} {$tahun} berhasil diunggah.");
@@ -219,13 +262,28 @@ class SpmCapaianController extends Controller
         $tahun = (int) $capaian->tahun;
         $bulan = (int) $capaian->bulan;
 
+        $namaFileAsli = $bukti->nama_file_asli;
         $this->spmBuktiService->deleteBukti($bukti, $user);
+
+        $namaBulan = self::MONTH_NAMES[$bulan] ?? (string) $bulan;
+        $this->spmAuditService->record(
+            tipeEvent: TipeEventAuditSpm::BuktiDihapus,
+            actor: $user,
+            deskripsi: "Menghapus berkas bukti {$namaFileAsli} pada {$indikator->kode} periode {$namaBulan} {$tahun}.",
+            indikator: $indikator,
+            tahun: $tahun,
+            bulan: $bulan,
+            metadata: [
+                'nama_file' => $namaFileAsli,
+            ],
+            request: $request,
+        );
 
         $routePrefix = $this->resolveRoutePrefix($request);
 
         return redirect()
             ->route("{$routePrefix}.capaian.index", ['tahun' => $tahun, 'bulan' => $bulan])
-            ->with('success', "Berkas bukti {$bukti->nama_file_asli} berhasil dihapus.");
+            ->with('success', "Berkas bukti {$namaFileAsli} berhasil dihapus.");
     }
 
     /**
@@ -282,6 +340,18 @@ class SpmCapaianController extends Controller
         $routePrefix = $this->resolveRoutePrefix($request);
         $namaBulan = self::MONTH_NAMES[$bulan] ?? (string) $bulan;
 
+        $this->spmAuditService->record(
+            tipeEvent: TipeEventAuditSpm::PeriodeDikunci,
+            actor: $request->user(),
+            deskripsi: "Mengunci periode pelaporan SPM {$namaBulan} {$tahun}.",
+            tahun: $tahun,
+            bulan: $bulan,
+            metadata: array_filter([
+                'catatan_kunci' => $validated['catatan_kunci'] ?? null,
+            ], static fn (mixed $v): bool => $v !== null && $v !== ''),
+            request: $request,
+        );
+
         return redirect()
             ->route("{$routePrefix}.capaian.index", ['tahun' => $tahun, 'bulan' => $bulan])
             ->with('success', "Periode pelaporan {$namaBulan} {$tahun} berhasil dikunci.");
@@ -307,6 +377,18 @@ class SpmCapaianController extends Controller
 
         $routePrefix = $this->resolveRoutePrefix($request);
         $namaBulan = self::MONTH_NAMES[$bulan] ?? (string) $bulan;
+
+        $this->spmAuditService->record(
+            tipeEvent: TipeEventAuditSpm::PeriodeDibuka,
+            actor: $request->user(),
+            deskripsi: "Membuka kunci periode pelaporan SPM {$namaBulan} {$tahun}.",
+            tahun: $tahun,
+            bulan: $bulan,
+            metadata: array_filter([
+                'catatan_kunci' => $validated['catatan_kunci'] ?? null,
+            ], static fn (mixed $v): bool => $v !== null && $v !== ''),
+            request: $request,
+        );
 
         return redirect()
             ->route("{$routePrefix}.capaian.index", ['tahun' => $tahun, 'bulan' => $bulan])

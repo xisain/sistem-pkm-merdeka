@@ -80,12 +80,21 @@
         'active' => request()->routeIs('spm.rekap.*', '*.spm.rekap.*'),
     ];
 
-    if (auth()->user()?->hasRole('admin', 'programmer')) {
+    if ($canOperateSpm) {
         $spmItems[] = [
             'label' => 'Master Indikator',
             'icon' => 'fa-sliders',
             'href' => $resolveSpmRoute('master.index'),
             'active' => request()->routeIs('spm.master.*', '*.spm.master.*'),
+        ];
+    }
+
+    if ($user?->hasRole('admin', 'kapus', 'kepala_tu')) {
+        $spmItems[] = [
+            'label' => 'Audit Log SPM',
+            'icon' => 'fa-clock-rotate-left',
+            'href' => $resolveSpmRoute('audit.index'),
+            'active' => request()->routeIs('spm.audit.*', '*.spm.audit.*'),
         ];
     }
 @endphp

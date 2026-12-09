@@ -293,4 +293,112 @@ class AbsensiKinerjaAndKaderPustuTest extends TestCase
             ->assertSeeText($kegiatan)
             ->assertDontSee('id="presensi-wizard"', false);
     }
+
+    public function test_non_privileged_users_see_personal_daily_attendance_and_kinerja_recap_and_can_export_csv(): void
+    {
+        $this->seed(RoleSeeders::class);
+        $pegawaiRole = Role::query()->where('slug', 'pegawai')->firstOrFail();
+        $programmerRole = Role::query()->where('slug', 'programmer')->firstOrFail();
+        $adminRole = Role::query()->where('slug', 'admin')->firstOrFail();
+
+        $user = User::factory()->create(['name' => 'Bidan Melati', 'role_id' => $pegawaiRole->id]);
+        $pegawai = Pegawai::create([
+            'user_id' => $user->id,
+            'nama' => 'Bidan Melati',
+            'nip' => '199306062020012008',
+            'shift_tim' => 'A',
+        ]);
+
+        $otherUser = User::factory()->create(['name' => 'Pegawai Lain', 'role_id' => $pegawaiRole->id]);
+        $programmer = User::factory()->create(['name' => 'Dev PKM', 'role_id' => $programmerRole->id]);
+        $admin = User::factory()->create(['name' => 'Admin PKM', 'role_id' => $adminRole->id]);
+
+        $this->travelTo(Carbon::create(2026, 12, 10, 9, 0, 0, 'Asia/Jakarta')->utc());
+
+        // Normal workday with kegiatan_harian
+        Absensi::create([
+            'user_id' => $user->id,
+            'pegawai_id' => $pegawai->id,
+            'tanggal' => '2026-12-03',
+            'jam_masuk' => '07:25:00',
+            'jam_keluar' => '16:05:00',
+            'status' => 'Hadir',
+            'kegiatan_harian' => 'Pemeriksaan ANC 18 ibu hamil dan rekap kohort KIA.',
+        ]);
+
+        // Dinas Luar with morning check-in proof and keterangan
+        Absensi::create([
+            'user_id' => $user->id,
+            'pegawai_id' => $pegawai->id,
+            'tanggal' => '2026-12-04',
+            'jam_masuk' => '07:20:00',
+            'status' => 'Dinas Luar',
+            'keterangan' => '=Posyandu RW 04',
+        ]);
+
+        // Another user's record must NOT leak
+        Absensi::create([
+            'user_id' => $otherUser->id,
+            'tanggal' => '2026-12-03',
+            'jam_masuk' => '07:30:00',
+            'jam_keluar' => '16:00:00',
+            'status' => 'Hadir',
+            'kegiatan_harian' => 'Kegiatan rahasia pegawai lain.',
+        ]);
+
+        // Pegawai gets personal daily recap view
+        $this->actingAs($user)
+            ->get(route('pegawai.absensi.rekap', ['bulan' => '2026-12']))
+            ->assertOk()
+            ->assertViewIs('absensi.rekap-harian')
+            ->assertSeeText('Rekap Absensi & Kinerja Harian')
+            ->assertSeeText('Bidan Melati')
+            ->assertSeeText('Pemeriksaan ANC 18 ibu hamil dan rekap kohort KIA.')
+            ->assertSeeText('=Posyandu RW 04')
+            ->assertSeeText('Dinas Luar')
+            ->assertDontSeeText('Kegiatan rahasia pegawai lain.');
+
+        // Programmer (outside admin/kapus/kepala_tu) without Pegawai record also gets personal daily recap
+        $this->actingAs($programmer)
+            ->get(route('programmer.absensi.rekap', ['bulan' => '2026-12']))
+            ->assertOk()
+            ->assertViewIs('absensi.rekap-harian')
+            ->assertSeeText('Dev PKM');
+
+        // Admin still gets multi-employee matrix view
+        $this->actingAs($admin)
+            ->get(route('admin.absensi.rekap', ['bulan' => '2026-12']))
+            ->assertOk()
+            ->assertViewIs('absensi.rekap');
+
+        // Personal CSV export contains per-day attendance + kegiatan_harian + neutralized formula
+        $csvResponse = $this->actingAs($user)
+            ->get(route('pegawai.absensi.rekap.export', ['bulan' => '2026-12']))
+            ->assertOk();
+
+        $this->assertStringContainsString(
+            'rekap-absensi-kinerja-2026-12.csv',
+            (string) $csvResponse->headers->get('Content-Disposition'),
+        );
+
+        $stripped = preg_replace('/^\xEF\xBB\xBF/', '', (string) $csvResponse->getContent()) ?? '';
+        $lines = preg_split('/\r\n|\n|\r/', trim($stripped));
+        $this->assertIsArray($lines);
+        $header = str_getcsv($lines[0]);
+
+        $day3 = array_combine($header, str_getcsv($lines[3]));
+        $day4 = array_combine($header, str_getcsv($lines[4]));
+
+        $this->assertSame('2026-12-03', $day3['Tanggal']);
+        $this->assertSame('Hadir', $day3['Status']);
+        $this->assertSame('07:25', $day3['Jam Masuk']);
+        $this->assertSame('16:05', $day3['Jam Keluar']);
+        $this->assertSame('Pemeriksaan ANC 18 ibu hamil dan rekap kohort KIA.', $day3['Kegiatan / Kinerja Harian']);
+
+        $this->assertSame('2026-12-04', $day4['Tanggal']);
+        $this->assertSame('Dinas Luar', $day4['Status']);
+        $this->assertSame('07:20', $day4['Jam Masuk']);
+        $this->assertSame('DL', $day4['Jam Keluar']);
+        $this->assertSame("'=Posyandu RW 04", $day4['Keterangan']);
+    }
 }

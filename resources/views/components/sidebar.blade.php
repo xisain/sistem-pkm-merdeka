@@ -50,7 +50,7 @@
                 <p class="text-ttdk-black font-bold text-sm leading-tight tracking-tight">
                     PKM Merdeka
                 </p>
-                <p class="text-[11px] font-medium text-ttdk-neutral-500 mt-0.5">
+                <p class="text-[11px] font-medium text-ttdk-neutral-600 mt-0.5">
                     Sistem Informasi Puskesmas
                 </p>
             </div>
@@ -77,7 +77,7 @@
             {{-- Section Divider --}}
             <div class="pt-2.5 pb-1">
                 <p
-                    class="px-3 text-[11px] font-bold uppercase tracking-wider text-ttdk-neutral-500"
+                    class="px-3 text-[11px] font-bold uppercase tracking-wider text-ttdk-neutral-600"
                     :class="sidebarOpen ? 'block' : 'hidden'"
                 >
                     Modul Layanan
@@ -96,10 +96,10 @@
 
     {{-- Footer --}}
     <div class="border-t border-ttdk-neutral-100 p-4 text-center">
-        <p class="text-xs text-ttdk-neutral-500 truncate" :class="sidebarOpen ? 'block' : 'hidden'">
+        <p class="text-xs text-ttdk-neutral-600 truncate" :class="sidebarOpen ? 'block' : 'hidden'">
             PKM Merdeka &copy; {{ date('Y') }}
         </p>
-        <span class="text-[11px] font-semibold text-ttdk-neutral-400" :class="sidebarOpen ? 'hidden' : 'block'">
+        <span class="text-[11px] font-semibold text-ttdk-neutral-600" :class="sidebarOpen ? 'hidden' : 'block'">
             &copy;
         </span>
     </div>

@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Spm;
 
+use App\Enums\Spm\TipeEventAuditSpm;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Spm\CopySpmTargetRequest;
 use App\Http\Requests\Spm\StoreSpmTargetRequest;
 use App\Models\Spm\SpmIndikator;
 use App\Models\Spm\SpmTargetTahunan;
+use App\Services\Spm\SpmAuditService;
 use App\Services\Spm\SpmCapaianService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -16,7 +18,10 @@ use Illuminate\Support\Str;
 
 class SpmTargetController extends Controller
 {
-    public function __construct(private readonly SpmCapaianService $spmCapaianService) {}
+    public function __construct(
+        private readonly SpmCapaianService $spmCapaianService,
+        private readonly SpmAuditService $spmAuditService,
+    ) {}
 
     /**
      * Display the annual SPM target settings page for Puskesmas Merdeka.
@@ -75,6 +80,18 @@ class SpmTargetController extends Controller
             $request->user(),
         );
 
+        $targetCount = count($validated['targets']);
+        $this->spmAuditService->record(
+            tipeEvent: TipeEventAuditSpm::TargetDisimpan,
+            actor: $request->user(),
+            deskripsi: "Menyimpan {$targetCount} target sasaran tahunan SPM tahun {$tahun}.",
+            tahun: $tahun,
+            metadata: [
+                'jumlah_indikator' => $targetCount,
+            ],
+            request: $request,
+        );
+
         $routePrefix = $this->resolveRoutePrefix($request);
 
         return redirect()
@@ -99,6 +116,20 @@ class SpmTargetController extends Controller
             $targetTahun,
             $overwriteExisting,
             $request->user(),
+        );
+
+        $this->spmAuditService->record(
+            tipeEvent: TipeEventAuditSpm::TargetDisalin,
+            actor: $request->user(),
+            deskripsi: "Menyalin {$copiedCount} target sasaran SPM dari tahun {$sourceTahun} ke tahun {$targetTahun}.",
+            tahun: $targetTahun,
+            metadata: [
+                'source_tahun' => $sourceTahun,
+                'target_tahun' => $targetTahun,
+                'copied_count' => $copiedCount,
+                'overwrite_existing' => $overwriteExisting,
+            ],
+            request: $request,
         );
 
         $routePrefix = $this->resolveRoutePrefix($request);

@@ -20,7 +20,7 @@ class UpsertSpmCapaianRequest extends FormRequest
             return false;
         }
 
-        if ($user->hasRole('admin', 'programmer', 'kapus', 'kepala_tu')) {
+        if ($user->hasRole('admin', 'kapus', 'kepala_tu')) {
             return true;
         }
 

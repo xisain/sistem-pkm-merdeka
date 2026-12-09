@@ -33,7 +33,6 @@ class SpmCapaianControllerTest extends TestCase
     }
 
     #[TestWith(['admin', 'admin.spm'])]
-    #[TestWith(['programmer', 'programmer.spm'])]
     #[TestWith(['kapus', 'kepala-puskesmas.spm'])]
     #[TestWith(['kepala_tu', 'kepala-tu.spm'])]
     public function test_authorized_roles_can_open_capaian_index_and_save_monthly_capaian_with_kendala_and_rtl(

@@ -186,6 +186,130 @@ class SpmPjAndBuktiTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_programmer_can_only_fill_capaian_and_manage_bukti_for_assigned_pj_indicators(): void
+    {
+        Storage::fake('local');
+
+        $programmer = $this->createUserWithRole('programmer', 'Programmer SPM');
+        $otherUser = $this->createUserWithRole('pegawai', 'PJ Lain');
+
+        $assignedIndicator = SpmIndikator::factory()->create([
+            'kode' => 'SPM-01',
+            'nama_indikator' => 'Pelayanan Kesehatan Ibu Hamil',
+            'pj_user_id' => $programmer->id,
+            'urutan' => 1,
+        ]);
+        $unassignedIndicator = SpmIndikator::factory()->create([
+            'kode' => 'SPM-02',
+            'nama_indikator' => 'Pelayanan Kesehatan Ibu Bersalin',
+            'pj_user_id' => null,
+            'urutan' => 2,
+        ]);
+        $otherPjIndicator = SpmIndikator::factory()->create([
+            'kode' => 'SPM-03',
+            'nama_indikator' => 'Pelayanan Kesehatan Bayi Baru Lahir',
+            'pj_user_id' => $otherUser->id,
+            'urutan' => 3,
+        ]);
+
+        // Only assigned indicator appears on programmer's capaian input page
+        $indexResponse = $this->actingAs($programmer)->get(route('programmer.spm.capaian.index', ['tahun' => 2026, 'bulan' => 6]));
+        $indexResponse->assertOk();
+        $indexResponse->assertSeeText('SPM-01');
+        $indexResponse->assertDontSeeText('SPM-02');
+        $indexResponse->assertDontSeeText('SPM-03');
+
+        // Programmer can upsert capaian for own assigned indicator
+        $this->actingAs($programmer)->put(route('programmer.spm.capaian.upsert'), [
+            'tahun' => 2026,
+            'bulan' => 6,
+            'items' => [
+                [
+                    'indikator_id' => $assignedIndicator->id,
+                    'jumlah_dilayani' => 42,
+                    'kendala' => 'Cuaca hujan',
+                    'rencana_tindak_lanjut' => 'Kunjungan rumah',
+                ],
+            ],
+        ])->assertRedirect()->assertSessionHas('success');
+
+        $this->assertDatabaseHas('spm_capaian_bulanan', [
+            'indikator_id' => $assignedIndicator->id,
+            'tahun' => 2026,
+            'bulan' => 6,
+            'jumlah_dilayani' => 42,
+        ]);
+
+        // Programmer cannot upsert unassigned or another PJ's indicator (including mixed payloads)
+        $this->actingAs($programmer)->put(route('programmer.spm.capaian.upsert'), [
+            'tahun' => 2026,
+            'bulan' => 6,
+            'items' => [
+                ['indikator_id' => $unassignedIndicator->id, 'jumlah_dilayani' => 10],
+            ],
+        ])->assertForbidden();
+
+        $this->actingAs($programmer)->put(route('programmer.spm.capaian.upsert'), [
+            'tahun' => 2026,
+            'bulan' => 6,
+            'items' => [
+                ['indikator_id' => $assignedIndicator->id, 'jumlah_dilayani' => 50],
+                ['indikator_id' => $otherPjIndicator->id, 'jumlah_dilayani' => 20],
+            ],
+        ])->assertForbidden();
+
+        // Programmer can upload and delete bukti only for own assigned indicator
+        $this->actingAs($programmer)->post(route('programmer.spm.capaian.bukti.store', $assignedIndicator), [
+            'tahun' => 2026,
+            'bulan' => 6,
+            'files' => [UploadedFile::fake()->create('bukti-own.pdf', 120, 'application/pdf')],
+        ])->assertRedirect()->assertSessionHas('success');
+
+        $ownBukti = SpmCapaianBukti::query()->firstOrFail();
+
+        $this->actingAs($programmer)->post(route('programmer.spm.capaian.bukti.store', $unassignedIndicator), [
+            'tahun' => 2026,
+            'bulan' => 6,
+            'files' => [UploadedFile::fake()->create('bukti-ilegal.pdf', 120, 'application/pdf')],
+        ])->assertForbidden();
+
+        $otherCapaian = SpmCapaianBulanan::factory()->create([
+            'indikator_id' => $otherPjIndicator->id,
+            'tahun' => 2026,
+            'bulan' => 6,
+        ]);
+        $otherBukti = SpmCapaianBukti::factory()->create(['capaian_id' => $otherCapaian->id]);
+
+        $this->actingAs($programmer)->delete(route('programmer.spm.capaian.bukti.destroy', $otherBukti))
+            ->assertForbidden();
+
+        $this->actingAs($programmer)->delete(route('programmer.spm.capaian.bukti.destroy', $ownBukti))
+            ->assertRedirect()
+            ->assertSessionHas('success');
+    }
+
+    public function test_programmer_without_assigned_indicators_sees_empty_state_and_cannot_upsert(): void
+    {
+        $programmer = $this->createUserWithRole('programmer', 'Programmer Tanpa PJ');
+        $indikator = SpmIndikator::factory()->create([
+            'kode' => 'SPM-01',
+            'pj_user_id' => null,
+        ]);
+
+        $response = $this->actingAs($programmer)->get(route('programmer.spm.capaian.index', ['tahun' => 2026, 'bulan' => 6]));
+        $response->assertOk();
+        $response->assertSeeText('Belum ada indikator SPM yang ditugaskan kepada Anda');
+        $response->assertDontSeeText('SPM-01');
+
+        $this->actingAs($programmer)->put(route('programmer.spm.capaian.upsert'), [
+            'tahun' => 2026,
+            'bulan' => 6,
+            'items' => [
+                ['indikator_id' => $indikator->id, 'jumlah_dilayani' => 5],
+            ],
+        ])->assertForbidden();
+    }
+
     public function test_non_pj_pegawai_still_receives_403_on_capaian_and_bukti_endpoints(): void
     {
         Storage::fake('local');

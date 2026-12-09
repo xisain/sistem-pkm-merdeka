@@ -183,14 +183,14 @@
                         <div class="flex items-start justify-between gap-2 min-w-0">
                             <div class="min-w-0">
                                 <p class="text-sm font-bold text-ttdk-black truncate">{{ $item->nama }}</p>
-                                <p class="text-xs text-ttdk-neutral-500 mt-0.5">
+                                <p class="text-xs text-ttdk-neutral-600 mt-0.5">
                                     {{ $item->jabatan?->nama_jabatan ?? '-' }}
                                     @if ($item->unit?->nama_unit)
                                         &bull; {{ $item->unit->nama_unit }}
                                     @endif
                                 </p>
                                 @if ($item->nip)
-                                    <p class="text-[11px] font-mono text-ttdk-neutral-500 mt-0.5">NIP {{ $item->nip }}</p>
+                                    <p class="text-[11px] font-mono text-ttdk-neutral-600 mt-0.5">NIP {{ $item->nip }}</p>
                                 @endif
                             </div>
 
@@ -242,7 +242,7 @@
                             <i class="fa-solid fa-file-lines text-lg" aria-hidden="true"></i>
                         </div>
                         <p class="text-sm font-semibold text-ttdk-neutral-800">Belum ada data pegawai untuk direkap</p>
-                        <p class="text-xs text-ttdk-neutral-500 mt-1">Pastikan data pegawai sudah terdaftar pada Master Data.</p>
+                        <p class="text-xs text-ttdk-neutral-600 mt-1">Pastikan data pegawai sudah terdaftar pada Master Data.</p>
                     </div>
                 @endforelse
             </div>
@@ -309,7 +309,7 @@
                             </th>
                         </tr>
 
-                        <tr class="bg-ttdk-neutral-50/90 border-b border-ttdk-neutral-200 text-[10px] font-bold text-ttdk-neutral-500">
+                        <tr class="bg-ttdk-neutral-50/90 border-b border-ttdk-neutral-200 text-[10px] font-bold text-ttdk-neutral-600">
                             @foreach ($days as $dayInfo)
                                 <th scope="col" class="px-1.5 py-1 text-center border-r border-ttdk-neutral-100 w-12 {{ $dayInfo['is_sunday'] ? 'bg-ttdk-error-100/30' : ($dayInfo['is_saturday'] ? 'bg-ttdk-blue-100/30' : '') }}">
                                     M
@@ -328,7 +328,7 @@
                                 $summary = $row['summary'];
                             @endphp
                             <tr class="hover:bg-ttdk-brand-subtle/20 transition-colors group">
-                                <td class="sticky left-0 z-10 bg-white group-hover:bg-ttdk-brand-subtle/20 px-3 py-2.5 text-center font-medium text-ttdk-neutral-500 border-r border-ttdk-neutral-200">
+                                <td class="sticky left-0 z-10 bg-white group-hover:bg-ttdk-brand-subtle/20 px-3 py-2.5 text-center font-medium text-ttdk-neutral-600 border-r border-ttdk-neutral-200">
                                     {{ $data->firstItem() + $index }}
                                 </td>
                                 <td class="sticky left-10 z-10 bg-white group-hover:bg-ttdk-brand-subtle/20 px-3.5 py-2.5 border-r border-ttdk-neutral-200 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">
@@ -342,7 +342,7 @@
                                             </span>
                                         @endif
                                     </div>
-                                    <p class="text-[11px] text-ttdk-neutral-500 truncate max-w-52">
+                                    <p class="text-[11px] text-ttdk-neutral-600 truncate max-w-52">
                                         {{ $item->jabatan?->nama_jabatan ?? '-' }}
                                     </p>
                                 </td>
@@ -352,26 +352,35 @@
                                         $cell = $row['cells'][$dayInfo['day']];
                                         $kodeStatus = $cell['kode_status'] ?? null;
                                         $offBg = ! $cell['is_working_day'] ? 'bg-ttdk-neutral-100/75 text-ttdk-neutral-400' : '';
-                                        $masukClass = $cell['masuk'] !== null
-                                            ? ($cell['terlambat']
-                                                ? 'bg-ttdk-error-100/70 text-ttdk-error-700 font-bold'
-                                                : 'bg-ttdk-brand-subtle/40 text-ttdk-brand-800 font-semibold')
-                                            : ($kodeStatus !== null
-                                                ? 'bg-ttdk-blue-100/70 text-ttdk-blue-700 font-bold'
-                                                : $offBg);
-                                        $keluarClass = $cell['keluar'] !== null
-                                            ? ($cell['pulang_cepat']
-                                                ? 'bg-ttdk-warning-100/80 text-(--ttdk-text-icon-status-warning-strong) font-bold'
-                                                : 'bg-ttdk-brand-subtle/40 text-ttdk-brand-800 font-semibold')
-                                            : ($kodeStatus !== null
-                                                ? 'bg-ttdk-blue-100/40 text-ttdk-blue-700'
-                                                : $offBg);
+                                        $hasMasukWithStatus = $cell['masuk'] !== null && $kodeStatus !== null;
+                                        $masukDisplay = $cell['masuk'] ?? ($kodeStatus ?? '-');
+                                        $keluarDisplay = $hasMasukWithStatus
+                                            ? ($cell['keluar'] !== null ? "{$cell['keluar']} ({$kodeStatus})" : $kodeStatus)
+                                            : ($cell['keluar'] ?? '-');
+                                        $masukClass = $hasMasukWithStatus
+                                            ? 'bg-ttdk-blue-100/50 text-ttdk-blue-700 font-semibold'
+                                            : ($cell['masuk'] !== null
+                                                ? ($cell['terlambat']
+                                                    ? 'bg-ttdk-error-100/70 text-ttdk-error-700 font-bold'
+                                                    : 'bg-ttdk-brand-subtle/40 text-ttdk-brand-800 font-semibold')
+                                                : ($kodeStatus !== null
+                                                    ? 'bg-ttdk-blue-100/70 text-ttdk-blue-700 font-bold'
+                                                    : $offBg));
+                                        $keluarClass = $hasMasukWithStatus
+                                            ? 'bg-ttdk-blue-100/70 text-ttdk-blue-700 font-bold'
+                                            : ($cell['keluar'] !== null
+                                                ? ($cell['pulang_cepat']
+                                                    ? 'bg-ttdk-warning-100/80 text-(--ttdk-text-icon-status-warning-strong) font-bold'
+                                                    : 'bg-ttdk-brand-subtle/40 text-ttdk-brand-800 font-semibold')
+                                                : ($kodeStatus !== null
+                                                    ? 'bg-ttdk-blue-100/40 text-ttdk-blue-700'
+                                                    : $offBg));
                                     @endphp
                                     <td class="px-1.5 py-2 text-center font-mono tabular-nums border-r border-ttdk-neutral-100 {{ $masukClass }}">
-                                        {{ $cell['masuk'] ?? ($kodeStatus ?? '-') }}
+                                        {{ $masukDisplay }}
                                     </td>
                                     <td class="px-1.5 py-2 text-center font-mono tabular-nums border-r border-ttdk-neutral-200 {{ $keluarClass }}">
-                                        {{ $cell['keluar'] ?? '-' }}
+                                        {{ $keluarDisplay }}
                                     </td>
                                 @endforeach
 
@@ -411,7 +420,7 @@
                                             <p class="text-sm font-semibold text-ttdk-neutral-800">
                                                 Belum ada data pegawai untuk direkap
                                             </p>
-                                            <p class="text-xs text-ttdk-neutral-500 mt-1">
+                                            <p class="text-xs text-ttdk-neutral-600 mt-1">
                                                 Pastikan data pegawai sudah terdaftar pada Master Data.
                                             </p>
                                         </div>
@@ -425,7 +434,7 @@
 
             @if ($data->hasPages())
                 <div class="px-4 sm:px-5 py-3.5 border-t border-ttdk-neutral-100 bg-ttdk-neutral-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <p class="text-xs text-ttdk-neutral-500">
+                    <p class="text-xs text-ttdk-neutral-600">
                         Menampilkan <span class="font-semibold text-ttdk-neutral-800">{{ $data->firstItem() }}–{{ $data->lastItem() }}</span>
                         dari <span class="font-semibold text-ttdk-neutral-800">{{ $data->total() }}</span> pegawai
                     </p>

@@ -76,7 +76,6 @@
                     <select
                         id="detail_bulan"
                         name="bulan"
-                        @change="$el.form.submit()"
                         class="min-h-11 sm:min-h-10 px-3 py-2 text-sm font-semibold border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 cursor-pointer"
                     >
                         @foreach ($monthOptions as $monthNumber => $monthLabel)
@@ -92,7 +91,6 @@
                     <select
                         id="detail_tahun"
                         name="tahun"
-                        @change="$el.form.submit()"
                         class="min-h-11 sm:min-h-10 px-3 py-2 text-sm font-semibold border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black tabular-nums focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 cursor-pointer"
                     >
                         @foreach ($yearOptions as $yearOption)

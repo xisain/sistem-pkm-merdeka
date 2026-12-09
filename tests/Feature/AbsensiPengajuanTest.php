@@ -12,6 +12,7 @@ use App\Models\Master\Pegawai;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Absensi\AbsensiRekapService;
+use Database\Seeders\LokasiSeeders;
 use Database\Seeders\RoleSeeders;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -223,5 +224,162 @@ class AbsensiPengajuanTest extends TestCase
             'actor_user_id' => $admin->id,
             'tipe_event' => TipeEventAudit::PengajuanDitolak->value,
         ]);
+    }
+
+    public function test_check_in_followed_by_approved_dinas_luar_preserves_jam_masuk_and_counts_as_dl_in_rekap(): void
+    {
+        $this->seed(RoleSeeders::class);
+        $pegawaiRole = Role::query()->where('slug', 'pegawai')->firstOrFail();
+        $adminRole = Role::query()->where('slug', 'admin')->firstOrFail();
+
+        $pegawaiUser = User::factory()->create(['name' => 'Bidan Sari', 'role_id' => $pegawaiRole->id]);
+        $pegawai = Pegawai::create([
+            'user_id' => $pegawaiUser->id,
+            'nama' => 'Bidan Sari',
+            'nip' => '199205052020012003',
+            'shift_tim' => 'A',
+        ]);
+        $admin = User::factory()->create(['name' => 'Admin PKM', 'role_id' => $adminRole->id]);
+
+        // Employee checks in first for morning proof, then submits Dinas Luar for the same date
+        Absensi::create([
+            'user_id' => $pegawaiUser->id,
+            'pegawai_id' => $pegawai->id,
+            'tanggal' => '2026-12-03',
+            'jam_masuk' => '07:28:00',
+            'status' => 'Hadir',
+        ]);
+
+        $dinasLuar = AbsensiPengajuan::create([
+            'user_id' => $pegawaiUser->id,
+            'pegawai_id' => $pegawai->id,
+            'jenis' => JenisPengajuanAbsensi::DinasLuar,
+            'tanggal_mulai' => '2026-12-03',
+            'tanggal_selesai' => '2026-12-03',
+            'alasan' => 'Rapat koordinasi di Dinas Kesehatan',
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.absensi.pengajuan.approve', $dinasLuar))
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('absensi', [
+            'user_id' => $pegawaiUser->id,
+            'tanggal' => '2026-12-03 00:00:00',
+            'jam_masuk' => '07:28:00',
+            'status' => 'Dinas Luar',
+        ]);
+
+        $this->travelTo(Carbon::create(2026, 12, 4, 10, 0, 0, 'Asia/Jakarta')->utc());
+
+        $matrix = app(AbsensiRekapService::class)->buildMonthlyMatrix(
+            collect([$pegawai]),
+            Carbon::create(2026, 12, 1, 0, 0, 0, 'Asia/Jakarta'),
+            AbsensiPengaturan::current(),
+        );
+
+        $row = $matrix['rows'][0];
+        $this->assertSame('07:28', $row['cells'][3]['masuk']);
+        $this->assertSame('DL', $row['cells'][3]['kode_status']);
+        $this->assertSame(1, $row['summary']['dinas_luar']);
+        $this->assertSame(0, $row['summary']['hadir']);
+        $this->assertSame(0, $row['summary']['belum_pulang']);
+
+        $this->actingAs($admin)
+            ->get(route('admin.absensi.rekap', ['bulan' => '2026-12']))
+            ->assertOk()
+            ->assertSeeText('07:28')
+            ->assertSeeText('DL');
+
+        $csvResponse = $this->actingAs($admin)
+            ->get(route('admin.absensi.rekap.export', ['bulan' => '2026-12']))
+            ->assertOk();
+
+        $stripped = preg_replace('/^\xEF\xBB\xBF/', '', (string) $csvResponse->getContent()) ?? '';
+        $lines = preg_split('/\r\n|\n|\r/', trim($stripped));
+        $header = str_getcsv($lines[0]);
+        $csvRow = array_combine($header, str_getcsv($lines[1]));
+
+        $this->assertSame('07:28', $csvRow['03 Masuk']);
+        $this->assertSame('DL', $csvRow['03 Keluar']);
+        $this->assertSame('1', $csvRow['Dinas Luar']);
+        $this->assertSame('0', $csvRow['Total Hadir']);
+        $this->assertSame('0', $csvRow['Belum Pulang']);
+    }
+
+    public function test_approved_dinas_luar_allows_check_in_proof_without_overwriting_status_while_izin_blocks_check_in(): void
+    {
+        $this->seed([RoleSeeders::class, LokasiSeeders::class]);
+        $pegawaiRole = Role::query()->where('slug', 'pegawai')->firstOrFail();
+
+        $dlUser = User::factory()->create(['name' => 'Perawat DL', 'role_id' => $pegawaiRole->id]);
+        $dlPegawai = Pegawai::create([
+            'user_id' => $dlUser->id,
+            'nama' => 'Perawat DL',
+            'shift_tim' => 'A',
+        ]);
+
+        $izinUser = User::factory()->create(['name' => 'Perawat Izin', 'role_id' => $pegawaiRole->id]);
+        $izinPegawai = Pegawai::create([
+            'user_id' => $izinUser->id,
+            'nama' => 'Perawat Izin',
+            'shift_tim' => 'A',
+        ]);
+
+        $this->travelTo(Carbon::create(2026, 12, 3, 7, 25, 0, 'Asia/Jakarta')->utc());
+
+        // Pre-approved Dinas Luar for today
+        Absensi::create([
+            'user_id' => $dlUser->id,
+            'pegawai_id' => $dlPegawai->id,
+            'tanggal' => '2026-12-03',
+            'status' => 'Dinas Luar',
+            'keterangan' => 'Posyandu RW 02',
+        ]);
+
+        // Pre-approved Izin for today
+        Absensi::create([
+            'user_id' => $izinUser->id,
+            'pegawai_id' => $izinPegawai->id,
+            'tanggal' => '2026-12-03',
+            'status' => 'Izin',
+            'keterangan' => 'Urusan keluarga',
+        ]);
+
+        // Coordinates far outside Puskesmas radius (~9 km away) should bypass radius check for approved Dinas Luar
+        $this->actingAs($dlUser)
+            ->postJson(route('pegawai.absensi.cek-lokasi'), [
+                'latitude' => -6.6500000,
+                'longitude' => 106.8500000,
+            ])
+            ->assertOk()
+            ->assertJsonPath('valid', true)
+            ->assertJsonPath('dinas_luar', true);
+
+        $this->actingAs($dlUser)
+            ->postJson(route('pegawai.absensi.masuk'), [
+                'latitude' => -6.6500000,
+                'longitude' => 106.8500000,
+                'accuracy' => 10.0,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'Dinas Luar')
+            ->assertJsonPath('data.jam_masuk', '07:25');
+
+        $this->assertDatabaseHas('absensi', [
+            'user_id' => $dlUser->id,
+            'tanggal' => '2026-12-03 00:00:00',
+            'jam_masuk' => '07:25:00',
+            'status' => 'Dinas Luar',
+            'keterangan' => 'Posyandu RW 02',
+        ]);
+
+        $this->actingAs($izinUser)
+            ->postJson(route('pegawai.absensi.masuk'), [
+                'latitude' => -6.5901240,
+                'longitude' => 106.7889410,
+                'accuracy' => 10.0,
+            ])
+            ->assertStatus(422);
     }
 }

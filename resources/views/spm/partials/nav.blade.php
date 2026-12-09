@@ -27,7 +27,7 @@
             ->where('pj_user_id', $user->id)
             ->exists();
     $canInputCapaian = $canOperateSpm || $isPjIndikator;
-    $canManageMaster = $user?->hasRole('admin', 'programmer') ?? false;
+    $canManageMaster = $canOperateSpm;
 
     $resolveSpmUrl = static function (string $suffix) use ($resolvedPrefix): string {
         foreach (["{$resolvedPrefix}.{$suffix}", "spm.{$suffix}"] as $candidate) {
@@ -102,11 +102,21 @@
             'active' => ($active ?? '') === 'master' || request()->routeIs('spm.master.*', '*.spm.master.*'),
         ];
     }
+
+    if ($user?->hasRole('admin', 'kapus', 'kepala_tu')) {
+        $tabs[] = [
+            'key' => 'audit',
+            'label' => 'Audit Log',
+            'icon' => 'fa-clock-rotate-left',
+            'href' => $resolveSpmUrl('audit.index'),
+            'active' => ($active ?? '') === 'audit' || request()->routeIs('spm.audit.*', '*.spm.audit.*'),
+        ];
+    }
 @endphp
 
 <nav
     aria-label="Navigasi Modul SPM"
-    class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm p-1.5 overflow-x-auto"
+    class="lg:hidden bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm p-1.5 overflow-x-auto"
 >
     <div class="flex items-center gap-1 min-w-max">
         @foreach ($tabs as $tab)

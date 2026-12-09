@@ -31,6 +31,8 @@ class SpmMasterControllerTest extends TestCase
 
     #[TestWith(['admin', 'admin.spm'])]
     #[TestWith(['programmer', 'programmer.spm'])]
+    #[TestWith(['kapus', 'kepala-puskesmas.spm'])]
+    #[TestWith(['kepala_tu', 'kepala-tu.spm'])]
     public function test_admin_and_programmer_can_view_master_indikator_index_with_twelve_indicators_and_klaster_options(
         string $roleSlug,
         string $routePrefix,
@@ -70,6 +72,8 @@ class SpmMasterControllerTest extends TestCase
 
     #[TestWith(['admin', 'admin.spm'])]
     #[TestWith(['programmer', 'programmer.spm'])]
+    #[TestWith(['kapus', 'kepala-puskesmas.spm'])]
+    #[TestWith(['kepala_tu', 'kepala-tu.spm'])]
     public function test_admin_and_programmer_can_update_indikator_metadata_without_changing_kode(
         string $roleSlug,
         string $routePrefix,
@@ -129,8 +133,6 @@ class SpmMasterControllerTest extends TestCase
         $this->assertSame($originalName, $indikator->nama_indikator);
     }
 
-    #[TestWith(['kapus', 'kepala-puskesmas.spm'])]
-    #[TestWith(['kepala_tu', 'kepala-tu.spm'])]
     #[TestWith(['pegawai', 'pegawai.spm'])]
     public function test_non_admin_roles_receive_403_on_master_get_and_put_routes(
         string $roleSlug,

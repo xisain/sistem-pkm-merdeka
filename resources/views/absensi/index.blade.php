@@ -170,7 +170,7 @@
                                 <p class="text-sm font-bold text-ttdk-black truncate">
                                     {{ $item->pegawai?->nama ?? $item->user?->name ?? '-' }}
                                 </p>
-                                <p class="text-xs text-ttdk-neutral-500 mt-0.5">
+                                <p class="text-xs text-ttdk-neutral-600 mt-0.5">
                                     {{ $item->tanggal->locale('id')->translatedFormat('d M Y') }}
                                     @if ($item->pegawai?->unit?->nama_unit)
                                         &bull; {{ $item->pegawai->unit->nama_unit }}
@@ -201,19 +201,19 @@
 
                         <div class="grid grid-cols-3 gap-2 rounded-xl bg-ttdk-neutral-50/80 border border-ttdk-neutral-100 p-2.5 text-center">
                             <div>
-                                <p class="text-[10px] font-semibold uppercase text-ttdk-neutral-500">Masuk</p>
+                                <p class="text-[10px] font-semibold uppercase text-ttdk-neutral-600">Masuk</p>
                                 <p class="text-xs font-bold text-ttdk-brand-700 tabular-nums mt-0.5">
                                     {{ $item->jam_masuk ? substr((string) $item->jam_masuk, 0, 5) : '--:--' }}
                                 </p>
                             </div>
                             <div>
-                                <p class="text-[10px] font-semibold uppercase text-ttdk-neutral-500">Keluar</p>
+                                <p class="text-[10px] font-semibold uppercase text-ttdk-neutral-600">Keluar</p>
                                 <p class="text-xs font-bold text-ttdk-neutral-800 tabular-nums mt-0.5">
                                     {{ $item->jam_keluar ? substr((string) $item->jam_keluar, 0, 5) : '--:--' }}
                                 </p>
                             </div>
                             <div>
-                                <p class="text-[10px] font-semibold uppercase text-ttdk-neutral-500">Durasi</p>
+                                <p class="text-[10px] font-semibold uppercase text-ttdk-neutral-600">Durasi</p>
                                 <p class="text-xs font-bold text-ttdk-neutral-700 tabular-nums mt-0.5">
                                     {{ $item->durasiKerja() ?? '-' }}
                                 </p>
@@ -223,7 +223,7 @@
                         @if ($item->kegiatan_harian)
                             <div class="rounded-xl bg-ttdk-neutral-50 border border-ttdk-neutral-100 px-3 py-2 flex items-start justify-between gap-2">
                                 <div class="min-w-0">
-                                    <p class="text-[10px] font-semibold uppercase tracking-wide text-ttdk-neutral-500">Kinerja Harian</p>
+                                    <p class="text-[10px] font-semibold uppercase tracking-wide text-ttdk-neutral-600">Kinerja Harian</p>
                                     <p class="text-xs text-ttdk-neutral-800 line-clamp-2 mt-0.5">{{ $item->kegiatan_harian }}</p>
                                 </div>
                                 <button
@@ -238,7 +238,7 @@
                         @endif
 
                         <div class="flex items-center justify-between gap-2">
-                            <p class="text-xs text-ttdk-neutral-500 flex items-center gap-1.5 min-w-0">
+                            <p class="text-xs text-ttdk-neutral-600 flex items-center gap-1.5 min-w-0">
                                 <i class="fa-solid fa-location-dot text-[11px] text-ttdk-brand-600 shrink-0" aria-hidden="true"></i>
                                 <span class="truncate">{{ $item->lokasiMasuk?->nama_lokasi ?? 'Area Fleksibel' }}</span>
                             </p>
@@ -275,7 +275,7 @@
                             <i class="fa-solid fa-clipboard-user text-lg" aria-hidden="true"></i>
                         </div>
                         <p class="text-sm font-semibold text-ttdk-neutral-800">Belum ada catatan kehadiran</p>
-                        <p class="text-xs text-ttdk-neutral-500 mt-1">Silakan lakukan presensi masuk pada tab Presensi terlebih dahulu.</p>
+                        <p class="text-xs text-ttdk-neutral-600 mt-1">Silakan lakukan presensi masuk pada tab Presensi terlebih dahulu.</p>
                     </div>
                 @endforelse
             </div>
@@ -300,7 +300,7 @@
                     <tbody class="divide-y divide-ttdk-neutral-100">
                         @forelse ($data as $index => $item)
                             <tr class="hover:bg-ttdk-brand-subtle/35 transition-colors">
-                                <td class="px-5 py-4 text-xs font-medium text-ttdk-neutral-500">
+                                <td class="px-5 py-4 text-xs font-medium text-ttdk-neutral-600">
                                     {{ $data->firstItem() + $index }}
                                 </td>
                                 <td class="px-5 py-4 font-semibold text-ttdk-black whitespace-nowrap">
@@ -310,7 +310,7 @@
                                     <p class="font-semibold text-ttdk-black">
                                         {{ $item->pegawai?->nama ?? $item->user?->name ?? '-' }}
                                     </p>
-                                    <p class="text-xs text-ttdk-neutral-500 mt-0.5">
+                                    <p class="text-xs text-ttdk-neutral-600 mt-0.5">
                                         {{ $item->pegawai?->unit?->nama_unit ?? ($item->pegawai?->jabatan?->nama_jabatan ?? '-') }}
                                     </p>
                                 </td>
@@ -406,7 +406,7 @@
                                             <p class="text-sm font-semibold text-ttdk-neutral-800">
                                                 Belum ada catatan kehadiran
                                             </p>
-                                            <p class="text-xs text-ttdk-neutral-500 mt-1">
+                                            <p class="text-xs text-ttdk-neutral-600 mt-1">
                                                 Silakan lakukan presensi masuk pada tab Presensi terlebih dahulu.
                                             </p>
                                         </div>
@@ -420,7 +420,7 @@
 
             @if ($data->hasPages())
                 <div class="px-4 sm:px-5 py-3.5 border-t border-ttdk-neutral-100 bg-ttdk-neutral-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <p class="text-xs text-ttdk-neutral-500">
+                    <p class="text-xs text-ttdk-neutral-600">
                         Menampilkan <span class="font-semibold text-ttdk-neutral-800">{{ $data->firstItem() }}–{{ $data->lastItem() }}</span>
                         dari <span class="font-semibold text-ttdk-neutral-800">{{ $data->total() }}</span> catatan kehadiran
                     </p>
@@ -448,7 +448,7 @@
                     <button
                         type="button"
                         @click="fotoModalOpen = false"
-                        class="w-8 h-8 rounded-lg flex items-center justify-center text-ttdk-neutral-500 hover:bg-ttdk-neutral-200 cursor-pointer"
+                        class="w-8 h-8 rounded-lg flex items-center justify-center text-ttdk-neutral-600 hover:bg-ttdk-neutral-200 cursor-pointer"
                         aria-label="Tutup pratinjau foto"
                     >
                         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
@@ -477,14 +477,14 @@
                     <button
                         type="button"
                         @click="kegiatanModalOpen = false"
-                        class="min-w-9 min-h-9 rounded-lg flex items-center justify-center text-ttdk-neutral-500 hover:bg-ttdk-neutral-200 cursor-pointer shrink-0"
+                        class="min-w-9 min-h-9 rounded-lg flex items-center justify-center text-ttdk-neutral-600 hover:bg-ttdk-neutral-200 cursor-pointer shrink-0"
                         aria-label="Tutup detail kinerja harian"
                     >
                         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                     </button>
                 </div>
                 <div class="p-4 sm:p-5">
-                    <p class="text-xs font-semibold uppercase tracking-wide text-ttdk-neutral-500 mb-2">
+                    <p class="text-xs font-semibold uppercase tracking-wide text-ttdk-neutral-600 mb-2">
                         Kegiatan Hari Ini
                     </p>
                     <p class="text-sm text-ttdk-neutral-800 whitespace-pre-line leading-relaxed break-words" x-text="kegiatanModalText"></p>

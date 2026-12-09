@@ -111,8 +111,9 @@ class SidebarNavigationTest extends TestCase
             $response->assertSeeText('Target Sasaran');
             $response->assertSeeText('Rekap Matriks');
             $response->assertSee($expectedSpmDashboardUrl, false);
+            $response->assertSeeText('Master Indikator');
+            $response->assertSeeText('Audit Log SPM');
             $response->assertDontSeeText('Data Role');
-            $response->assertDontSeeText('Master Indikator');
         }
     }
 

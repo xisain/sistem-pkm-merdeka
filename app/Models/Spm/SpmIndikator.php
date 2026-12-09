@@ -64,7 +64,7 @@ class SpmIndikator extends Model
             return false;
         }
 
-        if ($user->hasRole('admin', 'programmer', 'kapus', 'kepala_tu')) {
+        if ($user->hasRole('admin', 'kapus', 'kepala_tu')) {
             return true;
         }
 

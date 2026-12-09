@@ -84,7 +84,7 @@
             class="fixed bottom-16 right-2 left-2 z-30 rounded-2xl bg-white border border-ttdk-neutral-200 shadow-xl p-2 space-y-1 mb-[env(safe-area-inset-bottom)]"
             style="display: none;"
         >
-            <p class="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-ttdk-neutral-500">
+            <p class="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-ttdk-neutral-600">
                 Menu Admin Absensi
             </p>
             @foreach ($secondaryItems as $item)

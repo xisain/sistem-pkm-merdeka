@@ -74,7 +74,6 @@
                     <select
                         id="dashboard_bulan"
                         name="bulan"
-                        @change="$el.form.submit()"
                         class="min-h-11 sm:min-h-10 px-3 py-2 text-sm font-semibold border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 cursor-pointer"
                     >
                         @foreach ($monthOptions as $monthNumber => $monthLabel)
@@ -92,7 +91,6 @@
                     <select
                         id="dashboard_tahun"
                         name="tahun"
-                        @change="$el.form.submit()"
                         class="min-h-11 sm:min-h-10 px-3 py-2 text-sm font-semibold border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black tabular-nums focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 cursor-pointer"
                     >
                         @foreach ($yearOptions as $yearOption)
@@ -155,7 +153,7 @@
                         <div
                             class="absolute -top-0.75 w-0.5 h-4 bg-ttdk-black rounded-full"
                             style="left: {{ $markerPosition }}%"
-                            title="Target Proporsional {{ $proporsionalFormatted }}"
+                            aria-hidden="true"
                         ></div>
                     </div>
                     <div class="flex items-center justify-between text-xs text-ttdk-neutral-600 tabular-nums">
@@ -169,14 +167,9 @@
             <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
                 {{-- Sesuai Target --}}
                 <article class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm p-4 sm:p-5 flex flex-col justify-between gap-3">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs font-bold uppercase tracking-wider text-ttdk-neutral-600">
-                            Sesuai Target
-                        </span>
-                        <span class="w-8 h-8 rounded-lg bg-ttdk-success-100 text-ttdk-success-700 flex items-center justify-center shrink-0">
-                            <i class="fa-solid fa-circle-check text-sm" aria-hidden="true"></i>
-                        </span>
-                    </div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-ttdk-neutral-600">
+                        Sesuai Target
+                    </span>
                     <div>
                         <p class="text-2xl font-extrabold text-ttdk-black tabular-nums">
                             {{ $kpi['tercapai_count'] }}
@@ -199,14 +192,9 @@
 
                 {{-- Status Periode Aktif --}}
                 <article class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm p-4 sm:p-5 flex flex-col justify-between gap-3">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs font-bold uppercase tracking-wider text-ttdk-neutral-600">
-                            Status Periode Aktif
-                        </span>
-                        <span class="w-8 h-8 rounded-lg {{ $isLocked ? 'bg-ttdk-warning-100 text-ttdk-warning-700' : 'bg-ttdk-success-100 text-ttdk-success-700' }} flex items-center justify-center shrink-0">
-                            <i class="fa-solid {{ $isLocked ? 'fa-lock' : 'fa-lock-open' }} text-sm" aria-hidden="true"></i>
-                        </span>
-                    </div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-ttdk-neutral-600">
+                        Status Periode Aktif
+                    </span>
                     <div class="space-y-1.5">
                         @if ($isLocked)
                             <span class="inline-flex items-center gap-1.5 rounded-full bg-ttdk-warning-100 px-2.5 py-1 text-xs font-bold text-ttdk-warning-700">
@@ -244,14 +232,9 @@
 
                 {{-- Perlu Perhatian --}}
                 <article class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm p-4 sm:p-5 flex flex-col justify-between gap-3">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs font-bold uppercase tracking-wider text-ttdk-neutral-600">
-                            Perlu Perhatian
-                        </span>
-                        <span class="w-8 h-8 rounded-lg bg-ttdk-error-100 text-ttdk-error-700 flex items-center justify-center shrink-0">
-                            <i class="fa-solid fa-circle-xmark text-sm" aria-hidden="true"></i>
-                        </span>
-                    </div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-ttdk-neutral-600">
+                        Perlu Perhatian
+                    </span>
                     <div>
                         <p class="text-2xl font-extrabold text-ttdk-black tabular-nums">
                             {{ $kpi['perlu_perhatian_count'] }}
@@ -467,7 +450,7 @@
                                                         <div
                                                             class="absolute -top-0.75 w-0.5 h-4 bg-ttdk-black rounded-full"
                                                             style="left: {{ $markerPosition }}%"
-                                                            title="Target Proporsional {{ $proporsionalFormatted }}"
+                                                            aria-hidden="true"
                                                         ></div>
                                                     </div>
                                                 </td>

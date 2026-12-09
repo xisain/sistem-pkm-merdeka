@@ -186,7 +186,6 @@
                     <select
                         id="filter_bulan"
                         name="bulan"
-                        @change="$el.form.submit()"
                         class="min-h-11 sm:min-h-10 px-3 py-2 text-sm font-semibold border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 cursor-pointer"
                     >
                         @foreach ($monthOptions as $monthNumber => $monthLabel)
@@ -204,7 +203,6 @@
                     <select
                         id="filter_tahun"
                         name="tahun"
-                        @change="$el.form.submit()"
                         class="min-h-11 sm:min-h-10 px-3 py-2 text-sm font-semibold border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black tabular-nums focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 cursor-pointer"
                     >
                         @foreach ($yearOptions as $yearOption)
@@ -360,7 +358,7 @@
             <div class="px-4 sm:px-6 py-4 border-b border-ttdk-neutral-100 bg-ttdk-neutral-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                     <h2 class="text-base font-bold text-ttdk-black">
-                        Realisasi 12 Indikator SPM ({{ $namaBulan }} {{ $tahun }})
+                        {{ $canFillAllIndikators ? 'Realisasi 12 Indikator SPM' : 'Realisasi Indikator SPM Tugas Anda' }} ({{ $namaBulan }} {{ $tahun }})
                     </h2>
                     <p class="text-xs text-ttdk-neutral-600 mt-0.5">
                         Total YTD dan persentase YTD diperbarui langsung saat angka layanan bulan ini diisi. Nilai lebih dari 100% tetap diterima apabila realisasi melampaui proyeksi sasaran tahunan.
@@ -377,12 +375,21 @@
                     <div class="w-12 h-12 rounded-2xl bg-ttdk-brand-subtle text-ttdk-brand-700 flex items-center justify-center mx-auto">
                         <i class="fa-solid fa-pen-to-square text-lg" aria-hidden="true"></i>
                     </div>
-                    <h3 class="text-base font-bold text-ttdk-black">
-                        Belum ada indikator SPM aktif
-                    </h3>
-                    <p class="text-sm text-ttdk-neutral-600">
-                        Saat ini belum tersedia indikator SPM aktif untuk pengisian capaian periode {{ $namaBulan }} {{ $tahun }}. Aktifkan indikator melalui menu Master Indikator atau jalankan seeder SpmSeeder.
-                    </p>
+                    @if (! $canFillAllIndikators)
+                        <h3 class="text-base font-bold text-ttdk-black">
+                            Belum ada indikator SPM yang ditugaskan kepada Anda
+                        </h3>
+                        <p class="text-sm text-ttdk-neutral-600">
+                            Anda hanya dapat mengisi capaian untuk indikator SPM yang ditugaskan kepada Anda sebagai Penanggung Jawab (PJ).
+                        </p>
+                    @else
+                        <h3 class="text-base font-bold text-ttdk-black">
+                            Belum ada indikator SPM aktif
+                        </h3>
+                        <p class="text-sm text-ttdk-neutral-600">
+                            Saat ini belum tersedia indikator SPM aktif untuk pengisian capaian periode {{ $namaBulan }} {{ $tahun }}. Aktifkan indikator melalui menu Master Indikator atau jalankan seeder SpmSeeder.
+                        </p>
+                    @endif
                 </div>
             @else
                 <form method="POST" action="{{ route("{$routePrefix}.capaian.upsert") }}">

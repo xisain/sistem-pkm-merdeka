@@ -106,6 +106,23 @@ class AbsensiController extends Controller
 
         $lokasiNama = $lokasi?->nama_lokasi ?? 'Area Layanan PKM Merdeka';
         $radius = $lokasi?->radius_meter;
+        $isDinasLuarHariIni = Absensi::query()
+            ->where('user_id', $request->user()->id)
+            ->whereDate('tanggal', now(self::TIMEZONE)->toDateString())
+            ->where('status', 'Dinas Luar')
+            ->exists();
+
+        if ($isDinasLuarHariIni) {
+            return response()->json([
+                'valid' => true,
+                'dinas_luar' => true,
+                'lokasi_id' => $lokasi?->id,
+                'lokasi' => $lokasiNama,
+                'jarak' => $jarak,
+                'radius' => null,
+                'message' => 'Mode Dinas Luar aktif — koordinat lokasi pembuktian terverifikasi (bebas radius Puskesmas).',
+            ]);
+        }
 
         if (! $valid && $radius !== null) {
             return response()->json([
@@ -154,6 +171,12 @@ class AbsensiController extends Controller
             ], 422);
         }
 
+        if ($existing !== null && in_array($existing->status, ['Izin', 'Sakit', 'Cuti'], true)) {
+            return response()->json([
+                'message' => "Anda tercatat {$existing->status} hari ini sehingga tidak dapat melakukan presensi masuk.",
+            ], 422);
+        }
+
         $pegawai = Pegawai::query()->where('user_id', $user->id)->first();
         $pengaturan = AbsensiPengaturan::current();
 
@@ -167,6 +190,7 @@ class AbsensiController extends Controller
             tipe: 'masuk',
             securityService: $securityService,
             selfieService: $selfieService,
+            bypassRadius: $existing?->status === 'Dinas Luar',
         );
 
         if ($check['error'] !== null) {
@@ -187,6 +211,9 @@ class AbsensiController extends Controller
             $mergedAnomali = ($record?->is_anomali ?? false) || $check['is_anomali'];
             $mergedCatatan = $this->mergeAnomalyNote($record?->catatan_anomali, $check['catatan_anomali']);
 
+            $preserveDinasLuar = $record?->status === 'Dinas Luar';
+            $keteranganInput = $validated['keterangan'] ?? null;
+
             $payload = [
                 'pegawai_id' => $pegawai?->id,
                 'lokasi_masuk_id' => $resolved['lokasi']?->id,
@@ -195,8 +222,8 @@ class AbsensiController extends Controller
                 'longitude_masuk' => $check['longitude'],
                 'akurasi_masuk' => $check['accuracy'],
                 'jarak_masuk_meter' => $resolved['jarak'],
-                'status' => 'Hadir',
-                'keterangan' => $validated['keterangan'] ?? null,
+                'status' => $preserveDinasLuar ? 'Dinas Luar' : 'Hadir',
+                'keterangan' => filled($keteranganInput) ? $keteranganInput : $record?->keterangan,
                 'foto_masuk_path' => $check['foto_path'],
                 'ip_masuk' => $request->ip(),
                 'user_agent_masuk' => $request->userAgent() ? substr((string) $request->userAgent(), 0, 255) : null,
@@ -235,9 +262,11 @@ class AbsensiController extends Controller
 
         $absensi->loadMissing(['lokasiMasuk:id,nama_lokasi', 'lokasiKeluar:id,nama_lokasi']);
         $jamMasukFormatted = substr((string) $absensi->jam_masuk, 0, 5);
-        $message = $isTerlambat
-            ? "Presensi masuk berhasil dicatat pada pukul {$jamMasukFormatted} WIB (Terlambat)."
-            : "Presensi masuk berhasil dicatat pada pukul {$jamMasukFormatted} WIB.";
+        $message = $absensi->status === 'Dinas Luar'
+            ? "Presensi masuk pembuktian Dinas Luar berhasil dicatat pada pukul {$jamMasukFormatted} WIB."
+            : ($isTerlambat
+                ? "Presensi masuk berhasil dicatat pada pukul {$jamMasukFormatted} WIB (Terlambat)."
+                : "Presensi masuk berhasil dicatat pada pukul {$jamMasukFormatted} WIB.");
 
         return response()->json([
             'message' => $message,
@@ -297,6 +326,7 @@ class AbsensiController extends Controller
             tipe: 'keluar',
             securityService: $securityService,
             selfieService: $selfieService,
+            bypassRadius: $absensi->status === 'Dinas Luar',
         );
 
         if ($check['error'] !== null) {
@@ -469,21 +499,39 @@ class AbsensiController extends Controller
         $canViewAll = $user->hasRole('admin', 'kapus', 'kepala_tu');
 
         [$periodeStart, $bulanInput] = $this->resolvePeriodeStart($request);
+        $pengaturan = AbsensiPengaturan::current();
+        $periodeLabel = $periodeStart->locale('id')->translatedFormat('F Y');
+
+        if (! $canViewAll) {
+            $pegawai = Pegawai::query()
+                ->with([
+                    'jabatan:id,nama_jabatan',
+                    'unit:id,nama_unit',
+                ])
+                ->where('user_id', $user->id)
+                ->first();
+
+            $personalRecap = $rekapService->buildPersonalDailyRecap($user, $pegawai, $periodeStart, $pengaturan);
+
+            return view('absensi.rekap-harian', compact(
+                'user',
+                'pegawai',
+                'bulanInput',
+                'periodeLabel',
+                'personalRecap',
+                'pengaturan',
+            ));
+        }
 
         $data = $this->buildRekapPegawaiQuery($request, $user->id, $canViewAll)
             ->paginate(15)
             ->withQueryString();
 
-        $pengaturan = AbsensiPengaturan::current();
         $matrix = $rekapService->buildMonthlyMatrix($data->getCollection(), $periodeStart, $pengaturan);
         $days = $matrix['days'];
         $matrixRows = $matrix['rows'];
 
-        $units = $canViewAll
-            ? Unit::query()->orderBy('nama_unit')->get(['id', 'nama_unit'])
-            : collect();
-
-        $periodeLabel = $periodeStart->locale('id')->translatedFormat('F Y');
+        $units = Unit::query()->orderBy('nama_unit')->get(['id', 'nama_unit']);
 
         return view('absensi.rekap', compact(
             'data',
@@ -506,9 +554,22 @@ class AbsensiController extends Controller
         $canViewAll = $user->hasRole('admin', 'kapus', 'kepala_tu');
 
         [$periodeStart, $bulanInput] = $this->resolvePeriodeStart($request);
+        $pengaturan = AbsensiPengaturan::current();
+
+        if (! $canViewAll) {
+            $pegawai = Pegawai::query()
+                ->where('user_id', $user->id)
+                ->first();
+
+            $csv = $rekapService->generatePersonalDailyCsv($user, $pegawai, $periodeStart, $pengaturan);
+
+            return response($csv, 200, [
+                'Content-Type' => 'text/csv; charset=UTF-8',
+                'Content-Disposition' => "attachment; filename=\"rekap-absensi-kinerja-{$bulanInput}.csv\"",
+            ]);
+        }
 
         $pegawais = $this->buildRekapPegawaiQuery($request, $user->id, $canViewAll)->get();
-        $pengaturan = AbsensiPengaturan::current();
         $csv = $rekapService->generateCsv($pegawais, $periodeStart, $pengaturan);
 
         return response($csv, 200, [
@@ -649,6 +710,7 @@ class AbsensiController extends Controller
         string $tipe,
         AbsensiSecurityService $securityService,
         AbsensiSelfieService $selfieService,
+        bool $bypassRadius = false,
     ): array {
         $today = $now->toDateString();
         $latitude = (float) $validated['latitude'];
@@ -714,7 +776,7 @@ class AbsensiController extends Controller
 
         // 2. GPS radius & accuracy
         $resolved = $this->resolveNearestLokasi($latitude, $longitude);
-        if (! $resolved['valid'] && $resolved['lokasi']?->radius_meter !== null) {
+        if (! $bypassRadius && ! $resolved['valid'] && $resolved['lokasi']?->radius_meter !== null) {
             $msg = "Lokasi di luar radius {$resolved['lokasi']->radius_meter} meter dari {$resolved['lokasi']->nama_lokasi}.";
             $securityService->recordAudit(
                 tipeEvent: TipeEventAudit::GagalRadius,

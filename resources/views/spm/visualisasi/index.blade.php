@@ -36,10 +36,6 @@
         <div class="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
             <div>
                 <div class="flex flex-wrap items-center gap-2 mb-1">
-                    <span class="inline-flex items-center gap-1.5 rounded-full bg-ttdk-brand-subtle px-3 py-1 text-xs font-bold text-ttdk-brand-700">
-                        <i class="fa-solid fa-chart-column text-[11px]" aria-hidden="true"></i>
-                        <span>Visualisasi &amp; Bahan Paparan</span>
-                    </span>
                     <span class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold {{ $isLocked ? 'bg-ttdk-warning-100 text-ttdk-warning-700' : 'bg-ttdk-success-100 text-ttdk-success-700' }}">
                         <i class="fa-solid {{ $isLocked ? 'fa-lock' : 'fa-lock-open' }} text-[10px]" aria-hidden="true"></i>
                         <span>{{ $isLocked ? 'Periode Terkunci' : 'Periode Terbuka' }}</span>
@@ -48,9 +44,6 @@
                 <h1 class="text-xl sm:text-2xl font-bold text-ttdk-black tracking-tight">
                     Visualisasi Data SPM — {{ $namaBulan }} {{ $tahun }}
                 </h1>
-                <p class="text-sm text-ttdk-neutral-600 mt-1">
-                    Grafik capaian 12 indikator SPM Puskesmas Merdeka siap presentasi dengan ekspor gambar PNG beresolusi tinggi.
-                </p>
             </div>
 
             <div class="flex flex-wrap items-end gap-2.5 print:hidden">
@@ -65,7 +58,6 @@
                         <select
                             id="vis_bulan"
                             name="bulan"
-                            @change="$el.form.submit()"
                             class="min-h-11 sm:min-h-10 px-3 py-2 text-sm font-semibold border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 cursor-pointer"
                         >
                             @foreach ($monthOptions as $monthNumber => $monthLabel)
@@ -81,7 +73,6 @@
                         <select
                             id="vis_tahun"
                             name="tahun"
-                            @change="$el.form.submit()"
                             class="min-h-11 sm:min-h-10 px-3 py-2 text-sm font-semibold border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black tabular-nums focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 cursor-pointer"
                         >
                             @foreach ($yearOptions as $yearOption)
@@ -187,7 +178,7 @@
             <article class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm p-4">
                 <p class="text-xs font-bold uppercase tracking-wider text-ttdk-neutral-600">Sesuai Target</p>
                 <p class="text-2xl sm:text-3xl font-extrabold text-ttdk-black mt-1">
-                    {{ $kpi['tercapai_count'] }} <span class="text-sm font-semibold text-ttdk-neutral-500">/ {{ $kpi['total_indikator'] }}</span>
+                    {{ $kpi['tercapai_count'] }} <span class="text-sm font-semibold text-ttdk-neutral-600">/ {{ $kpi['total_indikator'] }}</span>
                 </p>
                 <p class="text-xs text-ttdk-neutral-600 mt-0.5">Hampir tercapai: {{ $kpi['hampir_tercapai_count'] }}</p>
             </article>

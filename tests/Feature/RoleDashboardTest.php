@@ -75,7 +75,6 @@ class RoleDashboardTest extends TestCase
         $response->assertDontSee(route('admin.spm.master.index'), false);
         $response->assertDontSee(route('programmer.spm.master.index'), false);
         $response->assertDontSeeText('Data Role');
-        $response->assertDontSeeText('Master Indikator');
     }
 
     public function test_kepala_tu_dashboard_renders_str_kpi_and_task_links_without_role_management(): void

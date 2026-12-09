@@ -24,38 +24,9 @@
         }"
         @keydown.escape.window="deleteModalOpen = false; importModalOpen = false"
     >
-        @if ($errors->any())
-            <div
-                role="alert"
-                class="mb-5 flex gap-3 px-4 py-3.5 bg-ttdk-error-100 border border-(--ttdk-stroke-status-error)/30 rounded-xl text-sm"
-            >
-                <div class="shrink-0 pt-0.5">
-                    <i class="fa-solid fa-circle-exclamation text-ttdk-error-500 text-base" aria-hidden="true"></i>
-                </div>
-                <div>
-                    <p class="font-semibold text-ttdk-error-700 mb-1">
-                        Terdapat {{ $errors->count() }} kesalahan yang perlu diperbaiki
-                    </p>
-                    <ul class="list-disc list-inside space-y-0.5 text-ttdk-error-700/90">
-                        @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                </div>
-            </div>
-        @endif
-
-        @if (session('success'))
-            <div
-                role="status"
-                class="mb-5 flex items-center gap-3 px-4 py-3.5 bg-ttdk-success-100 border border-(--ttdk-stroke-status-success)/30 rounded-xl text-sm"
-            >
-                <i class="fa-solid fa-circle-check text-ttdk-success-500 text-base shrink-0" aria-hidden="true"></i>
-                <p class="font-semibold text-(--ttdk-text-icon-status-success-strong)">
-                    {{ session('success') }}
-                </p>
-            </div>
-        @endif
+        <div class="mb-5 space-y-3 empty:hidden">
+            @include('components.flash-alerts')
+        </div>
 
         {{-- Page Header --}}
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">

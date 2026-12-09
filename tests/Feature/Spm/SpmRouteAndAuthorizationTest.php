@@ -163,13 +163,13 @@ class SpmRouteAndAuthorizationTest extends TestCase
                 'overwrite_existing' => true,
             ])->assertRedirect()->assertSessionHas('success');
 
-            $this->actingAs($user)->get(route("{$prefix}.master.index"))->assertForbidden();
+            $this->actingAs($user)->get(route("{$prefix}.master.index"))->assertOk();
             $this->actingAs($user)->put(route("{$prefix}.master.indikator.update", $indikator), [
-                'nama_indikator' => 'Tidak Diizinkan',
+                'nama_indikator' => 'Diubah Oleh Pimpinan',
                 'unit_id' => null,
                 'satuan_sasaran' => 'Ibu Hamil',
                 'is_active' => true,
-            ])->assertForbidden();
+            ])->assertRedirect()->assertSessionHas('success');
         }
     }
 
@@ -181,7 +181,10 @@ class SpmRouteAndAuthorizationTest extends TestCase
     ): void {
         $user = $this->createUserWithRole($roleSlug);
         $unit = Unit::create(['nama_unit' => 'Klaster 2 - Ibu dan Anak', 'is_active' => true]);
-        $indikator = SpmIndikator::factory()->create(['unit_id' => $unit->id]);
+        $indikator = SpmIndikator::factory()->create([
+            'unit_id' => $unit->id,
+            'pj_user_id' => $roleSlug === 'programmer' ? $user->id : null,
+        ]);
 
         foreach ([$rolePrefix, 'spm'] as $prefix) {
             $this->actingAs($user)->get(route("{$prefix}.dashboard"))->assertOk();
@@ -219,6 +222,7 @@ class SpmRouteAndAuthorizationTest extends TestCase
             $this->actingAs($user)->put(route("{$prefix}.master.indikator.update", $indikator), [
                 'nama_indikator' => 'Pelayanan Kesehatan Ibu Hamil',
                 'unit_id' => $unit->id,
+                'pj_user_id' => $roleSlug === 'programmer' ? $user->id : null,
                 'satuan_sasaran' => 'Ibu Hamil',
                 'definisi_operasional' => 'Antenatal terpadu sesuai standar.',
                 'is_active' => true,

@@ -40,7 +40,17 @@
                         Absensi Hari Ini
                     </h1>
                     <div id="shift-status-badge-wrapper" class="shrink-0">
-                        @if ($presensiLengkap)
+                        @if ($absensiHariIni?->status === 'Dinas Luar')
+                            <span id="shift-status-badge" class="inline-flex items-center gap-1.5 rounded-lg bg-ttdk-blue-100 border border-ttdk-blue-500/30 px-2.5 py-1 text-xs font-bold text-ttdk-blue-700">
+                                <i class="fa-solid fa-briefcase text-xs" aria-hidden="true"></i>
+                                <span>{{ $sudahMasuk ? "Dinas Luar · Masuk {$jamMasukFormatted} WIB" : 'Dinas Luar (Disetujui)' }}</span>
+                            </span>
+                        @elseif (in_array($absensiHariIni?->status, ['Izin', 'Sakit', 'Cuti'], true))
+                            <span id="shift-status-badge" class="inline-flex items-center gap-1.5 rounded-lg bg-ttdk-blue-100 border border-ttdk-blue-500/30 px-2.5 py-1 text-xs font-bold text-ttdk-blue-700">
+                                <i class="fa-solid fa-calendar-check text-xs" aria-hidden="true"></i>
+                                <span>{{ $absensiHariIni->status }} (Disetujui)</span>
+                            </span>
+                        @elseif ($presensiLengkap)
                             <span id="shift-status-badge" class="inline-flex items-center gap-1.5 rounded-lg bg-ttdk-success-100 border border-ttdk-success-500/30 px-2.5 py-1 text-xs font-bold text-ttdk-success-700">
                                 <i class="fa-solid fa-circle-check text-xs" aria-hidden="true"></i>
                                 <span>Absen Hari Ini Selesai</span>
@@ -468,47 +478,49 @@
 
             {{-- Kolom Pendukung: Ringkasan Hari Ini, Riwayat, dan Detail Lokasi (Collapsible) --}}
             <div class="lg:col-span-5 space-y-4">
-                {{-- Ringkasan Kehadiran Hari Ini --}}
-                <section
-                    aria-label="Ringkasan Kehadiran Hari Ini"
-                    class="bg-white border border-ttdk-neutral-200 rounded-2xl p-4 sm:p-5 space-y-3"
-                >
-                    <h2 class="text-sm sm:text-base font-extrabold text-ttdk-black">
-                        Ringkasan Hari Ini
-                    </h2>
+                {{-- Ringkasan Kehadiran Hari Ini (disembunyikan saat presensi sudah lengkap agar tidak duplikat) --}}
+                @unless ($presensiLengkap)
+                    <section
+                        aria-label="Ringkasan Kehadiran Hari Ini"
+                        class="bg-white border border-ttdk-neutral-200 rounded-2xl p-4 sm:p-5 space-y-3"
+                    >
+                        <h2 class="text-sm sm:text-base font-extrabold text-ttdk-black">
+                            Ringkasan Hari Ini
+                        </h2>
 
-                    <div class="grid grid-cols-3 gap-2.5">
-                        <div class="rounded-xl bg-ttdk-neutral-50 border border-ttdk-neutral-200 p-3 text-center min-w-0">
-                            <p class="text-xs font-semibold text-ttdk-neutral-600">Masuk</p>
-                            <p id="time-in" class="text-base sm:text-lg font-extrabold text-ttdk-black mt-0.5 tabular-nums">
-                                {{ $jamMasukFormatted ?? '--:--' }}
-                            </p>
-                            <p id="loc-in" class="text-xs text-ttdk-neutral-600 truncate mt-0.5">
-                                {{ $absensiHariIni?->lokasiMasuk?->nama_lokasi ?? 'Belum' }}
-                            </p>
-                        </div>
+                        <div class="grid grid-cols-3 gap-2.5">
+                            <div class="rounded-xl bg-ttdk-neutral-50 border border-ttdk-neutral-200 p-3 text-center min-w-0">
+                                <p class="text-xs font-semibold text-ttdk-neutral-600">Masuk</p>
+                                <p id="time-in" class="text-base sm:text-lg font-extrabold text-ttdk-black mt-0.5 tabular-nums">
+                                    {{ $jamMasukFormatted ?? '--:--' }}
+                                </p>
+                                <p id="loc-in" class="text-xs text-ttdk-neutral-600 truncate mt-0.5">
+                                    {{ $absensiHariIni?->lokasiMasuk?->nama_lokasi ?? 'Belum' }}
+                                </p>
+                            </div>
 
-                        <div class="rounded-xl bg-ttdk-neutral-50 border border-ttdk-neutral-200 p-3 text-center min-w-0">
-                            <p class="text-xs font-semibold text-ttdk-neutral-600">Keluar</p>
-                            <p id="time-out" class="text-base sm:text-lg font-extrabold text-ttdk-black mt-0.5 tabular-nums">
-                                {{ $jamKeluarFormatted ?? '--:--' }}
-                            </p>
-                            <p id="loc-out" class="text-xs text-ttdk-neutral-600 truncate mt-0.5">
-                                {{ $absensiHariIni?->lokasiKeluar?->nama_lokasi ?? 'Belum' }}
-                            </p>
-                        </div>
+                            <div class="rounded-xl bg-ttdk-neutral-50 border border-ttdk-neutral-200 p-3 text-center min-w-0">
+                                <p class="text-xs font-semibold text-ttdk-neutral-600">Keluar</p>
+                                <p id="time-out" class="text-base sm:text-lg font-extrabold text-ttdk-black mt-0.5 tabular-nums">
+                                    {{ $jamKeluarFormatted ?? '--:--' }}
+                                </p>
+                                <p id="loc-out" class="text-xs text-ttdk-neutral-600 truncate mt-0.5">
+                                    {{ $absensiHariIni?->lokasiKeluar?->nama_lokasi ?? 'Belum' }}
+                                </p>
+                            </div>
 
-                        <div class="rounded-xl bg-ttdk-neutral-50 border border-ttdk-neutral-200 p-3 text-center min-w-0">
-                            <p class="text-xs font-semibold text-ttdk-neutral-600">Lama</p>
-                            <p id="work-duration" class="text-base sm:text-lg font-extrabold text-ttdk-black mt-0.5 tabular-nums">
-                                {{ $durasiFormatted ?? '--' }}
-                            </p>
-                            <p class="text-xs font-semibold text-ttdk-brand-700 truncate mt-0.5">
-                                {{ $absensiHariIni?->status ?? 'Hadir' }}
-                            </p>
+                            <div class="rounded-xl bg-ttdk-neutral-50 border border-ttdk-neutral-200 p-3 text-center min-w-0">
+                                <p class="text-xs font-semibold text-ttdk-neutral-600">Lama</p>
+                                <p id="work-duration" class="text-base sm:text-lg font-extrabold text-ttdk-black mt-0.5 tabular-nums">
+                                    {{ $durasiFormatted ?? '--' }}
+                                </p>
+                                <p class="text-xs font-semibold text-ttdk-brand-700 truncate mt-0.5">
+                                    {{ $absensiHariIni?->status ?? 'Hadir' }}
+                                </p>
+                            </div>
                         </div>
-                    </div>
-                </section>
+                    </section>
+                @endunless
 
                 {{-- Riwayat 5 Hari Terakhir --}}
                 <section

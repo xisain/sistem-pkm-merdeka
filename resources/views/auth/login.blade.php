@@ -10,20 +10,8 @@
 @section('content')
     {{-- Error Alert --}}
     @if ($errors->any())
-        <div class="flex gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 mb-4">
-            <i class="fa-solid fa-circle-exclamation text-red-500 mt-0.5"></i>
-
-            <div class="text-sm">
-                <p class="font-semibold text-red-700 mb-1">
-                    Terdapat {{ $errors->count() }} Kesalahan
-                </p>
-
-                <ul class="list-disc list-inside space-y-0.5 text-red-600">
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
+        <div class="mb-4">
+            @include('components.flash-alerts')
         </div>
     @endif
 
@@ -54,7 +42,7 @@
                 >
 
                 @error('username')
-                    <span class="text-sm text-red-500">{{ $message }}</span>
+                    <span class="text-sm text-ttdk-error-600">{{ $message }}</span>
                 @enderror
             </div>
 
@@ -74,7 +62,7 @@
                 >
 
                 @error('password')
-                    <span class="text-sm text-red-500">{{ $message }}</span>
+                    <span class="text-sm text-ttdk-error-600">{{ $message }}</span>
                 @enderror
             </div>
 
