@@ -1,0 +1,159 @@
+name: CI & Auto Deploy
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - lanjut-spm
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Test & Lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite, gd, intl, fileinfo
+          coverage: none
+
+      - name: Cache Composer dependencies
+        uses: actions/cache@v4
+        with:
+          path: vendor
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --optimize-autoloader
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install frontend dependencies and build assets
+        run: |
+          bun install --frozen-lockfile
+          bun run build
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Check code style with Pint
+        run: vendor/bin/pint --test
+
+      - name: Run PHPUnit test suite
+        run: php artisan test --compact
+
+  deploy:
+    name: Deploy to VPS (LaraPanel)
+    needs: tests
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/lanjut-spm'))
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Trigger LaraPanel Git Webhook
+        env:
+          LARAPANEL_URL: ${{ secrets.LARAPANEL_URL }}
+          LARAPANEL_SITE_SLUG: ${{ secrets.LARAPANEL_SITE_SLUG }}
+          LARAPANEL_WEBHOOK_SECRET: ${{ secrets.LARAPANEL_WEBHOOK_SECRET }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "$LARAPANEL_URL" ] || [ -z "$LARAPANEL_SITE_SLUG" ] || [ -z "$LARAPANEL_WEBHOOK_SECRET" ]; then
+            echo "::error::Missing required secrets: LARAPANEL_URL, LARAPANEL_SITE_SLUG, or LARAPANEL_WEBHOOK_SECRET."
+            exit 1
+          fi
+
+          BASE_URL="${LARAPANEL_URL%/}"
+          ENDPOINT="${BASE_URL}/api/webhooks/git/${LARAPANEL_SITE_SLUG}"
+
+          PAYLOAD=$(printf '{"ref":"%s","after":"%s","repository":{"full_name":"%s"},"pusher":{"name":"%s"}}' \
+            "${GITHUB_REF}" \
+            "${GITHUB_SHA}" \
+            "${GITHUB_REPOSITORY}" \
+            "${GITHUB_ACTOR}")
+
+          SIGNATURE="sha256=$(printf '%s' "$PAYLOAD" | openssl dgst -sha256 -hmac "$LARAPANEL_WEBHOOK_SECRET" -hex | awk '{print $NF}')"
+
+          HTTP_CODE=$(curl -sS -o response.json -w '%{http_code}' \
+            -X POST "$ENDPOINT" \
+            -H "Content-Type: application/json" \
+            -H "X-GitHub-Event: push" \
+            -H "X-Hub-Signature-256: ${SIGNATURE}" \
+            --data "$PAYLOAD")
+
+          echo "LaraPanel HTTP status: ${HTTP_CODE}"
+          cat response.json
+          echo ""
+
+          if [ "$HTTP_CODE" -ne 202 ]; then
+            echo "::error::LaraPanel webhook deploy failed with HTTP ${HTTP_CODE}."
+            exit 1
+          fi
+
+  notify:
+    name: Telegram Notification
+    needs: [tests, deploy]
+    if: always()
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Send Telegram notification
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TESTS_RESULT: ${{ needs.tests.result }}
+          DEPLOY_RESULT: ${{ needs.deploy.result }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "::notice::TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID not set; skipping Telegram notification."
+            exit 0
+          fi
+
+          if [ "$TESTS_RESULT" != "success" ]; then
+            STATUS_LINE="❌ <b>CI Gagal (Tests: ${TESTS_RESULT})</b>"
+          elif [ "$DEPLOY_RESULT" = "success" ]; then
+            STATUS_LINE="✅ <b>Test Lulus &amp; Deploy Dipicu ke VPS</b>"
+          elif [ "$DEPLOY_RESULT" = "skipped" ]; then
+            STATUS_LINE="✅ <b>Test Lulus</b> (Deploy dilewati)"
+          else
+            STATUS_LINE="⚠️ <b>Test Lulus, Deploy Gagal (${DEPLOY_RESULT})</b>"
+          fi
+
+          SHORT_SHA="${GITHUB_SHA::7}"
+          FIRST_LINE=$(printf '%s' "$COMMIT_MESSAGE" | head -n 1 | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')
+          RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+
+          MESSAGE=$(printf '%s\n\n<b>Repo:</b> %s\n<b>Branch:</b> <code>%s</code>\n<b>Commit:</b> <code>%s</code>\n<b>Pelaku:</b> %s\n<b>Pesan:</b> %s\n<b>Test:</b> %s | <b>Deploy:</b> %s\n<a href="%s">Lihat Detail Workflow</a>' \
+            "$STATUS_LINE" \
+            "$GITHUB_REPOSITORY" \
+            "$GITHUB_REF_NAME" \
+            "$SHORT_SHA" \
+            "$GITHUB_ACTOR" \
+            "${FIRST_LINE:-$GITHUB_EVENT_NAME}" \
+            "$TESTS_RESULT" \
+            "$DEPLOY_RESULT" \
+            "$RUN_URL")
+
+          curl -sS -f -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "parse_mode=HTML" \
+            --data-urlencode "disable_web_page_preview=true" \
+            --data-urlencode "text=${MESSAGE}" > /dev/null
