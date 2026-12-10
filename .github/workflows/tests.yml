@@ -154,6 +154,8 @@ jobs:
             -X POST "$ENDPOINT" \
             -H "Content-Type: application/json" \
             -H "X-GitHub-Event: push" \
+            -H "CF-Access-Client-Id: ${CF_ACCESS_CLIENT_ID}" \
+            -H "CF-Access-Client-Secret: ${CF_ACCESS_CLIENT_SECRET}" \
             -H "X-Hub-Signature-256: ${SIGNATURE}" \
             --data-binary @payload.json)
 
