@@ -94,6 +94,98 @@ const verticalTargetLinePlugin = {
     },
 };
 
+const valueLabelsPlugin = {
+    id: 'spmValueLabels',
+    afterDatasetsDraw(chart, _args, pluginOptions) {
+        if (pluginOptions === false) {
+            return;
+        }
+
+        const { ctx, chartArea } = chart;
+        if (!chartArea) {
+            return;
+        }
+
+        const suffix = pluginOptions?.suffix ?? '';
+        const allowedDatasets = Array.isArray(pluginOptions?.datasetIndices)
+            ? pluginOptions.datasetIndices
+            : null;
+        const chartType = chart.config.type;
+        const isHorizontalBar = chartType === 'bar' && chart.options.indexAxis === 'y';
+
+        ctx.save();
+        ctx.font = '700 11px Manrope, sans-serif';
+
+        chart.data.datasets.forEach((dataset, datasetIndex) => {
+            if (allowedDatasets && !allowedDatasets.includes(datasetIndex)) {
+                return;
+            }
+            if (!chart.isDatasetVisible(datasetIndex)) {
+                return;
+            }
+
+            const meta = chart.getDatasetMeta(datasetIndex);
+            if (!meta || meta.hidden) {
+                return;
+            }
+
+            meta.data.forEach((element, index) => {
+                const rawVal = dataset.data[index];
+                if (rawVal === null || rawVal === undefined || Number.isNaN(Number(rawVal))) {
+                    return;
+                }
+
+                const numericVal = Number(rawVal);
+                const label = `${numericVal.toLocaleString('id-ID')}${suffix}`;
+
+                if (chartType === 'doughnut') {
+                    if (numericVal <= 0) {
+                        return;
+                    }
+                    const pos = element.tooltipPosition();
+                    const bgColor = Array.isArray(dataset.backgroundColor)
+                        ? dataset.backgroundColor[index]
+                        : dataset.backgroundColor;
+                    const isLightBg = bgColor === '#eebb04' || bgColor === '#cacccf';
+
+                    ctx.fillStyle = isLightBg ? '#141313' : '#ffffff';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(label, pos.x, pos.y);
+                    return;
+                }
+
+                ctx.fillStyle = '#141313';
+
+                if (isHorizontalBar) {
+                    ctx.textAlign = 'left';
+                    ctx.textBaseline = 'middle';
+                    const x = element.x + 6;
+                    ctx.fillText(label, x, element.y);
+                    return;
+                }
+
+                if (chartType === 'bar') {
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'bottom';
+                    const y = Math.max(element.y - 5, 14);
+                    ctx.fillText(label, element.x, y);
+                    return;
+                }
+
+                if (chartType === 'line') {
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'bottom';
+                    const y = Math.max(element.y - 8, 14);
+                    ctx.fillText(label, element.x, y);
+                }
+            });
+        });
+
+        ctx.restore();
+    },
+};
+
 Chart.defaults.font.family = "'Manrope', ui-sans-serif, system-ui, sans-serif";
 Chart.defaults.color = '#4a4f53';
 
@@ -101,6 +193,7 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
     return {
         payload,
         charts: {},
+        displayMode: 'persen',
         selectedTrendIndikator: 'all',
         presentationMode: false,
         activeSlide: 'all',
@@ -113,6 +206,26 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
 
         destroy() {
             this.destroyAllCharts();
+        },
+
+        setDisplayMode(mode) {
+            const nextMode = mode === 'angka' ? 'angka' : 'persen';
+            if (this.displayMode === nextMode) {
+                return;
+            }
+
+            this.displayMode = nextMode;
+            this.$nextTick(() => {
+                ['indikator', 'trend', 'klaster'].forEach((key) => {
+                    if (this.charts[key] && typeof this.charts[key].destroy === 'function') {
+                        this.charts[key].destroy();
+                        delete this.charts[key];
+                    }
+                });
+                this.renderIndikatorChart();
+                this.renderTrendChart();
+                this.renderKlasterChart();
+            });
         },
 
         destroyAllCharts() {
@@ -140,6 +253,99 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                 return;
             }
 
+            const isAngka = this.displayMode === 'angka';
+
+            if (isAngka) {
+                this.charts.indikator = new Chart(canvas, {
+                    type: 'bar',
+                    data: {
+                        labels: data.full_labels,
+                        datasets: [
+                            {
+                                label: 'Jumlah Dilayani (YTD)',
+                                data: data.capaian_ytd || [],
+                                backgroundColor: data.colors,
+                                borderRadius: 5,
+                                barThickness: 11,
+                            },
+                            {
+                                label: 'Target Sasaran Tahunan',
+                                data: data.target_tahunan || [],
+                                backgroundColor: '#cbd5e1',
+                                borderRadius: 5,
+                                barThickness: 11,
+                            },
+                        ],
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        devicePixelRatio: Math.max(window.devicePixelRatio || 1, 2),
+                        layout: {
+                            padding: { top: 8, right: 56, left: 4, bottom: 4 },
+                        },
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'bottom',
+                                labels: { usePointStyle: true, boxWidth: 8 },
+                            },
+                            spmValueLabels: { suffix: '' },
+                            tooltip: {
+                                callbacks: {
+                                    label(ctx) {
+                                        const idx = ctx.dataIndex;
+                                        const satuan = data.satuan_sasaran?.[idx] || '';
+                                        const suffix = satuan ? ` ${satuan}` : '';
+                                        const value = Number(ctx.parsed.x || 0).toLocaleString('id-ID');
+
+                                        return `${ctx.dataset.label}: ${value}${suffix}`;
+                                    },
+                                    afterBody(items) {
+                                        if (!items.length) {
+                                            return [];
+                                        }
+                                        const idx = items[0].dataIndex;
+                                        const satuan = data.satuan_sasaran?.[idx] || '';
+                                        const suffix = satuan ? ` ${satuan}` : '';
+                                        const bulanIni = Number(data.capaian_bulan?.[idx] || 0).toLocaleString('id-ID');
+                                        const status = data.kategori_labels?.[idx] || '';
+
+                                        return [
+                                            `Dilayani Bulan Ini: ${bulanIni}${suffix}`,
+                                            `Status: ${status}`,
+                                        ];
+                                    },
+                                },
+                            },
+                        },
+                        scales: {
+                            x: {
+                                min: 0,
+                                grid: { color: '#f1f2f3' },
+                                ticks: {
+                                    callback: (val) => Number(val).toLocaleString('id-ID'),
+                                },
+                            },
+                            y: {
+                                grid: { display: false },
+                                ticks: {
+                                    font: { size: 11, weight: '600' },
+                                    callback(_val, index) {
+                                        const label = data.full_labels[index] || '';
+                                        return label.length > 44 ? `${label.slice(0, 41)}...` : label;
+                                    },
+                                },
+                            },
+                        },
+                    },
+                    plugins: [whiteBackgroundPlugin, valueLabelsPlugin],
+                });
+
+                return;
+            }
+
             const maxVal = Math.max(100, ...data.values, data.target_proporsional_persen || 0);
             const suggestedMax = maxVal > 100 ? Math.ceil(maxVal / 10) * 10 : 105;
 
@@ -163,10 +369,11 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                     maintainAspectRatio: false,
                     devicePixelRatio: Math.max(window.devicePixelRatio || 1, 2),
                     layout: {
-                        padding: { top: 26, right: 16, left: 4, bottom: 4 },
+                        padding: { top: 26, right: 56, left: 4, bottom: 4 },
                     },
                     plugins: {
                         legend: { display: false },
+                        spmValueLabels: { suffix: '%' },
                         spmVerticalTargetLine: {
                             value: data.target_proporsional_persen,
                             label: `Acuan ${Number(data.target_proporsional_persen).toLocaleString('id-ID')}%`,
@@ -212,7 +419,7 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                         },
                     },
                 },
-                plugins: [whiteBackgroundPlugin, verticalTargetLinePlugin],
+                plugins: [whiteBackgroundPlugin, verticalTargetLinePlugin, valueLabelsPlugin],
             });
         },
 
@@ -223,7 +430,112 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                 return;
             }
 
+            const isAngka = this.displayMode === 'angka';
             const selectedId = this.selectedTrendIndikator;
+
+            if (isAngka) {
+                const actualValues = selectedId === 'all'
+                    ? (data.puskesmas_total_ytd || [])
+                    : (data.per_indikator_angka?.[selectedId] || []);
+
+                const monthlyValues = selectedId === 'all'
+                    ? (data.puskesmas_total_bulanan || [])
+                    : (data.per_indikator_bulanan?.[selectedId] || []);
+
+                const idealValues = selectedId === 'all'
+                    ? (data.ideal_line_angka || [])
+                    : (data.per_indikator_ideal_angka?.[selectedId] || []);
+
+                const satuan = selectedId === 'all'
+                    ? ''
+                    : (data.per_indikator_satuan?.[selectedId] || '');
+                const suffix = satuan ? ` ${satuan}` : '';
+
+                const selectedLabel = selectedId === 'all'
+                    ? 'Total Dilayani Kumulatif (Semua Indikator)'
+                    : `${data.indikator_options.find((opt) => opt.id === selectedId)?.label || 'Indikator Terpilih'} (Kumulatif)`;
+
+                this.charts.trend = new Chart(canvas, {
+                    type: 'line',
+                    data: {
+                        labels: data.labels,
+                        datasets: [
+                            {
+                                label: selectedLabel,
+                                data: actualValues,
+                                borderColor: '#16b3ac',
+                                backgroundColor: 'rgba(22, 179, 172, 0.12)',
+                                fill: true,
+                                tension: 0.28,
+                                borderWidth: 3,
+                                pointRadius: 4,
+                                pointBackgroundColor: '#128f8a',
+                            },
+                            {
+                                label: 'Target Linier Kumulatif (Sasaran)',
+                                data: idealValues,
+                                borderColor: '#62686f',
+                                borderDash: [6, 5],
+                                borderWidth: 2,
+                                pointRadius: 0,
+                                fill: false,
+                            },
+                        ],
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        devicePixelRatio: Math.max(window.devicePixelRatio || 1, 2),
+                        layout: {
+                            padding: { top: 24, right: 16, left: 4, bottom: 4 },
+                        },
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: { usePointStyle: true, boxWidth: 8 },
+                            },
+                            spmValueLabels: { suffix: '', datasetIndices: [0] },
+                            tooltip: {
+                                callbacks: {
+                                    label(ctx) {
+                                        const val = ctx.parsed.y;
+                                        const formatted = val === null
+                                            ? 'Belum ada target'
+                                            : `${Number(val).toLocaleString('id-ID')}${suffix}`;
+
+                                        return `${ctx.dataset.label}: ${formatted}`;
+                                    },
+                                    afterBody(items) {
+                                        if (!items.length) {
+                                            return [];
+                                        }
+                                        const monthIdx = items[0].dataIndex;
+                                        const monthlyVal = Number(monthlyValues[monthIdx] || 0).toLocaleString('id-ID');
+
+                                        return [`Dilayani Bulan Ini: ${monthlyVal}${suffix}`];
+                                    },
+                                },
+                            },
+                        },
+                        scales: {
+                            y: {
+                                min: 0,
+                                grid: { color: '#f1f2f3' },
+                                ticks: {
+                                    callback: (val) => Number(val).toLocaleString('id-ID'),
+                                },
+                            },
+                            x: {
+                                grid: { display: false },
+                            },
+                        },
+                    },
+                    plugins: [whiteBackgroundPlugin, valueLabelsPlugin],
+                });
+
+                return;
+            }
+
             const actualValues = selectedId === 'all'
                 ? data.puskesmas_avg_ytd
                 : (data.per_indikator[selectedId] || data.puskesmas_avg_ytd);
@@ -263,11 +575,15 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                     responsive: true,
                     maintainAspectRatio: false,
                     devicePixelRatio: Math.max(window.devicePixelRatio || 1, 2),
+                    layout: {
+                        padding: { top: 24, right: 16, left: 4, bottom: 4 },
+                    },
                     plugins: {
                         legend: {
                             position: 'bottom',
                             labels: { usePointStyle: true, boxWidth: 8 },
                         },
+                        spmValueLabels: { suffix: '%', datasetIndices: [0] },
                         tooltip: {
                             callbacks: {
                                 label(ctx) {
@@ -294,7 +610,7 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                         },
                     },
                 },
-                plugins: [whiteBackgroundPlugin],
+                plugins: [whiteBackgroundPlugin, valueLabelsPlugin],
             });
         },
 
@@ -336,9 +652,10 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                             position: 'bottom',
                             labels: { usePointStyle: true, boxWidth: 10 },
                         },
+                        spmValueLabels: { suffix: '' },
                     },
                 },
-                plugins: [whiteBackgroundPlugin],
+                plugins: [whiteBackgroundPlugin, valueLabelsPlugin],
             });
         },
 
@@ -346,6 +663,84 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
             const canvas = this.$refs.klasterCanvas;
             const data = this.payload.klaster_chart;
             if (!canvas || !data || !data.labels.length) {
+                return;
+            }
+
+            const isAngka = this.displayMode === 'angka';
+
+            if (isAngka) {
+                this.charts.klaster = new Chart(canvas, {
+                    type: 'bar',
+                    data: {
+                        labels: data.labels,
+                        datasets: [
+                            {
+                                label: 'Total Dilayani (YTD)',
+                                data: data.capaian_ytd || [],
+                                backgroundColor: '#128f8a',
+                                borderRadius: 6,
+                                maxBarThickness: 36,
+                            },
+                            {
+                                label: 'Total Sasaran Tahunan',
+                                data: data.target_sasaran || [],
+                                backgroundColor: '#cbd5e1',
+                                borderRadius: 6,
+                                maxBarThickness: 36,
+                            },
+                        ],
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        devicePixelRatio: Math.max(window.devicePixelRatio || 1, 2),
+                        layout: {
+                            padding: { top: 24, right: 8, left: 4, bottom: 4 },
+                        },
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'bottom',
+                                labels: { usePointStyle: true, boxWidth: 8 },
+                            },
+                            spmValueLabels: { suffix: '' },
+                            tooltip: {
+                                callbacks: {
+                                    label(ctx) {
+                                        const val = Number(ctx.parsed.y || 0).toLocaleString('id-ID');
+                                        return `${ctx.dataset.label}: ${val}`;
+                                    },
+                                    afterBody(items) {
+                                        if (!items.length) {
+                                            return [];
+                                        }
+                                        const idx = items[0].dataIndex;
+                                        const ok = data.tercapai_counts[idx] || 0;
+                                        const tot = data.total_counts[idx] || 0;
+                                        return [`Indikator sesuai target: ${ok} dari ${tot}`];
+                                    },
+                                },
+                            },
+                        },
+                        scales: {
+                            y: {
+                                min: 0,
+                                grid: { color: '#f1f2f3' },
+                                ticks: {
+                                    callback: (val) => Number(val).toLocaleString('id-ID'),
+                                },
+                            },
+                            x: {
+                                grid: { display: false },
+                                ticks: {
+                                    font: { size: 11, weight: '600' },
+                                },
+                            },
+                        },
+                    },
+                    plugins: [whiteBackgroundPlugin, valueLabelsPlugin],
+                });
+
                 return;
             }
 
@@ -367,8 +762,12 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                     responsive: true,
                     maintainAspectRatio: false,
                     devicePixelRatio: Math.max(window.devicePixelRatio || 1, 2),
+                    layout: {
+                        padding: { top: 24, right: 8, left: 4, bottom: 4 },
+                    },
                     plugins: {
                         legend: { display: false },
+                        spmValueLabels: { suffix: '%' },
                         tooltip: {
                             callbacks: {
                                 label(ctx) {
@@ -401,7 +800,7 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                         },
                     },
                 },
-                plugins: [whiteBackgroundPlugin],
+                plugins: [whiteBackgroundPlugin, valueLabelsPlugin],
             });
         },
 
@@ -431,8 +830,12 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                     responsive: true,
                     maintainAspectRatio: false,
                     devicePixelRatio: Math.max(window.devicePixelRatio || 1, 2),
+                    layout: {
+                        padding: { top: 4, right: 56, left: 4, bottom: 4 },
+                    },
                     plugins: {
                         legend: { display: false },
+                        spmValueLabels: { suffix: '' },
                         tooltip: {
                             callbacks: {
                                 label(ctx) {
@@ -458,7 +861,7 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                         },
                     },
                 },
-                plugins: [whiteBackgroundPlugin],
+                plugins: [whiteBackgroundPlugin, valueLabelsPlugin],
             });
         },
 
@@ -468,10 +871,13 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                 return;
             }
 
+            const modeSuffix = this.displayMode === 'angka' && ['indikator', 'trend', 'klaster'].includes(chartKey)
+                ? '-angka'
+                : '';
             const dataUrl = chart.toBase64Image('image/png', 1.0);
             const link = document.createElement('a');
             link.href = dataUrl;
-            link.download = `${filename}.png`;
+            link.download = `${filename}${modeSuffix}.png`;
             document.body.appendChild(link);
             link.click();
             link.remove();

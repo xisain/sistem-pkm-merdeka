@@ -65,6 +65,7 @@ class SpmVisualisasiControllerTest extends TestCase
         $response->assertViewIs('spm.visualisasi.index');
         $response->assertSeeText('Visualisasi Data SPM');
         $response->assertSeeText('Mode Presentasi');
+        $response->assertSeeText('Angka (Jumlah)');
         $response->assertSeeText('Unduh PNG');
         $response->assertSeeText('SPM-01 - Pelayanan Kesehatan Ibu Hamil');
     }
@@ -113,10 +114,22 @@ class SpmVisualisasiControllerTest extends TestCase
         $this->assertSame(['SPM-01', 'SPM-02'], $data['indikator_chart']['labels']);
         $this->assertSame([112.0, 0.0], $data['indikator_chart']['values']);
         $this->assertSame([112.0, null], $data['indikator_chart']['raw_persen_ytd']);
+        $this->assertSame([112, 10], $data['indikator_chart']['capaian_ytd']);
+        $this->assertSame([112, 10], $data['indikator_chart']['capaian_bulan']);
+        $this->assertSame([100, 0], $data['indikator_chart']['target_tahunan']);
         $this->assertSame(['#16b3ac', '#cacccf'], $data['indikator_chart']['colors']);
         $this->assertSame([1, 0, 0, 1], $data['status_donut']['values']);
         $this->assertSame([], $data['gap_chart']['labels']);
         $this->assertSame(112.0, $data['trend_chart']['per_indikator'][$withTarget->id][5]);
         $this->assertNull($data['trend_chart']['per_indikator'][$withoutTarget->id][5]);
+        $this->assertSame(112, $data['trend_chart']['per_indikator_angka'][$withTarget->id][5]);
+        $this->assertSame(10, $data['trend_chart']['per_indikator_angka'][$withoutTarget->id][5]);
+        $this->assertSame(122, $data['trend_chart']['puskesmas_total_ytd'][5]);
+        $this->assertSame(122, $data['trend_chart']['puskesmas_total_bulanan'][5]);
+        $this->assertSame(50, $data['trend_chart']['ideal_line_angka'][5]);
+        $this->assertSame(50, $data['trend_chart']['per_indikator_ideal_angka'][$withTarget->id][5]);
+        $this->assertNull($data['trend_chart']['per_indikator_ideal_angka'][$withoutTarget->id][5]);
+        $this->assertSame([122], $data['klaster_chart']['capaian_ytd']);
+        $this->assertSame([100], $data['klaster_chart']['target_sasaran']);
     }
 }

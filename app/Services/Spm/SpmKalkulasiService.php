@@ -319,7 +319,9 @@ class SpmKalkulasiService
         $indikatorValues = [];
         $indikatorRawPersen = [];
         $indikatorCapaianYtd = [];
+        $indikatorCapaianBulan = [];
         $indikatorTargetTahunan = [];
+        $indikatorSatuan = [];
         $indikatorColors = [];
         $indikatorKategoriLabels = [];
 
@@ -331,7 +333,9 @@ class SpmKalkulasiService
             $indikatorValues[] = $row['persen_ytd'] ?? 0.0;
             $indikatorRawPersen[] = $row['persen_ytd'];
             $indikatorCapaianYtd[] = $row['capaian_ytd'];
+            $indikatorCapaianBulan[] = $row['capaian_bulan'];
             $indikatorTargetTahunan[] = $row['target_tahunan'];
+            $indikatorSatuan[] = $row['satuan_sasaran'];
             $indikatorKategoriLabels[] = $kategori->label();
             $indikatorColors[] = match ($kategori) {
                 KategoriCapaianSpm::Tercapai => '#16b3ac',
@@ -349,8 +353,14 @@ class SpmKalkulasiService
 
         $indikatorOptions = [];
         $perIndikatorTrend = [];
+        $perIndikatorTrendAngka = [];
+        $perIndikatorBulanan = [];
+        $perIndikatorIdealAngka = [];
+        $perIndikatorSatuan = [];
         $monthlySumPercents = array_fill(0, 12, 0.0);
+        $monthlySumAngka = array_fill(0, 12, 0);
         $targetedCount = 0;
+        $totalTargetTahunan = 0;
 
         foreach ($matriks['rows'] as $row) {
             $indikatorOptions[] = [
@@ -359,13 +369,22 @@ class SpmKalkulasiService
             ];
 
             $target = $row['target_tahunan'];
+            $totalTargetTahunan += $target;
             $running = 0;
             $series = [];
+            $seriesAngka = [];
+            $seriesBulanan = [];
+            $seriesIdealAngka = [];
 
             for ($m = 1; $m <= 12; $m++) {
-                $running += $row['bulan_values'][$m] ?? 0;
+                $bulananVal = (int) ($row['bulan_values'][$m] ?? 0);
+                $running += $bulananVal;
                 $pct = $target > 0 ? round(($running / $target) * 100, 2) : null;
                 $series[] = $pct;
+                $seriesAngka[] = $running;
+                $seriesBulanan[] = $bulananVal;
+                $seriesIdealAngka[] = $target > 0 ? (int) round(($target * $m) / 12) : null;
+                $monthlySumAngka[$m - 1] += $bulananVal;
 
                 if ($pct !== null) {
                     $monthlySumPercents[$m - 1] += $pct;
@@ -377,23 +396,40 @@ class SpmKalkulasiService
             }
 
             $perIndikatorTrend[$row['indikator_id']] = $series;
+            $perIndikatorTrendAngka[$row['indikator_id']] = $seriesAngka;
+            $perIndikatorBulanan[$row['indikator_id']] = $seriesBulanan;
+            $perIndikatorIdealAngka[$row['indikator_id']] = $seriesIdealAngka;
+            $perIndikatorSatuan[$row['indikator_id']] = $row['satuan_sasaran'];
         }
 
         $puskesmasAvgYtd = [];
+        $puskesmasTotalYtd = [];
+        $idealLineAngka = [];
+        $runningTotalAngka = 0;
+
         for ($i = 0; $i < 12; $i++) {
             $puskesmasAvgYtd[] = $targetedCount > 0
                 ? round($monthlySumPercents[$i] / $targetedCount, 2)
                 : null;
+            $runningTotalAngka += $monthlySumAngka[$i];
+            $puskesmasTotalYtd[] = $runningTotalAngka;
+            $idealLineAngka[] = $totalTargetTahunan > 0
+                ? (int) round(($totalTargetTahunan * ($i + 1)) / 12)
+                : 0;
         }
 
         $klasterLabels = [];
         $klasterValues = [];
+        $klasterCapaianYtd = [];
+        $klasterTargetSasaran = [];
         $klasterTercapaiCounts = [];
         $klasterTotalCounts = [];
 
         foreach ($klasterSummary as $klaster) {
             $klasterLabels[] = $klaster['nama_klaster'];
             $klasterValues[] = $klaster['rata_rata_persen_ytd'] ?? 0.0;
+            $klasterCapaianYtd[] = $klaster['total_capaian_ytd'];
+            $klasterTargetSasaran[] = $klaster['total_sasaran'];
             $klasterTercapaiCounts[] = $klaster['tercapai_count'];
             $klasterTotalCounts[] = $klaster['total_indikator'];
         }
@@ -431,7 +467,9 @@ class SpmKalkulasiService
                 'values' => $indikatorValues,
                 'raw_persen_ytd' => $indikatorRawPersen,
                 'capaian_ytd' => $indikatorCapaianYtd,
+                'capaian_bulan' => $indikatorCapaianBulan,
                 'target_tahunan' => $indikatorTargetTahunan,
+                'satuan_sasaran' => $indikatorSatuan,
                 'colors' => $indikatorColors,
                 'kategori_labels' => $indikatorKategoriLabels,
                 'target_proporsional_persen' => $kpi['target_proporsional_persen'],
@@ -439,9 +477,16 @@ class SpmKalkulasiService
             'trend_chart' => [
                 'labels' => $shortMonths,
                 'ideal_line' => $idealLine,
+                'ideal_line_angka' => $idealLineAngka,
                 'puskesmas_avg_ytd' => $puskesmasAvgYtd,
+                'puskesmas_total_ytd' => $puskesmasTotalYtd,
+                'puskesmas_total_bulanan' => $monthlySumAngka,
                 'indikator_options' => $indikatorOptions,
                 'per_indikator' => $perIndikatorTrend,
+                'per_indikator_angka' => $perIndikatorTrendAngka,
+                'per_indikator_bulanan' => $perIndikatorBulanan,
+                'per_indikator_ideal_angka' => $perIndikatorIdealAngka,
+                'per_indikator_satuan' => $perIndikatorSatuan,
             ],
             'status_donut' => [
                 'labels' => ['Tercapai', 'Hampir Tercapai', 'Perlu Perhatian', 'Belum Ada Target'],
@@ -456,6 +501,8 @@ class SpmKalkulasiService
             'klaster_chart' => [
                 'labels' => $klasterLabels,
                 'values' => $klasterValues,
+                'capaian_ytd' => $klasterCapaianYtd,
+                'target_sasaran' => $klasterTargetSasaran,
                 'tercapai_counts' => $klasterTercapaiCounts,
                 'total_counts' => $klasterTotalCounts,
             ],

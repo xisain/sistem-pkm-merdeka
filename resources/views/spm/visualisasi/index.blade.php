@@ -91,6 +91,37 @@
                     </button>
                 </form>
 
+                <div
+                    x-show="!presentationMode"
+                    class="flex flex-col gap-1"
+                >
+                    <span class="text-xs font-semibold text-ttdk-neutral-700">Satuan Grafik</span>
+                    <div
+                        role="group"
+                        aria-label="Pilih satuan visualisasi grafik"
+                        class="inline-flex items-center rounded-xl border border-ttdk-neutral-200 bg-white p-1"
+                    >
+                        <button
+                            type="button"
+                            @click="setDisplayMode('persen')"
+                            :aria-pressed="displayMode === 'persen'"
+                            :class="displayMode === 'persen' ? 'bg-ttdk-brand-700 text-white shadow-xs' : 'text-ttdk-neutral-700 hover:bg-ttdk-neutral-100'"
+                            class="min-h-9 sm:min-h-8 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer"
+                        >
+                            Persentase (%)
+                        </button>
+                        <button
+                            type="button"
+                            @click="setDisplayMode('angka')"
+                            :aria-pressed="displayMode === 'angka'"
+                            :class="displayMode === 'angka' ? 'bg-ttdk-brand-700 text-white shadow-xs' : 'text-ttdk-neutral-700 hover:bg-ttdk-neutral-100'"
+                            class="min-h-9 sm:min-h-8 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer"
+                        >
+                            Angka (Jumlah)
+                        </button>
+                    </div>
+                </div>
+
                 <button
                     type="button"
                     x-show="!presentationMode"
@@ -145,6 +176,31 @@
                         Berikutnya
                         <i class="fa-solid fa-chevron-right ml-1" aria-hidden="true"></i>
                     </button>
+
+                    <div
+                        role="group"
+                        aria-label="Pilih satuan grafik presentasi"
+                        class="inline-flex items-center rounded-lg border border-ttdk-neutral-200 bg-ttdk-neutral-50 p-0.5"
+                    >
+                        <button
+                            type="button"
+                            @click="setDisplayMode('persen')"
+                            :aria-pressed="displayMode === 'persen'"
+                            :class="displayMode === 'persen' ? 'bg-ttdk-brand-700 text-white' : 'text-ttdk-neutral-700 hover:bg-white'"
+                            class="min-h-9 px-2.5 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer"
+                        >
+                            %
+                        </button>
+                        <button
+                            type="button"
+                            @click="setDisplayMode('angka')"
+                            :aria-pressed="displayMode === 'angka'"
+                            :class="displayMode === 'angka' ? 'bg-ttdk-brand-700 text-white' : 'text-ttdk-neutral-700 hover:bg-white'"
+                            class="min-h-9 px-2.5 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer"
+                        >
+                            Angka
+                        </button>
+                    </div>
 
                     <button
                         type="button"
@@ -203,11 +259,21 @@
         >
             <div class="px-4 sm:px-6 py-4 border-b border-ttdk-neutral-100 bg-ttdk-neutral-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                    <h2 class="text-base font-bold text-ttdk-black">
+                    <h2 class="text-base font-bold text-ttdk-black" x-text="displayMode === 'angka' ? '1. Jumlah Dilayani YTD vs Target Sasaran 12 Indikator SPM' : '1. Capaian YTD 12 Indikator SPM vs Acuan Target Proporsional'">
                         1. Capaian YTD 12 Indikator SPM vs Acuan Target Proporsional
                     </h2>
-                    <p class="text-xs text-ttdk-neutral-600 mt-0.5">
+                    <p
+                        x-show="displayMode === 'persen'"
+                        class="text-xs text-ttdk-neutral-600 mt-0.5"
+                    >
                         Garis hitam putus-putus menandai batas acuan proporsional bulan {{ $namaBulan }} ({{ number_format($kpi['target_proporsional_persen'], 1, ',', '.') }}%).
+                    </p>
+                    <p
+                        x-show="displayMode === 'angka'"
+                        x-cloak
+                        class="text-xs text-ttdk-neutral-600 mt-0.5"
+                    >
+                        Perbandingan jumlah sasaran yang telah dilayani (YTD s.d. {{ $namaBulan }}) terhadap target sasaran tahun {{ $tahun }}.
                     </p>
                 </div>
 
@@ -241,11 +307,21 @@
         >
             <div class="px-4 sm:px-6 py-4 border-b border-ttdk-neutral-100 bg-ttdk-neutral-50 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div>
-                    <h2 class="text-base font-bold text-ttdk-black">
+                    <h2 class="text-base font-bold text-ttdk-black" x-text="displayMode === 'angka' ? '2. Tren Jumlah Dilayani Kumulatif (Jan–Des {{ $tahun }}) vs Target Linier' : '2. Tren Kumulatif Bulanan (Jan–Des {{ $tahun }}) vs Garis Target Linier'">
                         2. Tren Kumulatif Bulanan (Jan–Des {{ $tahun }}) vs Garis Target Linier
                     </h2>
-                    <p class="text-xs text-ttdk-neutral-600 mt-0.5">
+                    <p
+                        x-show="displayMode === 'persen'"
+                        class="text-xs text-ttdk-neutral-600 mt-0.5"
+                    >
                         Bandingkan laju realisasi kumulatif rata-rata Puskesmas atau pilih indikator spesifik untuk dipaparkan.
+                    </p>
+                    <p
+                        x-show="displayMode === 'angka'"
+                        x-cloak
+                        class="text-xs text-ttdk-neutral-600 mt-0.5"
+                    >
+                        Bandingkan akumulasi jumlah sasaran yang dilayani setiap bulan terhadap target sasaran linier tahun {{ $tahun }}.
                     </p>
                 </div>
 
@@ -257,7 +333,7 @@
                         @change="updateTrendChart()"
                         class="min-h-11 sm:min-h-10 max-w-xs px-3 py-2 text-xs font-semibold border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 cursor-pointer"
                     >
-                        <option value="all">Rata-rata Semua Indikator Bertarget</option>
+                        <option value="all" x-text="displayMode === 'angka' ? 'Total Semua Indikator' : 'Rata-rata Semua Indikator Bertarget'">Rata-rata Semua Indikator Bertarget</option>
                         @foreach ($visualisasi['trend_chart']['indikator_options'] as $opt)
                             <option value="{{ $opt['id'] }}">{{ $opt['label'] }}</option>
                         @endforeach
@@ -314,10 +390,22 @@
             <section class="lg:col-span-7 bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm overflow-hidden">
                 <div class="px-4 sm:px-6 py-4 border-b border-ttdk-neutral-100 bg-ttdk-neutral-50 flex items-center justify-between gap-2">
                     <div>
-                        <h2 class="text-base font-bold text-ttdk-black">
+                        <h2 class="text-base font-bold text-ttdk-black" x-text="displayMode === 'angka' ? '3B. Perbandingan Jumlah Dilayani Antar Klaster ILP' : '3B. Perbandingan Capaian Antar Klaster ILP'">
                             3B. Perbandingan Capaian Antar Klaster ILP
                         </h2>
-                        <p class="text-xs text-ttdk-neutral-600 mt-0.5">Rata-rata persentase YTD tiap klaster pengampu.</p>
+                        <p
+                            x-show="displayMode === 'persen'"
+                            class="text-xs text-ttdk-neutral-600 mt-0.5"
+                        >
+                            Rata-rata persentase YTD tiap klaster pengampu.
+                        </p>
+                        <p
+                            x-show="displayMode === 'angka'"
+                            x-cloak
+                            class="text-xs text-ttdk-neutral-600 mt-0.5"
+                        >
+                            Total jumlah dilayani YTD dibandingkan total sasaran tahunan tiap klaster pengampu.
+                        </p>
                     </div>
                     <button
                         type="button"
