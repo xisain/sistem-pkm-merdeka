@@ -238,8 +238,8 @@
                                     </h2>
                                     <p class="text-sm text-ttdk-neutral-700 leading-relaxed">
                                         {{ $wajibSelfie
-                                            ? 'Tekan tombol Buka Kamera, arahkan wajah ke layar, lalu tekan Ambil Foto Sekarang.'
-                                            : 'Anda boleh mengambil foto wajah atau langsung lanjut ke langkah cek lokasi.' }}
+                                            ? 'Tekan tombol Buka Kamera lalu arahkan wajah Anda ke kamera. Foto akan diambil otomatis saat wajah terdeteksi.'
+                                            : 'Anda boleh membuka kamera untuk foto wajah otomatis atau langsung lanjut ke langkah cek lokasi.' }}
                                     </p>
                                 </div>
                                 <span
@@ -252,6 +252,15 @@
 
                             <div id="selfie-preview-wrapper" class="hidden relative overflow-hidden rounded-xl border border-ttdk-neutral-200 bg-ttdk-black aspect-4/3 max-h-72 mx-auto w-full">
                                 <video id="selfie-video" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
+                                <canvas id="selfie-overlay" class="pointer-events-none absolute inset-0 w-full h-full object-cover hidden" aria-hidden="true"></canvas>
+                                <div
+                                    id="face-status-pill"
+                                    role="status"
+                                    aria-live="polite"
+                                    class="hidden pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 max-w-[92%] rounded-full bg-ttdk-black/75 px-3.5 py-1.5 text-xs sm:text-sm font-bold text-white shadow-sm backdrop-blur-xs text-center"
+                                >
+                                    Memuat deteksi wajah...
+                                </div>
                                 <img id="selfie-snapshot" alt="Hasil foto wajah untuk absensi" width="720" height="540" class="w-full h-full object-cover hidden">
                                 <canvas id="selfie-canvas" class="hidden"></canvas>
                             </div>
@@ -274,7 +283,7 @@
                                     class="hidden w-full min-h-14 inline-flex items-center justify-center gap-2.5 px-5 py-3 rounded-xl bg-ttdk-brand-700 text-white text-base font-bold hover:bg-ttdk-brand-800 active:scale-[0.99] transition cursor-pointer motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-700"
                                 >
                                     <i class="fa-solid fa-camera-retro" aria-hidden="true"></i>
-                                    <span>Ambil Foto Sekarang</span>
+                                    <span>Ambil Foto Manual</span>
                                 </button>
 
                                 <button
@@ -652,6 +661,9 @@
 @endsection
 
 @push('scripts')
+@unless ($presensiLengkap)
+<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js" defer></script>
+@endunless
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const endpoints = {
@@ -677,6 +689,10 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
+    const FACE_API_MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model';
+    const FACE_HOLD_DURATION_MS = 1200;
+    const FACE_DETECT_INTERVAL_MS = 220;
+
     let state = {
         sudahMasuk: @js($sudahMasuk),
         sudahKeluar: @js($sudahKeluar),
@@ -690,6 +706,11 @@ document.addEventListener('DOMContentLoaded', function () {
         currentJarak: null,
         selfieDataUrl: null,
         cameraStream: null,
+        faceModelLoaded: false,
+        faceModelPromise: null,
+        faceDetectTimer: null,
+        faceDetectSession: 0,
+        faceStableSince: null,
         kegiatanHarian: '',
         deviceId: getOrCreateDeviceId(),
         loading: false,
@@ -782,6 +803,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const selfieBadge = document.getElementById('selfie-badge');
     const selfiePreviewWrapper = document.getElementById('selfie-preview-wrapper');
     const selfieVideo = document.getElementById('selfie-video');
+    const selfieOverlay = document.getElementById('selfie-overlay');
+    const faceStatusPill = document.getElementById('face-status-pill');
     const selfieSnapshot = document.getElementById('selfie-snapshot');
     const selfieCanvas = document.getElementById('selfie-canvas');
     const selfieError = document.getElementById('selfie-error');
@@ -837,7 +860,11 @@ document.addEventListener('DOMContentLoaded', function () {
     function goToStep(targetStep) {
         const clamped = Math.max(1, Math.min(state.totalSteps, targetStep));
         if (clamped !== 1) {
-            stopCameraStream();
+            if (state.cameraStream && !state.selfieDataUrl) {
+                resetSelfieState();
+            } else {
+                stopCameraStream();
+            }
         }
         state.currentStep = clamped;
 
@@ -878,7 +905,116 @@ document.addEventListener('DOMContentLoaded', function () {
         syncButtons();
     }
 
+    function clearFaceOverlay() {
+        if (!selfieOverlay) {
+            return;
+        }
+        const ctx = selfieOverlay.getContext('2d');
+        if (ctx) {
+            ctx.clearRect(0, 0, selfieOverlay.width, selfieOverlay.height);
+        }
+    }
+
+    function setFaceStatus(message, tone = 'neutral') {
+        if (!faceStatusPill) {
+            return;
+        }
+        if (!message) {
+            faceStatusPill.classList.add('hidden');
+            faceStatusPill.textContent = '';
+            return;
+        }
+
+        const toneClasses = {
+            neutral: 'bg-ttdk-black/75 text-white',
+            warning: 'bg-ttdk-warning-700/90 text-white',
+            success: 'bg-ttdk-success-700/90 text-white',
+        };
+
+        faceStatusPill.className = `pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 max-w-[92%] rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-bold shadow-sm backdrop-blur-xs text-center ${toneClasses[tone] || toneClasses.neutral}`;
+        faceStatusPill.textContent = message;
+    }
+
+    function drawFaceOverlay(boxes, isValid) {
+        if (!selfieOverlay || !selfieVideo.videoWidth || !selfieVideo.videoHeight) {
+            return;
+        }
+
+        if (selfieOverlay.width !== selfieVideo.videoWidth || selfieOverlay.height !== selfieVideo.videoHeight) {
+            selfieOverlay.width = selfieVideo.videoWidth;
+            selfieOverlay.height = selfieVideo.videoHeight;
+        }
+
+        const ctx = selfieOverlay.getContext('2d');
+        if (!ctx) {
+            return;
+        }
+
+        ctx.clearRect(0, 0, selfieOverlay.width, selfieOverlay.height);
+        ctx.lineWidth = Math.max(3, Math.round(selfieOverlay.width * 0.006));
+        ctx.strokeStyle = isValid ? '#10b981' : '#f59e0b';
+
+        boxes.forEach((box) => {
+            const radius = 14;
+            const x = box.x;
+            const y = box.y;
+            const w = box.width;
+            const h = box.height;
+
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + w - radius, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+            ctx.lineTo(x + w, y + h - radius);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+            ctx.lineTo(x + radius, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+            ctx.stroke();
+        });
+    }
+
+    function stopFaceDetection() {
+        state.faceDetectSession += 1;
+        if (state.faceDetectTimer) {
+            clearTimeout(state.faceDetectTimer);
+            state.faceDetectTimer = null;
+        }
+        state.faceStableSince = null;
+        clearFaceOverlay();
+        if (selfieOverlay) {
+            selfieOverlay.classList.add('hidden');
+        }
+        setFaceStatus(null);
+    }
+
+    async function ensureFaceModelLoaded() {
+        if (state.faceModelLoaded) {
+            return true;
+        }
+        if (typeof window.faceapi === 'undefined' || !window.faceapi.nets?.tinyFaceDetector) {
+            return false;
+        }
+        if (!state.faceModelPromise) {
+            state.faceModelPromise = window.faceapi.nets.tinyFaceDetector
+                .loadFromUri(FACE_API_MODEL_URL)
+                .then(() => {
+                    state.faceModelLoaded = true;
+                    return true;
+                })
+                .catch(() => {
+                    state.faceModelPromise = null;
+                    return false;
+                });
+        }
+
+        return state.faceModelPromise;
+    }
+
     function stopCameraStream() {
+        stopFaceDetection();
         if (state.cameraStream) {
             state.cameraStream.getTracks().forEach((track) => track.stop());
             state.cameraStream = null;
@@ -893,6 +1029,87 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         selfieError.textContent = message;
         selfieError.classList.remove('hidden');
+    }
+
+    async function runFaceDetectionLoop(sessionId) {
+        if (sessionId !== state.faceDetectSession || !state.cameraStream) {
+            return;
+        }
+
+        if (selfieVideo.readyState < 2 || !selfieVideo.videoWidth || !selfieVideo.videoHeight) {
+            state.faceDetectTimer = setTimeout(() => runFaceDetectionLoop(sessionId), FACE_DETECT_INTERVAL_MS);
+            return;
+        }
+
+        try {
+            const detections = await window.faceapi.detectAllFaces(
+                selfieVideo,
+                new window.faceapi.TinyFaceDetectorOptions({
+                    inputSize: 224,
+                    scoreThreshold: 0.55,
+                })
+            );
+
+            if (sessionId !== state.faceDetectSession || !state.cameraStream) {
+                return;
+            }
+
+            const vw = selfieVideo.videoWidth;
+            const vh = selfieVideo.videoHeight;
+
+            if (!detections.length) {
+                state.faceStableSince = null;
+                clearFaceOverlay();
+                setFaceStatus('Arahkan wajah Anda ke kamera...', 'neutral');
+            } else if (detections.length > 1) {
+                state.faceStableSince = null;
+                drawFaceOverlay(detections.map((d) => d.box), false);
+                setFaceStatus('Terdeteksi lebih dari 1 wajah. Pastikan hanya wajah Anda.', 'warning');
+            } else {
+                const box = detections[0].box;
+                const centerX = box.x + box.width / 2;
+                const centerY = box.y + box.height / 2;
+                const isLargeEnough = box.width >= vw * 0.16 && box.height >= vh * 0.16;
+                const isCentered = centerX >= vw * 0.1 && centerX <= vw * 0.9 && centerY >= vh * 0.1 && centerY <= vh * 0.9;
+
+                if (!isLargeEnough) {
+                    state.faceStableSince = null;
+                    drawFaceOverlay([box], false);
+                    setFaceStatus('Dekatkan wajah Anda ke kamera...', 'warning');
+                } else if (!isCentered) {
+                    state.faceStableSince = null;
+                    drawFaceOverlay([box], false);
+                    setFaceStatus('Posisikan wajah di tengah kamera...', 'warning');
+                } else {
+                    drawFaceOverlay([box], true);
+                    if (!state.faceStableSince) {
+                        state.faceStableSince = Date.now();
+                    }
+
+                    const elapsed = Date.now() - state.faceStableSince;
+                    if (elapsed >= FACE_HOLD_DURATION_MS) {
+                        setFaceStatus('Mengambil foto...', 'success');
+                        captureSelfie();
+                        return;
+                    }
+
+                    const remaining = Math.max(1, Math.ceil((FACE_HOLD_DURATION_MS - elapsed) / 1000));
+                    setFaceStatus(`Wajah terdeteksi! Tahan posisi (${remaining})...`, 'success');
+                }
+            }
+        } catch (err) {
+            if (sessionId !== state.faceDetectSession) {
+                return;
+            }
+            stopFaceDetection();
+            setSelfieError('Deteksi wajah otomatis terganggu. Gunakan tombol Ambil Foto Manual di bawah.');
+            btnCaptureSelfie.classList.remove('hidden');
+            return;
+        }
+
+        if (sessionId === state.faceDetectSession && state.cameraStream) {
+            state.faceDetectTimer = setTimeout(() => runFaceDetectionLoop(sessionId), FACE_DETECT_INTERVAL_MS);
+        }
     }
 
     async function startCamera() {
@@ -912,13 +1129,49 @@ document.addEventListener('DOMContentLoaded', function () {
             state.cameraStream = stream;
             state.selfieDataUrl = null;
             selfieVideo.srcObject = stream;
+            try {
+                await selfieVideo.play();
+            } catch (playErr) {
+                // Abaikan jika browser sudah autoplay
+            }
+
             selfiePreviewWrapper.classList.remove('hidden');
             selfieVideo.classList.remove('hidden');
             selfieSnapshot.classList.add('hidden');
             btnStartCamera.classList.add('hidden');
-            btnCaptureSelfie.classList.remove('hidden');
+            btnCaptureSelfie.classList.add('hidden');
             btnRetakeSelfie.classList.add('hidden');
+
+            if (selfieOverlay) {
+                selfieOverlay.classList.remove('hidden');
+            }
+            selfieBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-lg shrink-0 bg-ttdk-blue-100 text-ttdk-blue-700 border border-ttdk-blue-500/30';
+            selfieBadge.textContent = 'Mendeteksi...';
+            setFaceStatus('Memuat deteksi wajah...', 'neutral');
             syncButtons();
+
+            const sessionId = state.faceDetectSession;
+            const modelReady = await ensureFaceModelLoaded();
+
+            if (sessionId !== state.faceDetectSession || !state.cameraStream) {
+                return;
+            }
+
+            if (!modelReady) {
+                stopFaceDetection();
+                selfieBadge.className = `text-xs font-bold px-2.5 py-1 rounded-lg shrink-0 ${
+                    state.wajibSelfie
+                        ? 'bg-ttdk-warning-100 text-ttdk-warning-700 border border-ttdk-warning-500/40'
+                        : 'bg-ttdk-neutral-100 text-ttdk-neutral-700 border border-ttdk-neutral-200'
+                }`;
+                selfieBadge.textContent = state.wajibSelfie ? 'Wajib' : 'Opsional';
+                setSelfieError('Deteksi wajah otomatis gagal dimuat. Gunakan tombol Ambil Foto Manual di bawah.');
+                btnCaptureSelfie.classList.remove('hidden');
+                return;
+            }
+
+            setFaceStatus('Arahkan wajah Anda ke kamera...', 'neutral');
+            runFaceDetectionLoop(sessionId);
         } catch (err) {
             setSelfieError('Kamera tidak bisa dibuka. Mohon izinkan akses kamera pada browser Anda lalu coba lagi.');
         }
@@ -926,7 +1179,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function captureSelfie() {
         if (!state.cameraStream || !selfieVideo.videoWidth) {
-            setSelfieError('Kamera masih bersiap. Tunggu sebentar lalu tekan Ambil Foto Sekarang.');
+            setSelfieError('Kamera masih bersiap. Tunggu sebentar lalu coba lagi.');
             return;
         }
 
@@ -1338,6 +1591,7 @@ document.addEventListener('DOMContentLoaded', function () {
     btnStartCamera.addEventListener('click', startCamera);
     btnCaptureSelfie.addEventListener('click', captureSelfie);
     btnRetakeSelfie.addEventListener('click', startCamera);
+    window.addEventListener('pagehide', stopCameraStream);
 
     btnStep1Next.addEventListener('click', () => {
         if (isSelfieReady()) {
