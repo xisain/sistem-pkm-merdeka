@@ -103,6 +103,8 @@ jobs:
           LARAPANEL_URL: ${{ secrets.LARAPANEL_URL }}
           LARAPANEL_SITE_SLUG: ${{ secrets.LARAPANEL_SITE_SLUG }}
           LARAPANEL_WEBHOOK_SECRET: ${{ secrets.LARAPANEL_WEBHOOK_SECRET }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
         run: |
           set -euo pipefail
 
