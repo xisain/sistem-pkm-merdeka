@@ -12,6 +12,8 @@
 
 <aside
     aria-label="Navigasi utama"
+    :inert="!isDesktop && !sidebarOpen"
+    :aria-hidden="(!isDesktop && !sidebarOpen).toString()"
     class="fixed inset-y-0 left-0 bg-white z-40 sidebar-transition flex flex-col justify-between rounded-r-2xl shadow-(--ttdk-shadow-right) border-r border-ttdk-neutral-100"
     :class="{
         'w-64': sidebarOpen,
@@ -26,7 +28,7 @@
             <button
                 type="button"
                 @click="sidebarOpen = false"
-                class="min-h-10 px-3 rounded-lg text-xs font-semibold text-ttdk-neutral-600 hover:bg-ttdk-neutral-50 focus-visible:outline-2 focus-visible:outline-ttdk-brand-600"
+                class="min-h-11 px-3 rounded-xl text-xs font-semibold text-ttdk-neutral-700 hover:bg-ttdk-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-700 cursor-pointer"
             >
                 <i class="fa-solid fa-xmark mr-1" aria-hidden="true"></i>
                 Tutup navigasi

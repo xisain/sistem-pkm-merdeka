@@ -431,6 +431,26 @@
         color: var(--ttdk-text-icon-primary);
         background-color: var(--ttdk-bg-page);
     }
+
+    ::selection {
+        background-color: var(--ttdk-brand-200);
+        color: var(--ttdk-brand-900);
+    }
+
+    input,
+    textarea {
+        caret-color: var(--ttdk-brand-700);
+    }
+
+    a:focus-visible,
+    button:focus-visible,
+    summary:focus-visible,
+    [role="tab"]:focus-visible,
+    [role="menuitem"]:focus-visible,
+    [tabindex]:focus-visible {
+        outline: 2px solid var(--ttdk-brand-700);
+        outline-offset: 2px;
+    }
 }
 
 @layer components {
@@ -439,7 +459,7 @@
     }
 
     .form-input {
-        @apply w-full rounded-xl border border-ttdk-neutral-200 bg-white px-4 py-3 text-sm text-ttdk-black placeholder:text-ttdk-neutral-400 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 transition;
+        @apply w-full rounded-xl border border-ttdk-neutral-200 bg-white px-4 py-3 text-base sm:text-sm text-ttdk-black placeholder:text-ttdk-neutral-600 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 transition;
     }
 
     .btn-primary {
@@ -458,16 +478,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-        scroll-behavior: auto !important;
+    html {
+        scroll-behavior: auto;
     }
 
     .sidebar-transition {
         transition: none;
+    }
+
+    .fa-spin {
+        animation-duration: 2.5s !important;
     }
 }

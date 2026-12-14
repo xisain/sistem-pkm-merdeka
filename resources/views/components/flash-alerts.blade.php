@@ -1,10 +1,10 @@
 @if ($errors->any())
     <div
         role="alert"
-        class="flex gap-3 px-4 py-3.5 bg-ttdk-error-100 border border-(--ttdk-stroke-status-error)/30 rounded-xl text-sm"
+        class="flex gap-3 px-4 py-3.5 bg-ttdk-error-100 border border-ttdk-stroke-error/30 rounded-xl text-sm"
     >
         <div class="shrink-0 pt-0.5">
-            <i class="fa-solid fa-circle-exclamation text-ttdk-error-500 text-base" aria-hidden="true"></i>
+            <i class="fa-solid fa-circle-exclamation text-ttdk-error-600 text-base" aria-hidden="true"></i>
         </div>
         <div>
             <p class="font-semibold text-ttdk-error-700 mb-1">
@@ -22,10 +22,10 @@
 @if (session('success'))
     <div
         role="status"
-        class="flex items-center gap-3 px-4 py-3.5 bg-ttdk-success-100 border border-(--ttdk-stroke-status-success)/30 rounded-xl text-sm"
+        class="flex items-center gap-3 px-4 py-3.5 bg-ttdk-success-100 border border-ttdk-stroke-success/30 rounded-xl text-sm"
     >
-        <i class="fa-solid fa-circle-check text-ttdk-success-500 text-base shrink-0" aria-hidden="true"></i>
-        <p class="font-semibold text-(--ttdk-text-icon-status-success-strong)">
+        <i class="fa-solid fa-circle-check text-ttdk-success-700 text-base shrink-0" aria-hidden="true"></i>
+        <p class="font-semibold text-ttdk-text-success-strong">
             {{ session('success') }}
         </p>
     </div>
@@ -34,9 +34,9 @@
 @if (session('error'))
     <div
         role="alert"
-        class="flex items-center gap-3 px-4 py-3.5 bg-ttdk-error-100 border border-(--ttdk-stroke-status-error)/30 rounded-xl text-sm"
+        class="flex items-center gap-3 px-4 py-3.5 bg-ttdk-error-100 border border-ttdk-stroke-error/30 rounded-xl text-sm"
     >
-        <i class="fa-solid fa-circle-exclamation text-ttdk-error-500 text-base shrink-0" aria-hidden="true"></i>
+        <i class="fa-solid fa-circle-exclamation text-ttdk-error-600 text-base shrink-0" aria-hidden="true"></i>
         <p class="font-semibold text-ttdk-error-700">
             {{ session('error') }}
         </p>
@@ -46,10 +46,10 @@
 @if (session('warning'))
     <div
         role="status"
-        class="flex items-center gap-3 px-4 py-3.5 bg-ttdk-warning-100 border border-(--ttdk-stroke-status-warning)/40 rounded-xl text-sm"
+        class="flex items-center gap-3 px-4 py-3.5 bg-ttdk-warning-100 border border-ttdk-stroke-warning/40 rounded-xl text-sm"
     >
-        <i class="fa-solid fa-triangle-exclamation text-(--ttdk-text-icon-status-warning-strong) text-base shrink-0" aria-hidden="true"></i>
-        <p class="font-semibold text-(--ttdk-text-icon-status-warning-strong)">
+        <i class="fa-solid fa-triangle-exclamation text-ttdk-text-warning-strong text-base shrink-0" aria-hidden="true"></i>
+        <p class="font-semibold text-ttdk-text-warning-strong">
             {{ session('warning') }}
         </p>
     </div>
@@ -58,10 +58,10 @@
 @if (session('info'))
     <div
         role="status"
-        class="flex items-center gap-3 px-4 py-3.5 bg-ttdk-blue-100 border border-ttdk-blue-200 rounded-xl text-sm"
+        class="flex items-center gap-3 px-4 py-3.5 bg-ttdk-info-100 border border-ttdk-info-200 rounded-xl text-sm"
     >
-        <i class="fa-solid fa-circle-info text-ttdk-blue-700 text-base shrink-0" aria-hidden="true"></i>
-        <p class="font-semibold text-ttdk-blue-800">
+        <i class="fa-solid fa-circle-info text-ttdk-info-700 text-base shrink-0" aria-hidden="true"></i>
+        <p class="font-semibold text-ttdk-info-700">
             {{ session('info') }}
         </p>
     </div>

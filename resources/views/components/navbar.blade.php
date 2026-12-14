@@ -7,9 +7,9 @@
         <button
             type="button"
             @click="toggleSidebar()"
-            :aria-expanded="sidebarOpen"
+            :aria-expanded="sidebarOpen.toString()"
             aria-label="Buka atau tutup navigasi sidebar"
-            class="min-h-10 min-w-10 inline-flex items-center justify-center rounded-xl text-ttdk-neutral-700 text-lg hover:bg-ttdk-neutral-50 hover:text-ttdk-brand-700 transition-colors focus-visible:outline-2 focus-visible:outline-ttdk-brand-600"
+            class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl text-ttdk-neutral-700 text-lg hover:bg-ttdk-neutral-50 hover:text-ttdk-brand-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-700 cursor-pointer"
         >
             <i class="fa-solid fa-bars" aria-hidden="true"></i>
         </button>
@@ -27,7 +27,8 @@
                 @click.outside="userOpen = false"
                 :aria-expanded="userOpen.toString()"
                 aria-haspopup="menu"
-                class="flex min-h-10 min-w-0 items-center gap-2.5 px-3 py-1.5 rounded-xl hover:bg-ttdk-neutral-50 transition-colors focus-visible:outline-2 focus-visible:outline-ttdk-brand-600"
+                aria-controls="navbar-user-menu"
+                class="flex min-h-11 min-w-0 items-center gap-2.5 px-3 py-1.5 rounded-xl hover:bg-ttdk-neutral-50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-700 cursor-pointer"
             >
                 <div class="w-8 h-8 rounded-full bg-ttdk-brand-100 border border-ttdk-brand-200 flex items-center justify-center shrink-0 text-ttdk-brand-700 font-semibold text-sm">
                     {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
@@ -36,13 +37,15 @@
                     {{ auth()->user()->name }}
                 </span>
                 <i
-                    class="fa-solid fa-chevron-down text-xs text-ttdk-neutral-400 transition-transform duration-200"
-                    :class="{ 'rotate-180 text-ttdk-brand-600': userOpen }"
+                    class="fa-solid fa-chevron-down text-xs text-ttdk-neutral-600 transition-transform duration-200"
+                    :class="{ 'rotate-180 text-ttdk-brand-700': userOpen }"
                     aria-hidden="true"
                 ></i>
             </button>
 
             <div
+                id="navbar-user-menu"
+                role="menu"
                 x-show="userOpen"
                 x-cloak
                 x-transition:enter="transition ease-out duration-150"
@@ -62,7 +65,8 @@
                     @csrf
                     <button
                         type="submit"
-                        class="w-full text-left flex items-center gap-2 px-4 py-2 text-sm font-medium text-ttdk-error-600 hover:bg-ttdk-error-100 transition-colors"
+                        role="menuitem"
+                        class="w-full min-h-11 text-left flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-ttdk-error-700 hover:bg-ttdk-error-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ttdk-brand-700 cursor-pointer"
                     >
                         <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
                         <span>Keluar</span>

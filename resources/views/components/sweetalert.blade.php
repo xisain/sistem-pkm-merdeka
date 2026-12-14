@@ -1,4 +1,4 @@
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11" defer></script>
 <script>
     window.showOperationAlert = function (options = {}) {
         const {
@@ -17,13 +17,17 @@
             return Promise.resolve();
         }
 
+        const confirmColor = getComputedStyle(document.documentElement)
+            .getPropertyValue('--ttdk-brand-700')
+            .trim() || '#0d6b67';
+
         return window.Swal.fire({
             icon,
             title,
             text: html ? undefined : text,
             html: html || undefined,
             confirmButtonText: 'OK',
-            confirmButtonColor: '#128f8a',
+            confirmButtonColor: confirmColor,
             allowOutsideClick: false,
         }).then(() => {
             if (reload) {
