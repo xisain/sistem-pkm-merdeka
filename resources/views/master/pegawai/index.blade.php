@@ -73,7 +73,7 @@
                             Pencarian
                         </label>
                         <div class="relative">
-                            <span class="absolute inset-y-0 left-3.5 flex items-center pointer-events-none text-ttdk-neutral-400">
+                            <span class="absolute inset-y-0 left-3.5 flex items-center pointer-events-none text-ttdk-neutral-600">
                                 <i class="fa-solid fa-magnifying-glass text-xs" aria-hidden="true"></i>
                             </span>
                             <input
@@ -82,13 +82,13 @@
                                 name="search"
                                 value="{{ request('search') }}"
                                 placeholder="Cari nama, NIP, NIK, email..."
-                                class="w-full pl-9 pr-8 py-2 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black placeholder:text-ttdk-neutral-400 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 transition"
+                                class="w-full pl-9 pr-8 py-2 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black placeholder:text-ttdk-neutral-600 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 transition"
                             >
                             @if (request()->filled('search'))
                                 <a
                                     href="{{ route($routePrefix.'.index', request()->except('search', 'page')) }}"
                                     aria-label="Bersihkan pencarian"
-                                    class="absolute inset-y-0 right-3 flex items-center text-ttdk-neutral-400 hover:text-ttdk-neutral-700 transition-colors"
+                                    class="absolute inset-y-0 right-1 min-w-11 inline-flex items-center justify-center text-ttdk-neutral-600 hover:text-ttdk-neutral-700 transition-colors"
                                 >
                                     <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
                                 </a>
@@ -117,7 +117,7 @@
                                         </option>
                                     @endforeach
                                 </select>
-                                <span class="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-ttdk-neutral-400" aria-hidden="true">
+                                <span class="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-ttdk-neutral-600" aria-hidden="true">
                                     <i class="fa-solid fa-chevron-down text-[11px]"></i>
                                 </span>
                             </div>
@@ -143,7 +143,7 @@
                                         </option>
                                     @endforeach
                                 </select>
-                                <span class="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-ttdk-neutral-400" aria-hidden="true">
+                                <span class="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-ttdk-neutral-600" aria-hidden="true">
                                     <i class="fa-solid fa-chevron-down text-[11px]"></i>
                                 </span>
                             </div>
@@ -169,7 +169,7 @@
                                         </option>
                                     @endforeach
                                 </select>
-                                <span class="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-ttdk-neutral-400" aria-hidden="true">
+                                <span class="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-ttdk-neutral-600" aria-hidden="true">
                                     <i class="fa-solid fa-chevron-down text-[11px]"></i>
                                 </span>
                             </div>
@@ -228,13 +228,13 @@
                     <tbody class="divide-y divide-ttdk-neutral-100">
                         @forelse ($data as $index => $item)
                             <tr class="hover:bg-ttdk-brand-subtle/35 transition-colors group">
-                                <td class="px-5 py-4 text-xs font-medium text-ttdk-neutral-500">
+                                <td class="px-5 py-4 text-xs font-medium text-ttdk-neutral-600">
                                     {{ $data->firstItem() + $index }}
                                 </td>
 
                                 <td class="px-5 py-4">
                                     <p class="font-semibold text-ttdk-black">{{ $item->nama }}</p>
-                                    <p class="text-xs text-ttdk-neutral-500 mt-0.5 font-mono">
+                                    <p class="text-xs text-ttdk-neutral-600 mt-0.5 font-mono">
                                         NIP: {{ $item->nip ?? '-' }}
                                     </p>
                                     @if ($item->user?->username)
@@ -254,7 +254,7 @@
                                     <p class="font-medium text-ttdk-neutral-900">
                                         {{ $item->jabatan?->nama_jabatan ?? '-' }}
                                     </p>
-                                    <p class="text-xs text-ttdk-neutral-500 mt-0.5">
+                                    <p class="text-xs text-ttdk-neutral-600 mt-0.5">
                                         {{ $item->unit?->nama_unit ?? '-' }}
                                     </p>
                                 </td>
@@ -282,7 +282,7 @@
                                                 <span class="w-1.5 h-1.5 rounded-full bg-ttdk-success-500" aria-hidden="true"></span>
                                                 {{ $item->str_seumur_hidup ? 'STR Seumur Hidup' : 'STR Aktif' }}
                                             </span>
-                                            <p class="text-[11px] text-ttdk-neutral-500 mt-0.5 font-mono">
+                                            <p class="text-[11px] text-ttdk-neutral-600 mt-0.5 font-mono">
                                                 {{ $item->str_nomor }}
                                             </p>
                                         @else
@@ -291,13 +291,13 @@
                                             </span>
                                         @endif
                                     @else
-                                        <span class="text-xs text-ttdk-neutral-400">Non-Nakes</span>
+                                        <span class="text-xs text-ttdk-neutral-600">Non-Nakes</span>
                                     @endif
                                 </td>
 
                                 <td class="px-5 py-4">
                                     <p class="text-xs text-ttdk-neutral-800">{{ $item->nomor_hp ?? '-' }}</p>
-                                    <p class="text-xs text-ttdk-neutral-500 truncate max-w-44">{{ $item->email ?? '-' }}</p>
+                                    <p class="text-xs text-ttdk-neutral-600 truncate max-w-44">{{ $item->email ?? '-' }}</p>
                                 </td>
 
                                 <td class="px-5 py-4">
@@ -306,7 +306,7 @@
                                             href="{{ route($routePrefix.'.show', $item) }}"
                                             title="Lihat detail"
                                             aria-label="Lihat detail {{ $item->nama }}"
-                                            class="p-2 rounded-lg text-ttdk-neutral-500 hover:text-ttdk-brand-700 hover:bg-ttdk-brand-subtle transition-colors"
+                                            class="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 inline-flex items-center justify-center rounded-lg text-ttdk-neutral-600 hover:text-ttdk-brand-700 hover:bg-ttdk-brand-subtle transition-colors"
                                         >
                                             <i class="fa-solid fa-eye text-xs" aria-hidden="true"></i>
                                         </a>
@@ -315,7 +315,7 @@
                                             href="{{ route($routePrefix.'.edit', $item) }}"
                                             title="Ubah data"
                                             aria-label="Ubah {{ $item->nama }}"
-                                            class="p-2 rounded-lg text-ttdk-neutral-500 hover:text-(--ttdk-text-icon-status-warning-strong) hover:bg-ttdk-warning-100 transition-colors"
+                                            class="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 inline-flex items-center justify-center rounded-lg text-ttdk-neutral-600 hover:text-(--ttdk-text-icon-status-warning-strong) hover:bg-ttdk-warning-100 transition-colors"
                                         >
                                             <i class="fa-solid fa-pen text-xs" aria-hidden="true"></i>
                                         </a>
@@ -325,7 +325,7 @@
                                             @click="confirmDelete('{{ route($routePrefix.'.destroy', $item) }}', @js($item->nama))"
                                             title="Hapus data"
                                             aria-label="Hapus {{ $item->nama }}"
-                                            class="p-2 rounded-lg text-ttdk-neutral-500 hover:text-ttdk-error-500 hover:bg-ttdk-error-100 transition-colors cursor-pointer"
+                                            class="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 inline-flex items-center justify-center rounded-lg text-ttdk-neutral-600 hover:text-ttdk-error-600 hover:bg-ttdk-error-100 transition-colors cursor-pointer"
                                         >
                                             <i class="fa-solid fa-trash text-xs" aria-hidden="true"></i>
                                         </button>
@@ -347,7 +347,7 @@
                                                     Belum ada data pegawai
                                                 @endif
                                             </p>
-                                            <p class="text-xs text-ttdk-neutral-500 mt-1">
+                                            <p class="text-xs text-ttdk-neutral-600 mt-1">
                                                 @if (request()->hasAny(['search', 'unit_id', 'status_kepegawaian', 'role_id']))
                                                     Coba ubah kata kunci atau reset filter yang aktif.
                                                 @else
@@ -365,7 +365,7 @@
 
             @if ($data->hasPages())
                 <div class="px-5 py-3.5 border-t border-ttdk-neutral-100 bg-ttdk-neutral-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <p class="text-xs text-ttdk-neutral-500">
+                    <p class="text-xs text-ttdk-neutral-600">
                         Menampilkan <span class="font-semibold text-ttdk-neutral-800">{{ $data->firstItem() }}–{{ $data->lastItem() }}</span>
                         dari <span class="font-semibold text-ttdk-neutral-800">{{ $data->total() }}</span> pegawai
                     </p>
@@ -379,6 +379,7 @@
         {{-- Modal Konfirmasi Hapus --}}
         <div
             x-show="deleteModalOpen"
+            x-modal-trap="deleteModalOpen"
             x-cloak
             x-transition.opacity
             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ttdk-black/45"
@@ -395,7 +396,7 @@
                 class="w-full max-w-md rounded-2xl bg-white border border-ttdk-neutral-100 shadow-ttdk-lg p-6"
             >
                 <div class="flex items-start gap-4">
-                    <div class="w-11 h-11 rounded-full bg-ttdk-error-100 flex items-center justify-center shrink-0 text-ttdk-error-500">
+                    <div class="w-11 h-11 rounded-full bg-ttdk-error-100 flex items-center justify-center shrink-0 text-ttdk-error-600">
                         <i class="fa-solid fa-triangle-exclamation text-lg" aria-hidden="true"></i>
                     </div>
                     <div class="min-w-0">
@@ -414,13 +415,13 @@
                     <button
                         type="button"
                         @click="deleteModalOpen = false"
-                        class="px-4 py-2 text-sm font-semibold text-ttdk-neutral-700 bg-white border border-ttdk-neutral-200 rounded-xl hover:bg-ttdk-neutral-50 transition-colors cursor-pointer"
+                        class="min-h-11 px-4 py-2 text-sm font-semibold text-ttdk-neutral-700 bg-white border border-ttdk-neutral-200 rounded-xl hover:bg-ttdk-neutral-50 transition-colors cursor-pointer"
                     >
                         Batal
                     </button>
                     <button
                         type="submit"
-                        class="px-4 py-2 text-sm font-semibold text-white bg-ttdk-error-500 rounded-xl hover:opacity-90 transition-opacity cursor-pointer"
+                        class="min-h-11 px-4 py-2 text-sm font-semibold text-white bg-ttdk-error-600 rounded-xl hover:bg-ttdk-error-700 transition-colors cursor-pointer"
                     >
                         Ya, Hapus
                     </button>
@@ -431,6 +432,7 @@
         {{-- Modal Import CSV Pegawai --}}
         <div
             x-show="importModalOpen"
+            x-modal-trap="importModalOpen"
             x-cloak
             x-transition.opacity
             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ttdk-black/45"
@@ -464,7 +466,7 @@
                         type="button"
                         @click="importModalOpen = false"
                         aria-label="Tutup modal"
-                        class="p-1.5 rounded-lg text-ttdk-neutral-400 hover:text-ttdk-neutral-700 hover:bg-ttdk-neutral-100 transition-colors cursor-pointer"
+                        class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl text-ttdk-neutral-600 hover:text-ttdk-neutral-800 hover:bg-ttdk-neutral-100 transition-colors cursor-pointer"
                     >
                         <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
                     </button>
@@ -498,6 +500,7 @@
                     <div>
                         <label for="import_csv_file" class="block text-sm font-semibold text-ttdk-neutral-800 mb-1.5">
                             Pilih File CSV
+                            <span class="text-ttdk-error-600 ml-0.5" aria-hidden="true">*</span>
                         </label>
                         <input
                             id="import_csv_file"
@@ -505,21 +508,29 @@
                             name="file"
                             accept=".csv,text/csv"
                             required
+                            aria-invalid="{{ $errors->has('file') ? 'true' : 'false' }}"
+                            @error('file') aria-describedby="import_csv_file_error" @enderror
                             class="block w-full text-sm text-ttdk-neutral-700 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-ttdk-brand-subtle file:text-ttdk-brand-700 hover:file:bg-ttdk-brand-100 border border-ttdk-neutral-200 rounded-xl p-1.5 bg-white"
                         >
+                        @error('file')
+                            <p id="import_csv_file_error" role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
+                                <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                                <span>{{ $message }}</span>
+                            </p>
+                        @enderror
                     </div>
 
                     <div class="flex items-center justify-end gap-2.5 pt-2">
                         <button
                             type="button"
                             @click="importModalOpen = false"
-                            class="px-4 py-2 text-sm font-semibold text-ttdk-neutral-700 bg-white border border-ttdk-neutral-200 rounded-xl hover:bg-ttdk-neutral-50 transition-colors cursor-pointer"
+                            class="min-h-11 px-4 py-2 text-sm font-semibold text-ttdk-neutral-700 bg-white border border-ttdk-neutral-200 rounded-xl hover:bg-ttdk-neutral-50 transition-colors cursor-pointer"
                         >
                             Batal
                         </button>
                         <button
                             type="submit"
-                            class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-ttdk-brand-700 rounded-xl hover:bg-ttdk-brand-800 transition-colors cursor-pointer"
+                            class="min-h-11 inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-ttdk-brand-700 rounded-xl hover:bg-ttdk-brand-800 transition-colors cursor-pointer"
                         >
                             <i class="fa-solid fa-upload text-xs" aria-hidden="true"></i>
                             <span>Import</span>

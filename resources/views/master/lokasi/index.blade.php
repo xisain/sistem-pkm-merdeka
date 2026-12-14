@@ -26,7 +26,7 @@
                 class="mb-5 flex gap-3 px-4 py-3.5 bg-ttdk-error-100 border border-(--ttdk-stroke-status-error)/30 rounded-xl text-sm"
             >
                 <div class="shrink-0 pt-0.5">
-                    <i class="fa-solid fa-circle-exclamation text-ttdk-error-500 text-base" aria-hidden="true"></i>
+                    <i class="fa-solid fa-circle-exclamation text-ttdk-error-600 text-base" aria-hidden="true"></i>
                 </div>
                 <div>
                     <p class="font-semibold text-ttdk-error-700 mb-1">
@@ -87,7 +87,7 @@
                             Pencarian Lokasi
                         </label>
                         <div class="relative">
-                            <span class="absolute inset-y-0 left-3.5 flex items-center pointer-events-none text-ttdk-neutral-400">
+                            <span class="absolute inset-y-0 left-3.5 flex items-center pointer-events-none text-ttdk-neutral-600">
                                 <i class="fa-solid fa-magnifying-glass text-xs" aria-hidden="true"></i>
                             </span>
                             <input
@@ -96,13 +96,13 @@
                                 name="search"
                                 value="{{ request('search') }}"
                                 placeholder="Cari nama lokasi atau alamat..."
-                                class="w-full pl-9 pr-8 py-2 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black placeholder:text-ttdk-neutral-400 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 transition"
+                                class="w-full pl-9 pr-8 py-2 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black placeholder:text-ttdk-neutral-600 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 transition"
                             >
                             @if (request()->filled('search'))
                                 <a
                                     href="{{ route($routePrefix.'.index') }}"
                                     aria-label="Bersihkan pencarian"
-                                    class="absolute inset-y-0 right-3 flex items-center text-ttdk-neutral-400 hover:text-ttdk-neutral-700 transition-colors"
+                                    class="absolute inset-y-0 right-1 min-w-11 inline-flex items-center justify-center text-ttdk-neutral-600 hover:text-ttdk-neutral-700 transition-colors"
                                 >
                                     <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
                                 </a>
@@ -155,7 +155,7 @@
                     <tbody class="divide-y divide-ttdk-neutral-100">
                         @forelse ($data as $index => $item)
                             <tr class="hover:bg-ttdk-brand-subtle/35 transition-colors group">
-                                <td class="px-5 py-4 text-xs font-medium text-ttdk-neutral-500">
+                                <td class="px-5 py-4 text-xs font-medium text-ttdk-neutral-600">
                                     {{ $data->firstItem() + $index }}
                                 </td>
 
@@ -178,7 +178,7 @@
                                             href="{{ route($routePrefix.'.edit', $item) }}"
                                             title="Ubah lokasi"
                                             aria-label="Ubah {{ $item->nama_lokasi }}"
-                                            class="p-2 rounded-lg text-ttdk-neutral-500 hover:text-(--ttdk-text-icon-status-warning-strong) hover:bg-ttdk-warning-100 transition-colors"
+                                            class="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 inline-flex items-center justify-center rounded-lg text-ttdk-neutral-600 hover:text-(--ttdk-text-icon-status-warning-strong) hover:bg-ttdk-warning-100 transition-colors"
                                         >
                                             <i class="fa-solid fa-pen text-xs" aria-hidden="true"></i>
                                         </a>
@@ -188,7 +188,7 @@
                                             @click="confirmDelete('{{ route($routePrefix.'.destroy', $item) }}', @js($item->nama_lokasi))"
                                             title="Hapus lokasi"
                                             aria-label="Hapus {{ $item->nama_lokasi }}"
-                                            class="p-2 rounded-lg text-ttdk-neutral-500 hover:text-ttdk-error-500 hover:bg-ttdk-error-100 transition-colors cursor-pointer"
+                                            class="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 inline-flex items-center justify-center rounded-lg text-ttdk-neutral-600 hover:text-ttdk-error-600 hover:bg-ttdk-error-100 transition-colors cursor-pointer"
                                         >
                                             <i class="fa-solid fa-trash text-xs" aria-hidden="true"></i>
                                         </button>
@@ -210,7 +210,7 @@
                                                     Belum ada data lokasi layanan
                                                 @endif
                                             </p>
-                                            <p class="text-xs text-ttdk-neutral-500 mt-1">
+                                            <p class="text-xs text-ttdk-neutral-600 mt-1">
                                                 @if (request()->filled('search'))
                                                     Coba gunakan kata kunci lain atau klik tombol Reset.
                                                 @else
@@ -228,7 +228,7 @@
 
             @if ($data->hasPages())
                 <div class="px-5 py-3.5 border-t border-ttdk-neutral-100 bg-ttdk-neutral-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <p class="text-xs text-ttdk-neutral-500">
+                    <p class="text-xs text-ttdk-neutral-600">
                         Menampilkan <span class="font-semibold text-ttdk-neutral-800">{{ $data->firstItem() }}–{{ $data->lastItem() }}</span>
                         dari <span class="font-semibold text-ttdk-neutral-800">{{ $data->total() }}</span> lokasi
                     </p>
@@ -242,6 +242,7 @@
         {{-- Modal Konfirmasi Hapus --}}
         <div
             x-show="deleteModalOpen"
+            x-modal-trap="deleteModalOpen"
             x-cloak
             x-transition.opacity
             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ttdk-black/45"
@@ -258,7 +259,7 @@
                 class="w-full max-w-md rounded-2xl bg-white border border-ttdk-neutral-100 shadow-ttdk-lg p-6"
             >
                 <div class="flex items-start gap-4">
-                    <div class="w-11 h-11 rounded-full bg-ttdk-error-100 flex items-center justify-center shrink-0 text-ttdk-error-500">
+                    <div class="w-11 h-11 rounded-full bg-ttdk-error-100 flex items-center justify-center shrink-0 text-ttdk-error-600">
                         <i class="fa-solid fa-triangle-exclamation text-lg" aria-hidden="true"></i>
                     </div>
                     <div class="min-w-0">
@@ -277,13 +278,13 @@
                     <button
                         type="button"
                         @click="deleteModalOpen = false"
-                        class="px-4 py-2 text-sm font-semibold text-ttdk-neutral-700 bg-white border border-ttdk-neutral-200 rounded-xl hover:bg-ttdk-neutral-50 transition-colors cursor-pointer"
+                        class="min-h-11 px-4 py-2 text-sm font-semibold text-ttdk-neutral-700 bg-white border border-ttdk-neutral-200 rounded-xl hover:bg-ttdk-neutral-50 transition-colors cursor-pointer"
                     >
                         Batal
                     </button>
                     <button
                         type="submit"
-                        class="px-4 py-2 text-sm font-semibold text-white bg-ttdk-error-500 rounded-xl hover:opacity-90 transition-opacity cursor-pointer"
+                        class="min-h-11 px-4 py-2 text-sm font-semibold text-white bg-ttdk-error-600 rounded-xl hover:bg-ttdk-error-700 transition-colors cursor-pointer"
                     >
                         Ya, Hapus
                     </button>

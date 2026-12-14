@@ -13,7 +13,7 @@
         <div class="flex items-center gap-3 mb-6">
             <a href="{{ route($routePrefix . '.index') }}"
                 aria-label="Kembali ke daftar role"
-                class="w-10 h-10 rounded-xl border border-ttdk-neutral-200 bg-white flex items-center justify-center text-ttdk-neutral-600 hover:text-ttdk-brand-700 hover:border-ttdk-brand-200 hover:bg-ttdk-brand-subtle/40 transition-colors focus-visible:outline-2 focus-visible:outline-ttdk-brand-strong shrink-0">
+                class="min-h-11 min-w-11 rounded-xl border border-ttdk-neutral-200 bg-white flex items-center justify-center text-ttdk-neutral-600 hover:text-ttdk-brand-700 hover:border-ttdk-brand-200 hover:bg-ttdk-brand-subtle/40 transition-colors focus-visible:outline-2 focus-visible:outline-ttdk-brand-strong shrink-0">
                 <i class="fa-solid fa-arrow-left text-sm" aria-hidden="true"></i>
             </a>
 
@@ -38,7 +38,7 @@
                         <h2 class="text-sm font-bold text-ttdk-neutral-700">
                             Formulir Data Role
                         </h2>
-                        <p class="text-xs text-ttdk-neutral-500 mt-0.5">
+                        <p class="text-xs text-ttdk-neutral-600 mt-0.5">
                             Nama tampilan role, slug pengenal unik, dan deskripsi tugas utama.
                         </p>
                     </div>
@@ -65,7 +65,7 @@
                         <div>
                             <label for="nama" class="block text-sm font-semibold text-ttdk-neutral-800 mb-1.5">
                                 Nama Role
-                                <span class="text-ttdk-error-500 ml-0.5" aria-hidden="true">*</span>
+                                <span class="text-ttdk-error-600 ml-0.5" aria-hidden="true">*</span>
                             </label>
                             <input
                                 type="text"
@@ -75,10 +75,10 @@
                                 required
                                 maxlength="100"
                                 aria-invalid="{{ $errors->has('nama') ? 'true' : 'false' }}"
-                                class="w-full min-h-11 px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('nama') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-400 hover:border-ttdk-neutral-300' }}"
+                                class="w-full min-h-11 px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('nama') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-600 hover:border-ttdk-neutral-300' }}"
                             >
                             @error('nama')
-                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                     <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                     <span>{{ $message }}</span>
                                 </p>
@@ -89,7 +89,7 @@
                         <div>
                             <label for="slug" class="block text-sm font-semibold text-ttdk-neutral-800 mb-1.5">
                                 Slug Role
-                                <span class="text-ttdk-error-500 ml-0.5" aria-hidden="true">*</span>
+                                <span class="text-ttdk-error-600 ml-0.5" aria-hidden="true">*</span>
                             </label>
                             @if ($isSystem)
                                 <input type="hidden" name="slug" value="{{ $role->slug }}">
@@ -101,7 +101,7 @@
                                     disabled
                                     class="w-full min-h-11 px-3.5 py-2.5 text-sm font-mono border border-ttdk-neutral-200 rounded-xl bg-ttdk-neutral-50 text-ttdk-neutral-600 cursor-not-allowed"
                                 >
-                                <p class="mt-1 text-xs text-ttdk-neutral-500">
+                                <p class="mt-1 text-xs text-ttdk-neutral-600">
                                     Slug role inti sistem tidak dapat diubah agar otorisasi rute tetap terjaga.
                                 </p>
                             @else
@@ -114,14 +114,14 @@
                                     maxlength="60"
                                     pattern="[a-z0-9_-]+"
                                     aria-invalid="{{ $errors->has('slug') ? 'true' : 'false' }}"
-                                    class="w-full min-h-11 px-3.5 py-2.5 text-sm font-mono border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('slug') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-400 hover:border-ttdk-neutral-300' }}"
+                                    class="w-full min-h-11 px-3.5 py-2.5 text-sm font-mono border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('slug') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-600 hover:border-ttdk-neutral-300' }}"
                                 >
-                                <p class="mt-1 text-xs text-ttdk-neutral-500">
+                                <p class="mt-1 text-xs text-ttdk-neutral-600">
                                     Gunakan huruf kecil, angka, garis bawah (_), atau tanda hubung (-).
                                 </p>
                             @endif
                             @error('slug')
-                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                     <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                     <span>{{ $message }}</span>
                                 </p>
@@ -133,7 +133,7 @@
                     <div>
                         <label for="tugas" class="block text-sm font-semibold text-ttdk-neutral-800 mb-1.5">
                             Deskripsi Tugas
-                            <span class="text-ttdk-error-500 ml-0.5" aria-hidden="true">*</span>
+                            <span class="text-ttdk-error-600 ml-0.5" aria-hidden="true">*</span>
                         </label>
                         <textarea
                             id="tugas"
@@ -142,10 +142,10 @@
                             required
                             maxlength="255"
                             aria-invalid="{{ $errors->has('tugas') ? 'true' : 'false' }}"
-                            class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('tugas') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-400 hover:border-ttdk-neutral-300' }}"
+                            class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('tugas') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-600 hover:border-ttdk-neutral-300' }}"
                         >{{ old('tugas', $role->tugas) }}</textarea>
                         @error('tugas')
-                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                 <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                 <span>{{ $message }}</span>
                             </p>

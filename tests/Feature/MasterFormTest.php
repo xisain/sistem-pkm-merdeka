@@ -308,4 +308,53 @@ class MasterFormTest extends TestCase
         $this->actingAs($pegawai)->get(route('admin.unit.create'))->assertForbidden();
         $this->actingAs($pegawai)->get(route('admin.lokasi.create'))->assertForbidden();
     }
+
+    public function test_pegawai_show_page_renders_employee_details(): void
+    {
+        $admin = $this->createAdminUser();
+        $jabatan = Jabatan::query()->create(['nama_jabatan' => 'Perawat Mahir']);
+        $unit = Unit::query()->create(['nama_unit' => 'Klaster 3 - Dewasa dan Lansia', 'is_active' => true]);
+        $pegawai = Pegawai::query()->create([
+            'nama' => 'Ns. Siti Rahmawati',
+            'nip' => '199205122020012002',
+            'nik' => '3271015205920002',
+            'jenis_kelamin' => false,
+            'jabatan_id' => $jabatan->id,
+            'unit_id' => $unit->id,
+            'email' => 'siti.rahmawati@pkm-merdeka.go.id',
+            'wajib_str' => true,
+            'str_nomor' => 'STR-9988',
+            'str_seumur_hidup' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.pegawai.show', $pegawai))
+            ->assertOk()
+            ->assertSeeText('Ns. Siti Rahmawati')
+            ->assertSeeText('199205122020012002')
+            ->assertSeeText('Perawat Mahir')
+            ->assertSeeText('Klaster 3 - Dewasa dan Lansia')
+            ->assertSeeText('Seumur Hidup')
+            ->assertSee(route('admin.pegawai.edit', $pegawai));
+    }
+
+    public function test_kepala_tu_and_kapus_pegawai_create_form_uses_dynamic_role_route_prefix(): void
+    {
+        $kepalaTu = $this->createUserWithRole('kepala_tu', 'Kepala TU');
+        $kapus = $this->createUserWithRole('kapus', 'Kepala Puskesmas');
+
+        $this->actingAs($kepalaTu)
+            ->get(route('kepala-tu.pegawai.create'))
+            ->assertOk()
+            ->assertSee(route('kepala-tu.pegawai.store'))
+            ->assertSee(route('kepala-tu.pegawai.index'))
+            ->assertDontSee(route('admin.pegawai.store'));
+
+        $this->actingAs($kapus)
+            ->get(route('kepala-puskesmas.pegawai.create'))
+            ->assertOk()
+            ->assertSee(route('kepala-puskesmas.pegawai.store'))
+            ->assertSee(route('kepala-puskesmas.pegawai.index'))
+            ->assertDontSee(route('admin.pegawai.store'));
+    }
 }

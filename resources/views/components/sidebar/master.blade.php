@@ -76,7 +76,7 @@
             </span>
             <i
                 class="fa-solid fa-chevron-down text-xs transition-transform duration-200 shrink-0"
-                :class="{ 'rotate-180 text-ttdk-brand-600': open, 'text-ttdk-neutral-400': !open, 'hidden': !sidebarOpen }"
+                :class="{ 'rotate-180 text-ttdk-brand-600': open, 'text-ttdk-neutral-600': !open, 'hidden': !sidebarOpen }"
                 aria-hidden="true"
             ></i>
         </button>

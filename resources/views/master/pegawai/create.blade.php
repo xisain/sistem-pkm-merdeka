@@ -1,15 +1,22 @@
 @extends('layouts.app')
 
-@section('title', 'Tambah Pegawai')
+@section('title', 'Tambah Pegawai — PKM Merdeka')
 
 @section('content')
+    @php
+        $currentRouteName = request()->route()?->getName() ?? '';
+        $routePrefix = str_contains($currentRouteName, '.pegawai.')
+            ? \Illuminate\Support\Str::before($currentRouteName, '.pegawai.').'.pegawai'
+            : 'admin.pegawai';
+    @endphp
+
     <div class="max-w-7xl mx-auto px-2 sm:px-4 py-4">
 
         {{-- Header Halaman --}}
         <div class="flex items-center gap-3 mb-6">
-            <a href="{{ route('admin.pegawai.index') }}"
+            <a href="{{ route($routePrefix.'.index') }}"
                 aria-label="Kembali ke daftar pegawai"
-                class="w-10 h-10 rounded-xl border border-ttdk-neutral-200 bg-white flex items-center justify-center text-ttdk-neutral-600 hover:text-ttdk-brand-700 hover:border-ttdk-brand-200 hover:bg-ttdk-brand-subtle/40 transition-colors focus-visible:outline-2 focus-visible:outline-ttdk-brand-strong shrink-0">
+                class="min-h-11 min-w-11 rounded-xl border border-ttdk-neutral-200 bg-white flex items-center justify-center text-ttdk-neutral-600 hover:text-ttdk-brand-700 hover:border-ttdk-brand-200 hover:bg-ttdk-brand-subtle/40 transition-colors focus-visible:outline-2 focus-visible:outline-ttdk-brand-strong shrink-0">
                 <i class="fa-solid fa-arrow-left text-sm" aria-hidden="true"></i>
             </a>
 
@@ -30,7 +37,7 @@
                 class="mb-6 flex gap-3 px-4 py-3.5 bg-ttdk-error-100 border border-(--ttdk-stroke-status-error)/30 rounded-xl text-sm">
 
                 <div class="shrink-0 pt-0.5">
-                    <i class="fa-solid fa-circle-exclamation text-ttdk-error-500 text-base"
+                    <i class="fa-solid fa-circle-exclamation text-ttdk-error-600 text-base"
                         aria-hidden="true"></i>
                 </div>
 
@@ -59,7 +66,7 @@
                     <h2 class="text-sm font-bold text-ttdk-neutral-700">
                         Formulir Data Pegawai
                     </h2>
-                    <p class="text-xs text-ttdk-neutral-500 mt-0.5">
+                    <p class="text-xs text-ttdk-neutral-600 mt-0.5">
                         Identitas, kepegawaian, pendidikan, dan informasi izin praktik.
                     </p>
                 </div>
@@ -67,7 +74,7 @@
 
             {{-- Form --}}
             <form
-                action="{{ route('admin.pegawai.store') }}"
+                action="{{ route($routePrefix.'.store') }}"
                 method="POST"
                 class="divide-y divide-ttdk-neutral-100">
 
@@ -90,7 +97,7 @@
                         <label for="nama"
                             class="block text-sm font-semibold text-ttdk-neutral-800 mb-1.5">
                             Nama Lengkap
-                            <span class="text-ttdk-error-500 ml-0.5" aria-hidden="true">*</span>
+                            <span class="text-ttdk-error-600 ml-0.5" aria-hidden="true">*</span>
                         </label>
 
                         <input type="text"
@@ -101,10 +108,10 @@
                             maxlength="255"
                             placeholder="Masukkan nama lengkap"
                             aria-invalid="{{ $errors->has('nama') ? 'true' : 'false' }}"
-                            class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('nama') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-400 hover:border-ttdk-neutral-300' }}">
+                            class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('nama') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-600 hover:border-ttdk-neutral-300' }}">
 
                         @error('nama')
-                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                 <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                 <span>{{ $message }}</span>
                             </p>
@@ -127,10 +134,10 @@
                                 value="{{ old('nip') }}"
                                 maxlength="255"
                                 placeholder="Masukkan NIP"
-                                class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('nip') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-400 hover:border-ttdk-neutral-300' }}">
+                                class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('nip') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-600 hover:border-ttdk-neutral-300' }}">
 
                             @error('nip')
-                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                     <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                     <span>{{ $message }}</span>
                                 </p>
@@ -151,10 +158,10 @@
                                 maxlength="16"
                                 inputmode="numeric"
                                 placeholder="Masukkan NIK 16 digit"
-                                class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('nik') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-400 hover:border-ttdk-neutral-300' }}">
+                                class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('nik') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-600 hover:border-ttdk-neutral-300' }}">
 
                             @error('nik')
-                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                     <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                     <span>{{ $message }}</span>
                                 </p>
@@ -185,13 +192,13 @@
                                 </option>
                             </select>
 
-                            <span class="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-ttdk-neutral-400">
+                            <span class="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-ttdk-neutral-600">
                                 <i class="fa-solid fa-chevron-down text-xs" aria-hidden="true"></i>
                             </span>
                         </div>
 
                         @error('jenis_kelamin')
-                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                 <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                 <span>{{ $message }}</span>
                             </p>
@@ -214,10 +221,10 @@
                                 value="{{ old('tempat') }}"
                                 maxlength="255"
                                 placeholder="Masukkan tempat lahir"
-                                class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('tempat') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-400 hover:border-ttdk-neutral-300' }}">
+                                class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('tempat') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-600 hover:border-ttdk-neutral-300' }}">
 
                             @error('tempat')
-                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                     <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                     <span>{{ $message }}</span>
                                 </p>
@@ -238,7 +245,7 @@
                                 class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('tanggal_lahir') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white hover:border-ttdk-neutral-300' }}">
 
                             @error('tanggal_lahir')
-                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                     <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                     <span>{{ $message }}</span>
                                 </p>
@@ -270,13 +277,13 @@
                                     @endforeach
                                 </select>
 
-                                <span class="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-ttdk-neutral-400">
+                                <span class="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-ttdk-neutral-600">
                                     <i class="fa-solid fa-chevron-down text-xs" aria-hidden="true"></i>
                                 </span>
                             </div>
 
                             @error('agama')
-                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                     <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                     <span>{{ $message }}</span>
                                 </p>
@@ -304,13 +311,13 @@
                                     @endforeach
                                 </select>
 
-                                <span class="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-ttdk-neutral-400">
+                                <span class="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-ttdk-neutral-600">
                                     <i class="fa-solid fa-chevron-down text-xs" aria-hidden="true"></i>
                                 </span>
                             </div>
 
                             @error('status_perkawinan')
-                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                     <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                     <span>{{ $message }}</span>
                                 </p>
@@ -357,13 +364,13 @@
                                     @endforeach
                                 </select>
 
-                                <span class="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-ttdk-neutral-400">
+                                <span class="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-ttdk-neutral-600">
                                     <i class="fa-solid fa-chevron-down text-xs" aria-hidden="true"></i>
                                 </span>
                             </div>
 
                             @error('jabatan_id')
-                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                     <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                     <span>{{ $message }}</span>
                                 </p>
@@ -392,13 +399,13 @@
                                     @endforeach
                                 </select>
 
-                                <span class="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-ttdk-neutral-400">
+                                <span class="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-ttdk-neutral-600">
                                     <i class="fa-solid fa-chevron-down text-xs" aria-hidden="true"></i>
                                 </span>
                             </div>
 
                             @error('unit_id')
-                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                     <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                     <span>{{ $message }}</span>
                                 </p>
@@ -419,10 +426,10 @@
                             value="{{ old('status_kepegawaian') }}"
                             maxlength="255"
                             placeholder="Contoh: PNS, PPPK, Honorer"
-                            class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('status_kepegawaian') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-400 hover:border-ttdk-neutral-300' }}">
+                            class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('status_kepegawaian') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-600 hover:border-ttdk-neutral-300' }}">
 
                         @error('status_kepegawaian')
-                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                 <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                 <span>{{ $message }}</span>
                             </p>
@@ -445,10 +452,10 @@
                                 value="{{ old('golongan_ruang') }}"
                                 maxlength="255"
                                 placeholder="Contoh: III/a"
-                                class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('golongan_ruang') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-400 hover:border-ttdk-neutral-300' }}">
+                                class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('golongan_ruang') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-600 hover:border-ttdk-neutral-300' }}">
 
                             @error('golongan_ruang')
-                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                     <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                     <span>{{ $message }}</span>
                                 </p>
@@ -469,7 +476,7 @@
                                 class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('tmt_golongan') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white hover:border-ttdk-neutral-300' }}">
 
                             @error('tmt_golongan')
-                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                     <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                     <span>{{ $message }}</span>
                                 </p>
@@ -478,16 +485,17 @@
                     </div>
 
                     {{-- Masa Kerja --}}
-                    <div>
-                        <label class="block text-sm font-semibold text-ttdk-neutral-800 mb-1.5">
+                    <fieldset>
+                        <legend class="block text-sm font-semibold text-ttdk-neutral-800 mb-1.5">
                             Masa Kerja
-                        </label>
+                        </legend>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
 
                             {{-- Tahun --}}
                             <div>
                                 <div class="relative">
+                                    <label for="masa_kerja_tahun" class="sr-only">Masa Kerja (Tahun)</label>
                                     <input type="number"
                                         id="masa_kerja_tahun"
                                         name="masa_kerja_tahun"
@@ -495,15 +503,17 @@
                                         max="65535"
                                         value="{{ old('masa_kerja_tahun') }}"
                                         placeholder="0"
-                                        class="w-full px-3.5 py-2.5 pr-16 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('masa_kerja_tahun') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white hover:border-ttdk-neutral-300' }}">
+                                        aria-invalid="{{ $errors->has('masa_kerja_tahun') ? 'true' : 'false' }}"
+                                        @error('masa_kerja_tahun') aria-describedby="masa_kerja_tahun_error" @enderror
+                                        class="w-full px-3.5 py-2.5 pr-16 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('masa_kerja_tahun') ? 'border-ttdk-error-600 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black hover:border-ttdk-neutral-300' }}">
 
-                                    <span class="absolute right-3 inset-y-0 flex items-center text-xs text-ttdk-neutral-500">
+                                    <span class="absolute right-3 inset-y-0 flex items-center text-xs text-ttdk-neutral-600" aria-hidden="true">
                                         Tahun
                                     </span>
                                 </div>
 
                                 @error('masa_kerja_tahun')
-                                    <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                                    <p id="masa_kerja_tahun_error" role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                         <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                         <span>{{ $message }}</span>
                                     </p>
@@ -513,6 +523,7 @@
                             {{-- Bulan --}}
                             <div>
                                 <div class="relative">
+                                    <label for="masa_kerja_bulan" class="sr-only">Masa Kerja (Bulan)</label>
                                     <input type="number"
                                         id="masa_kerja_bulan"
                                         name="masa_kerja_bulan"
@@ -520,22 +531,24 @@
                                         max="11"
                                         value="{{ old('masa_kerja_bulan') }}"
                                         placeholder="0"
-                                        class="w-full px-3.5 py-2.5 pr-16 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('masa_kerja_bulan') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white hover:border-ttdk-neutral-300' }}">
+                                        aria-invalid="{{ $errors->has('masa_kerja_bulan') ? 'true' : 'false' }}"
+                                        @error('masa_kerja_bulan') aria-describedby="masa_kerja_bulan_error" @enderror
+                                        class="w-full px-3.5 py-2.5 pr-16 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('masa_kerja_bulan') ? 'border-ttdk-error-600 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black hover:border-ttdk-neutral-300' }}">
 
-                                    <span class="absolute right-3 inset-y-0 flex items-center text-xs text-ttdk-neutral-500">
+                                    <span class="absolute right-3 inset-y-0 flex items-center text-xs text-ttdk-neutral-600" aria-hidden="true">
                                         Bulan
                                     </span>
                                 </div>
 
                                 @error('masa_kerja_bulan')
-                                    <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                                    <p id="masa_kerja_bulan_error" role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                         <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                         <span>{{ $message }}</span>
                                     </p>
                                 @enderror
                             </div>
                         </div>
-                    </div>
+                    </fieldset>
 
                 </div>
 
@@ -564,10 +577,10 @@
                             value="{{ old('pendidikan') }}"
                             maxlength="255"
                             placeholder="Contoh: S1 Keperawatan"
-                            class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('pendidikan') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-400 hover:border-ttdk-neutral-300' }}">
+                            class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('pendidikan') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-600 hover:border-ttdk-neutral-300' }}">
 
                         @error('pendidikan')
-                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                 <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                 <span>{{ $message }}</span>
                             </p>
@@ -590,10 +603,10 @@
                                 value="{{ old('nama_sekolah') }}"
                                 maxlength="255"
                                 placeholder="Masukkan nama institusi"
-                                class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('nama_sekolah') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-400 hover:border-ttdk-neutral-300' }}">
+                                class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('nama_sekolah') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-600 hover:border-ttdk-neutral-300' }}">
 
                             @error('nama_sekolah')
-                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                     <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                     <span>{{ $message }}</span>
                                 </p>
@@ -617,7 +630,7 @@
                                 class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('tahun_lulus') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white hover:border-ttdk-neutral-300' }}">
 
                             @error('tahun_lulus')
-                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                     <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                     <span>{{ $message }}</span>
                                 </p>
@@ -638,10 +651,10 @@
                             value="{{ old('nomor_ijazah') }}"
                             maxlength="255"
                             placeholder="Masukkan nomor ijazah"
-                            class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('nomor_ijazah') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-400 hover:border-ttdk-neutral-300' }}">
+                            class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('nomor_ijazah') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-600 hover:border-ttdk-neutral-300' }}">
 
                         @error('nomor_ijazah')
-                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                 <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                 <span>{{ $message }}</span>
                             </p>
@@ -663,10 +676,10 @@
                     </div>
 
                     {{-- Wajib STR --}}
-                    <div>
-                        <label class="block text-sm font-semibold text-ttdk-neutral-800 mb-2">
+                    <fieldset>
+                        <legend class="block text-sm font-semibold text-ttdk-neutral-800 mb-2">
                             Wajib STR
-                        </label>
+                        </legend>
 
                         <div class="flex flex-wrap gap-3">
                             @foreach ([1 => 'Ya', 0 => 'Tidak'] as $value => $label)
@@ -686,12 +699,12 @@
                         </div>
 
                         @error('wajib_str')
-                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                 <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                 <span>{{ $message }}</span>
                             </p>
                         @enderror
-                    </div>
+                    </fieldset>
 
                     {{-- Nomor STR --}}
                     <div>
@@ -706,10 +719,10 @@
                             value="{{ old('str_nomor') }}"
                             maxlength="255"
                             placeholder="Masukkan nomor STR"
-                            class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('str_nomor') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-400 hover:border-ttdk-neutral-300' }}">
+                            class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('str_nomor') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-600 hover:border-ttdk-neutral-300' }}">
 
                         @error('str_nomor')
-                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                 <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                 <span>{{ $message }}</span>
                             </p>
@@ -717,10 +730,10 @@
                     </div>
 
                     {{-- STR Seumur Hidup --}}
-                    <div>
-                        <label class="block text-sm font-semibold text-ttdk-neutral-800 mb-2">
+                    <fieldset>
+                        <legend class="block text-sm font-semibold text-ttdk-neutral-800 mb-2">
                             STR Seumur Hidup
-                        </label>
+                        </legend>
 
                         <div class="flex flex-wrap gap-3">
                             @foreach ([1 => 'Ya', 0 => 'Tidak'] as $value => $label)
@@ -740,12 +753,12 @@
                         </div>
 
                         @error('str_seumur_hidup')
-                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                 <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                 <span>{{ $message }}</span>
                             </p>
                         @enderror
-                    </div>
+                    </fieldset>
 
                     {{-- Tanggal STR --}}
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -764,7 +777,7 @@
                                 class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('str_periode') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white hover:border-ttdk-neutral-300' }}">
 
                             @error('str_periode')
-                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                     <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                     <span>{{ $message }}</span>
                                 </p>
@@ -785,7 +798,7 @@
                                 class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('str_kadaluarsa') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white hover:border-ttdk-neutral-300' }}">
 
                             @error('str_kadaluarsa')
-                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                     <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                     <span>{{ $message }}</span>
                                 </p>
@@ -820,10 +833,10 @@
                             value="{{ old('sip_nomor') }}"
                             maxlength="255"
                             placeholder="Masukkan nomor SIP"
-                            class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('sip_nomor') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-400 hover:border-ttdk-neutral-300' }}">
+                            class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('sip_nomor') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-600 hover:border-ttdk-neutral-300' }}">
 
                         @error('sip_nomor')
-                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                 <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                 <span>{{ $message }}</span>
                             </p>
@@ -847,7 +860,7 @@
                                 class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('sip_periode') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white hover:border-ttdk-neutral-300' }}">
 
                             @error('sip_periode')
-                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                     <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                     <span>{{ $message }}</span>
                                 </p>
@@ -868,7 +881,7 @@
                                 class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('sip_kadaluarsa') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white hover:border-ttdk-neutral-300' }}">
 
                             @error('sip_kadaluarsa')
-                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                     <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                     <span>{{ $message }}</span>
                                 </p>
@@ -897,7 +910,7 @@
                             <label for="email"
                                 class="block text-sm font-semibold text-ttdk-neutral-800 mb-1.5">
                                 Email
-                                <span class="text-ttdk-error-500 ml-0.5" aria-hidden="true">*</span>
+                                <span class="text-ttdk-error-600 ml-0.5" aria-hidden="true">*</span>
                             </label>
 
                             <input type="email"
@@ -906,10 +919,10 @@
                                 value="{{ old('email') }}"
                                 maxlength="255"
                                 placeholder="nama@email.com"
-                                class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('email') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-400 hover:border-ttdk-neutral-300' }}" required>
+                                class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('email') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-600 hover:border-ttdk-neutral-300' }}" required>
 
                             @error('email')
-                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                     <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                     <span>{{ $message }}</span>
                                 </p>
@@ -929,10 +942,10 @@
                                 value="{{ old('nomor_hp') }}"
                                 maxlength="20"
                                 placeholder="Contoh: 081234567890"
-                                class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('nomor_hp') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-400 hover:border-ttdk-neutral-300' }}">
+                                class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('nomor_hp') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-600 hover:border-ttdk-neutral-300' }}">
 
                             @error('nomor_hp')
-                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                     <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                     <span>{{ $message }}</span>
                                 </p>
@@ -953,14 +966,14 @@
                                 maxlength="255"
                                 placeholder="Kosongkan untuk membuat username otomatis"
                                 autocomplete="username"
-                                class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('username') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-400 hover:border-ttdk-neutral-300' }}">
+                                class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('username') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-600 hover:border-ttdk-neutral-300' }}">
 
-                            <p class="mt-1 text-xs text-ttdk-neutral-500">
+                            <p class="mt-1 text-xs text-ttdk-neutral-600">
                                 Kosongkan untuk membuat username otomatis. Hanya huruf, angka, titik (.), garis bawah (_), atau tanda hubung (-).
                             </p>
 
                             @error('username')
-                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                     <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                     <span>{{ $message }}</span>
                                 </p>
@@ -986,28 +999,30 @@
                                         @endforeach
                                     </select>
 
-                                    <span class="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-ttdk-neutral-400">
+                                    <span class="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-ttdk-neutral-600">
                                         <i class="fa-solid fa-chevron-down text-xs" aria-hidden="true"></i>
                                     </span>
                                 </div>
-                                <p class="mt-1 text-xs text-ttdk-neutral-500">
+                                <p class="mt-1 text-xs text-ttdk-neutral-600">
                                     Menentukan hak akses awal akun pegawai saat login.
                                 </p>
                                 @error('role_id')
-                                    <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                                    <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                         <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                         <span>{{ $message }}</span>
                                     </p>
                                 @enderror
                             @else
                                 <input
+                                    id="role_id"
                                     type="text"
                                     value="Pegawai (default)"
                                     readonly
                                     disabled
+                                    aria-describedby="role_id_help"
                                     class="w-full px-3.5 py-2.5 text-sm border border-ttdk-neutral-200 rounded-xl bg-ttdk-neutral-50 text-ttdk-neutral-600 cursor-not-allowed"
                                 >
-                                <p class="mt-1 text-xs text-ttdk-neutral-500">
+                                <p id="role_id_help" class="mt-1 text-xs text-ttdk-neutral-600">
                                     Pengubahan role akun hanya dapat dilakukan oleh Admin atau Programmer.
                                 </p>
                             @endif
@@ -1021,14 +1036,14 @@
                 {{-- ================================================= --}}
                 <div class="px-6 py-4 bg-ttdk-neutral-50/60 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
 
-                    <a href="{{ route('admin.pegawai.index') }}"
-                        class="px-4 py-2.5 rounded-xl border border-ttdk-neutral-200 bg-white text-sm font-semibold text-ttdk-neutral-700 hover:bg-ttdk-neutral-50 transition text-center">
+                    <a href="{{ route($routePrefix.'.index') }}"
+                        class="min-h-11 inline-flex items-center justify-center px-4 py-2.5 rounded-xl border border-ttdk-neutral-200 bg-white text-sm font-semibold text-ttdk-neutral-700 hover:bg-ttdk-neutral-50 transition text-center">
                         <i class="fa-solid fa-xmark mr-1.5" aria-hidden="true"></i>
                         Batal
                     </a>
 
                     <button type="submit"
-                        class="px-5 py-2.5 rounded-xl bg-ttdk-brand-600 text-white text-sm font-semibold hover:bg-ttdk-brand-700 transition focus-visible:outline-2 focus-visible:outline-ttdk-brand-strong">
+                        class="min-h-11 inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-ttdk-brand-700 text-white text-sm font-semibold hover:bg-ttdk-brand-800 transition focus-visible:outline-2 focus-visible:outline-ttdk-brand-strong cursor-pointer">
                         <i class="fa-solid fa-save mr-1.5" aria-hidden="true"></i>
                         Simpan Pegawai
                     </button>

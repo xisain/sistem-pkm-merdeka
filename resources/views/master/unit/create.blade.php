@@ -13,7 +13,7 @@
         <div class="flex items-center gap-3 mb-6">
             <a href="{{ route($routePrefix . '.index') }}"
                 aria-label="Kembali ke daftar unit"
-                class="w-10 h-10 rounded-xl border border-ttdk-neutral-200 bg-white flex items-center justify-center text-ttdk-neutral-600 hover:text-ttdk-brand-700 hover:border-ttdk-brand-200 hover:bg-ttdk-brand-subtle/40 transition-colors focus-visible:outline-2 focus-visible:outline-ttdk-brand-strong shrink-0">
+                class="min-h-11 min-w-11 rounded-xl border border-ttdk-neutral-200 bg-white flex items-center justify-center text-ttdk-neutral-600 hover:text-ttdk-brand-700 hover:border-ttdk-brand-200 hover:bg-ttdk-brand-subtle/40 transition-colors focus-visible:outline-2 focus-visible:outline-ttdk-brand-strong shrink-0">
                 <i class="fa-solid fa-arrow-left text-sm" aria-hidden="true"></i>
             </a>
 
@@ -34,7 +34,7 @@
                 class="mb-6 flex gap-3 px-4 py-3.5 bg-ttdk-error-100 border border-(--ttdk-stroke-status-error)/30 rounded-xl text-sm">
 
                 <div class="shrink-0 pt-0.5">
-                    <i class="fa-solid fa-circle-exclamation text-ttdk-error-500 text-base"
+                    <i class="fa-solid fa-circle-exclamation text-ttdk-error-600 text-base"
                         aria-hidden="true"></i>
                 </div>
 
@@ -63,7 +63,7 @@
                     <h2 class="text-sm font-bold text-ttdk-neutral-700">
                         Formulir Data Unit Layanan
                     </h2>
-                    <p class="text-xs text-ttdk-neutral-500 mt-0.5">
+                    <p class="text-xs text-ttdk-neutral-600 mt-0.5">
                         Nama unit layanan dan status operasional unit.
                     </p>
                 </div>
@@ -94,7 +94,7 @@
                         <label for="nama_unit"
                             class="block text-sm font-semibold text-ttdk-neutral-800 mb-1.5">
                             Nama Unit Layanan
-                            <span class="text-ttdk-error-500 ml-0.5" aria-hidden="true">*</span>
+                            <span class="text-ttdk-error-600 ml-0.5" aria-hidden="true">*</span>
                         </label>
 
                         <input type="text"
@@ -105,10 +105,10 @@
                             maxlength="255"
                             placeholder="Contoh: Klaster 1 - Manajemen"
                             aria-invalid="{{ $errors->has('nama_unit') ? 'true' : 'false' }}"
-                            class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('nama_unit') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-400 hover:border-ttdk-neutral-300' }}">
+                            class="w-full px-3.5 py-2.5 text-sm border rounded-xl transition focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 focus:border-ttdk-brand-strong {{ $errors->has('nama_unit') ? 'border-ttdk-error-500 bg-ttdk-error-100/30' : 'border-ttdk-neutral-200 bg-white text-ttdk-black placeholder:text-ttdk-neutral-600 hover:border-ttdk-neutral-300' }}">
 
                         @error('nama_unit')
-                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                 <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                 <span>{{ $message }}</span>
                             </p>
@@ -116,11 +116,11 @@
                     </div>
 
                     {{-- Status Unit --}}
-                    <div>
-                        <label class="block text-sm font-semibold text-ttdk-neutral-800 mb-2">
+                    <fieldset>
+                        <legend class="block text-sm font-semibold text-ttdk-neutral-800 mb-2">
                             Status Unit
-                            <span class="text-ttdk-error-500 ml-0.5" aria-hidden="true">*</span>
-                        </label>
+                            <span class="text-ttdk-error-600 ml-0.5" aria-hidden="true">*</span>
+                        </legend>
 
                         <div class="flex flex-wrap gap-3">
                             @foreach ([1 => 'Aktif', 0 => 'Nonaktif'] as $value => $label)
@@ -140,12 +140,12 @@
                         </div>
 
                         @error('is_active')
-                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                 <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                 <span>{{ $message }}</span>
                             </p>
                         @enderror
-                    </div>
+                    </fieldset>
 
                 </div>
 
@@ -161,7 +161,7 @@
                     </a>
 
                     <button type="submit"
-                        class="px-5 py-2.5 rounded-xl bg-ttdk-brand-600 text-white text-sm font-semibold hover:bg-ttdk-brand-700 transition focus-visible:outline-2 focus-visible:outline-ttdk-brand-strong cursor-pointer">
+                        class="px-5 py-2.5 rounded-xl bg-ttdk-brand-700 text-white text-sm font-semibold hover:bg-ttdk-brand-800 transition focus-visible:outline-2 focus-visible:outline-ttdk-brand-strong cursor-pointer">
                         <i class="fa-solid fa-save mr-1.5" aria-hidden="true"></i>
                         Simpan Unit
                     </button>
