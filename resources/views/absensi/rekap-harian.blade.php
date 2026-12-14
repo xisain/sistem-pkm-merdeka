@@ -17,7 +17,32 @@
 
     <div
         class="max-w-full mx-auto px-0 sm:px-2 lg:px-4 py-2 sm:py-4 pb-24 md:pb-6 space-y-4 sm:space-y-6"
-        x-data="{ viewFilter: 'semua' }"
+        x-data="{
+            viewFilter: 'semua',
+            detailModalOpen: false,
+            detailData: {
+                nama: '',
+                tanggal: '',
+                unit: '',
+                status: '',
+                jamMasuk: '',
+                jamKeluar: '',
+                durasi: '',
+                lokasi: '',
+                kegiatan: '',
+                keterangan: '',
+                catatanAnomali: '',
+                fotoMasukUrl: '',
+                fotoKeluarUrl: '',
+            },
+            openDetail(data) {
+                this.detailData = { ...this.detailData, ...data };
+                this.detailModalOpen = true;
+            },
+            closeDetail() {
+                this.detailModalOpen = false;
+            }
+        }"
     >
         {{-- Header --}}
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
@@ -228,6 +253,36 @@
                                 <span class="font-semibold text-ttdk-neutral-700">Keterangan:</span> {{ $day['keterangan'] }}
                             </p>
                         @endif
+
+                        @if ($hasRecord)
+                            @php
+                                $rekapMobileDetailPayload = [
+                                    'nama' => $displayName,
+                                    'tanggal' => $day['day_name'].', '.$day['date_label'],
+                                    'unit' => $pegawai?->unit?->nama_unit ?? ($pegawai?->jabatan?->nama_jabatan ?? ''),
+                                    'status' => $day['status_label'],
+                                    'jamMasuk' => $day['masuk'] ? $day['masuk'].' WIB' : '--:--',
+                                    'jamKeluar' => $day['keluar'] ? $day['keluar'].' WIB' : '--:--',
+                                    'durasi' => $day['durasi'] ?? '-',
+                                    'lokasi' => $day['lokasi_masuk'] ?? 'Area Fleksibel',
+                                    'kegiatan' => $day['kegiatan_harian'] ?? '',
+                                    'keterangan' => $day['keterangan'] ?? '',
+                                    'catatanAnomali' => '',
+                                    'fotoMasukUrl' => ! empty($day['absensi_id']) && ! empty($day['has_foto_masuk']) ? route("{$routePrefix}.foto", [$day['absensi_id'], 'masuk']) : '',
+                                    'fotoKeluarUrl' => ! empty($day['absensi_id']) && ! empty($day['has_foto_keluar']) ? route("{$routePrefix}.foto", [$day['absensi_id'], 'keluar']) : '',
+                                ];
+                            @endphp
+                            <div class="pt-1 print:hidden">
+                                <button
+                                    type="button"
+                                    @click="openDetail(@js($rekapMobileDetailPayload))"
+                                    class="w-full min-h-11 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-ttdk-brand-600 bg-ttdk-brand-subtle text-xs font-semibold text-ttdk-brand-700 hover:bg-ttdk-brand-100 transition-colors cursor-pointer"
+                                >
+                                    <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                                    <span>Lihat Detail &amp; Foto</span>
+                                </button>
+                            </div>
+                        @endif
                     </div>
                 @endforeach
             </div>
@@ -241,6 +296,7 @@
                             <th scope="col" class="px-4 py-3 text-center w-44">Masuk / Keluar</th>
                             <th scope="col" class="px-4 py-3 text-center w-40">Status</th>
                             <th scope="col" class="px-4 py-3 text-left">Kegiatan / Kinerja Harian</th>
+                            <th scope="col" class="px-4 py-3 text-right w-36 print:hidden">Detail</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-ttdk-neutral-100">
@@ -319,12 +375,45 @@
                                         </p>
                                     @endif
                                 </td>
+
+                                <td class="px-4 py-3 text-right print:hidden">
+                                    @if ($hasRecord)
+                                        @php
+                                            $rekapDesktopDetailPayload = [
+                                                'nama' => $displayName,
+                                                'tanggal' => $day['day_name'].', '.$day['date_label'],
+                                                'unit' => $pegawai?->unit?->nama_unit ?? ($pegawai?->jabatan?->nama_jabatan ?? ''),
+                                                'status' => $day['status_label'],
+                                                'jamMasuk' => $day['masuk'] ? $day['masuk'].' WIB' : '--:--',
+                                                'jamKeluar' => $day['keluar'] ? $day['keluar'].' WIB' : '--:--',
+                                                'durasi' => $day['durasi'] ?? '-',
+                                                'lokasi' => $day['lokasi_masuk'] ?? 'Area Fleksibel',
+                                                'kegiatan' => $day['kegiatan_harian'] ?? '',
+                                                'keterangan' => $day['keterangan'] ?? '',
+                                                'catatanAnomali' => '',
+                                                'fotoMasukUrl' => ! empty($day['absensi_id']) && ! empty($day['has_foto_masuk']) ? route("{$routePrefix}.foto", [$day['absensi_id'], 'masuk']) : '',
+                                                'fotoKeluarUrl' => ! empty($day['absensi_id']) && ! empty($day['has_foto_keluar']) ? route("{$routePrefix}.foto", [$day['absensi_id'], 'keluar']) : '',
+                                            ];
+                                        @endphp
+                                        <button
+                                            type="button"
+                                            @click="openDetail(@js($rekapDesktopDetailPayload))"
+                                            class="min-h-9 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-ttdk-brand-600 bg-ttdk-brand-subtle text-xs font-semibold text-ttdk-brand-700 hover:bg-ttdk-brand-100 transition-colors cursor-pointer whitespace-nowrap"
+                                        >
+                                            <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                                            <span>Lihat Detail</span>
+                                        </button>
+                                    @else
+                                        <span class="text-xs text-ttdk-neutral-600">-</span>
+                                    @endif
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
             </div>
         </div>
+        @include('absensi.partials.detail-modal')
     </div>
 
     @include('absensi.partials.nav', ['active' => 'rekap', 'routePrefix' => $routePrefix])

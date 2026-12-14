@@ -15,34 +15,28 @@
         class="mx-auto px-0 sm:px-2 lg:px-4 py-2 sm:py-4 pb-24 md:pb-6 space-y-4 sm:space-y-6"
         x-data="{
             filterOpen: @js($hasActiveFilter),
-            lastTrigger: null,
-            fotoModalOpen: false,
-            fotoModalTitle: '',
-            fotoModalUrl: '',
-            kegiatanModalOpen: false,
-            kegiatanModalTitle: '',
-            kegiatanModalText: '',
-            openFoto(url, title) {
-                this.lastTrigger = document.activeElement;
-                this.fotoModalUrl = url;
-                this.fotoModalTitle = title;
-                this.fotoModalOpen = true;
-                this.$nextTick(() => this.$refs.fotoCloseBtn?.focus());
+            detailModalOpen: false,
+            detailData: {
+                nama: '',
+                tanggal: '',
+                unit: '',
+                status: '',
+                jamMasuk: '',
+                jamKeluar: '',
+                durasi: '',
+                lokasi: '',
+                kegiatan: '',
+                keterangan: '',
+                catatanAnomali: '',
+                fotoMasukUrl: '',
+                fotoKeluarUrl: '',
             },
-            closeFoto() {
-                this.fotoModalOpen = false;
-                this.$nextTick(() => this.lastTrigger?.focus?.());
+            openDetail(data) {
+                this.detailData = { ...this.detailData, ...data };
+                this.detailModalOpen = true;
             },
-            openKegiatan(text, title) {
-                this.lastTrigger = document.activeElement;
-                this.kegiatanModalText = text;
-                this.kegiatanModalTitle = title;
-                this.kegiatanModalOpen = true;
-                this.$nextTick(() => this.$refs.kegiatanCloseBtn?.focus());
-            },
-            closeKegiatan() {
-                this.kegiatanModalOpen = false;
-                this.$nextTick(() => this.lastTrigger?.focus?.());
+            closeDetail() {
+                this.detailModalOpen = false;
             }
         }"
     >
@@ -233,20 +227,28 @@
                             </div>
                         </div>
 
+                        @php
+                            $mobileDetailPayload = [
+                                'nama' => $item->pegawai?->nama ?? $item->user?->name ?? '-',
+                                'tanggal' => $item->tanggal->locale('id')->translatedFormat('d M Y'),
+                                'unit' => $item->pegawai?->unit?->nama_unit ?? ($item->pegawai?->jabatan?->nama_jabatan ?? ''),
+                                'status' => $item->status,
+                                'jamMasuk' => $item->jam_masuk ? substr((string) $item->jam_masuk, 0, 5).' WIB' : '--:--',
+                                'jamKeluar' => $item->jam_keluar ? substr((string) $item->jam_keluar, 0, 5).' WIB' : '--:--',
+                                'durasi' => $item->durasiKerja() ?? '-',
+                                'lokasi' => $item->lokasiMasuk?->nama_lokasi ?? 'Area Fleksibel',
+                                'kegiatan' => $item->kegiatan_harian ?? '',
+                                'keterangan' => $item->keterangan ?? '',
+                                'catatanAnomali' => $item->is_anomali ? ($item->catatan_anomali ?? '') : '',
+                                'fotoMasukUrl' => $item->foto_masuk_path ? route("{$routePrefix}.foto", [$item, 'masuk']) : '',
+                                'fotoKeluarUrl' => $item->foto_keluar_path ? route("{$routePrefix}.foto", [$item, 'keluar']) : '',
+                            ];
+                        @endphp
+
                         @if ($item->kegiatan_harian)
-                            <div class="rounded-xl bg-ttdk-neutral-50 border border-ttdk-neutral-100 px-3 py-2.5 flex items-center justify-between gap-2.5">
-                                <div class="min-w-0">
-                                    <p class="text-xs font-semibold uppercase tracking-wide text-ttdk-neutral-600">Kinerja Harian</p>
-                                    <p class="text-xs text-ttdk-neutral-800 line-clamp-2 mt-0.5">{{ $item->kegiatan_harian }}</p>
-                                </div>
-                                <button
-                                    type="button"
-                                    @click="openKegiatan(@js($item->kegiatan_harian), @js('Kinerja Harian — ' . ($item->pegawai?->nama ?? $item->user?->name ?? '') . ' (' . $item->tanggal->locale('id')->translatedFormat('d M Y') . ')'))"
-                                    class="min-h-11 shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-brand-700 hover:bg-ttdk-brand-subtle cursor-pointer"
-                                >
-                                    <i class="fa-solid fa-clipboard-list" aria-hidden="true"></i>
-                                    <span>Detail</span>
-                                </button>
+                            <div class="rounded-xl bg-ttdk-neutral-50 border border-ttdk-neutral-100 px-3 py-2.5">
+                                <p class="text-xs font-semibold uppercase tracking-wide text-ttdk-neutral-600">Kinerja Harian</p>
+                                <p class="text-xs text-ttdk-neutral-800 line-clamp-2 mt-0.5">{{ $item->kegiatan_harian }}</p>
                             </div>
                         @endif
 
@@ -256,30 +258,14 @@
                                 <span class="truncate">{{ $item->lokasiMasuk?->nama_lokasi ?? 'Area Fleksibel' }}</span>
                             </p>
 
-                            @if ($item->foto_masuk_path || $item->foto_keluar_path)
-                                <div class="flex items-center gap-2 shrink-0">
-                                    @if ($item->foto_masuk_path)
-                                        <button
-                                            type="button"
-                                            @click="openFoto(@js(route("{$routePrefix}.foto", [$item, 'masuk'])), 'Foto Selfie Masuk')"
-                                            class="min-h-11 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-brand-700 hover:bg-ttdk-brand-subtle cursor-pointer"
-                                        >
-                                            <i class="fa-solid fa-image" aria-hidden="true"></i>
-                                            <span>Masuk</span>
-                                        </button>
-                                    @endif
-                                    @if ($item->foto_keluar_path)
-                                        <button
-                                            type="button"
-                                            @click="openFoto(@js(route("{$routePrefix}.foto", [$item, 'keluar'])), 'Foto Selfie Keluar')"
-                                            class="min-h-11 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-neutral-700 hover:bg-ttdk-neutral-50 cursor-pointer"
-                                        >
-                                            <i class="fa-solid fa-image" aria-hidden="true"></i>
-                                            <span>Keluar</span>
-                                        </button>
-                                    @endif
-                                </div>
-                            @endif
+                            <button
+                                type="button"
+                                @click="openDetail(@js($mobileDetailPayload))"
+                                class="min-h-11 shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-ttdk-brand-600 bg-ttdk-brand-subtle text-xs font-semibold text-ttdk-brand-700 hover:bg-ttdk-brand-100 transition-colors cursor-pointer"
+                            >
+                                <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                                <span>Lihat Detail</span>
+                            </button>
                         </div>
                     </div>
                 @empty
@@ -304,8 +290,7 @@
                             <th scope="col" class="px-5 py-3.5 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider">Jam Keluar</th>
                             <th scope="col" class="px-5 py-3.5 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider">Durasi</th>
                             <th scope="col" class="px-5 py-3.5 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider">Lokasi</th>
-                            <th scope="col" class="px-5 py-3.5 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider">Kinerja Harian</th>
-                            <th scope="col" class="px-5 py-3.5 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider">Bukti Foto</th>
+                            <th scope="col" class="px-5 py-3.5 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider">Kinerja Harian &amp; Foto</th>
                             <th scope="col" class="px-5 py-3.5 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider">Status</th>
                         </tr>
                     </thead>
@@ -339,52 +324,57 @@
                                 <td class="px-5 py-4 text-xs text-ttdk-neutral-600">
                                     {{ $item->lokasiMasuk?->nama_lokasi ?? 'Area Fleksibel' }}
                                 </td>
-                                <td class="px-5 py-4 max-w-60">
-                                    @if ($item->kegiatan_harian)
-                                        <div class="flex items-center gap-2">
-                                            <p class="text-xs text-ttdk-neutral-700 truncate flex-1" title="{{ $item->kegiatan_harian }}">
-                                                {{ \Illuminate\Support\Str::limit($item->kegiatan_harian, 60) }}
-                                            </p>
-                                            <button
-                                                type="button"
-                                                @click="openKegiatan(@js($item->kegiatan_harian), @js('Kinerja Harian — ' . ($item->pegawai?->nama ?? $item->user?->name ?? '') . ' (' . $item->tanggal->locale('id')->translatedFormat('d M Y') . ')'))"
-                                                class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-ttdk-neutral-200 bg-white text-[11px] font-semibold text-ttdk-brand-700 hover:bg-ttdk-brand-subtle transition cursor-pointer"
-                                            >
-                                                <i class="fa-solid fa-clipboard-list" aria-hidden="true"></i>
-                                                <span>Lihat</span>
-                                            </button>
-                                        </div>
-                                    @else
-                                        <span class="text-xs text-ttdk-neutral-400">-</span>
-                                    @endif
-                                </td>
-                                <td class="px-5 py-4 whitespace-nowrap">
-                                    @if ($item->foto_masuk_path || $item->foto_keluar_path)
-                                        <div class="inline-flex items-center gap-1.5">
-                                            @if ($item->foto_masuk_path)
-                                                <button
-                                                    type="button"
-                                                    @click="openFoto(@js(route("{$routePrefix}.foto", [$item, 'masuk'])), 'Foto Selfie Masuk — ' + @js($item->pegawai?->nama ?? $item->user?->name ?? ''))"
-                                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-brand-700 hover:bg-ttdk-brand-subtle transition cursor-pointer"
-                                                >
-                                                    <i class="fa-solid fa-camera" aria-hidden="true"></i>
-                                                    <span>Masuk</span>
-                                                </button>
+                                @php
+                                    $desktopDetailPayload = [
+                                        'nama' => $item->pegawai?->nama ?? $item->user?->name ?? '-',
+                                        'tanggal' => $item->tanggal->locale('id')->translatedFormat('d M Y'),
+                                        'unit' => $item->pegawai?->unit?->nama_unit ?? ($item->pegawai?->jabatan?->nama_jabatan ?? ''),
+                                        'status' => $item->status,
+                                        'jamMasuk' => $item->jam_masuk ? substr((string) $item->jam_masuk, 0, 5).' WIB' : '--:--',
+                                        'jamKeluar' => $item->jam_keluar ? substr((string) $item->jam_keluar, 0, 5).' WIB' : '--:--',
+                                        'durasi' => $item->durasiKerja() ?? '-',
+                                        'lokasi' => $item->lokasiMasuk?->nama_lokasi ?? 'Area Fleksibel',
+                                        'kegiatan' => $item->kegiatan_harian ?? '',
+                                        'keterangan' => $item->keterangan ?? '',
+                                        'catatanAnomali' => $item->is_anomali ? ($item->catatan_anomali ?? '') : '',
+                                        'fotoMasukUrl' => $item->foto_masuk_path ? route("{$routePrefix}.foto", [$item, 'masuk']) : '',
+                                        'fotoKeluarUrl' => $item->foto_keluar_path ? route("{$routePrefix}.foto", [$item, 'keluar']) : '',
+                                    ];
+                                @endphp
+                                <td class="px-5 py-4 max-w-72">
+                                    <div class="flex items-center justify-between gap-2.5">
+                                        <div class="min-w-0 flex-1 space-y-1">
+                                            @if ($item->kegiatan_harian)
+                                                <p class="text-xs text-ttdk-neutral-800 truncate" title="{{ $item->kegiatan_harian }}">
+                                                    {{ \Illuminate\Support\Str::limit($item->kegiatan_harian, 55) }}
+                                                </p>
+                                            @else
+                                                <p class="text-xs text-ttdk-neutral-600 italic">Belum ada catatan</p>
                                             @endif
-                                            @if ($item->foto_keluar_path)
-                                                <button
-                                                    type="button"
-                                                    @click="openFoto(@js(route("{$routePrefix}.foto", [$item, 'keluar'])), 'Foto Selfie Keluar — ' + @js($item->pegawai?->nama ?? $item->user?->name ?? ''))"
-                                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-neutral-700 hover:bg-ttdk-neutral-50 transition cursor-pointer"
-                                                >
-                                                    <i class="fa-solid fa-camera" aria-hidden="true"></i>
-                                                    <span>Keluar</span>
-                                                </button>
-                                            @endif
+                                            <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+                                                @if ($item->foto_masuk_path)
+                                                    <span class="inline-flex items-center gap-1 text-ttdk-brand-700">
+                                                        <i class="fa-solid fa-camera" aria-hidden="true"></i>
+                                                        <span>Masuk</span>
+                                                    </span>
+                                                @endif
+                                                @if ($item->foto_keluar_path)
+                                                    <span class="inline-flex items-center gap-1 text-ttdk-neutral-700">
+                                                        <i class="fa-solid fa-camera" aria-hidden="true"></i>
+                                                        <span>Keluar</span>
+                                                    </span>
+                                                @endif
+                                            </div>
                                         </div>
-                                    @else
-                                        <span class="text-xs text-ttdk-neutral-400">-</span>
-                                    @endif
+                                        <button
+                                            type="button"
+                                            @click="openDetail(@js($desktopDetailPayload))"
+                                            class="shrink-0 min-h-9 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-ttdk-brand-600 bg-ttdk-brand-subtle text-xs font-semibold text-ttdk-brand-700 hover:bg-ttdk-brand-100 transition-colors cursor-pointer"
+                                        >
+                                            <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                                            <span>Lihat Detail</span>
+                                        </button>
+                                    </div>
                                 </td>
                                 <td class="px-5 py-4">
                                     <div class="flex flex-wrap items-center gap-1.5">
@@ -410,7 +400,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="10" class="px-5 py-16 text-center">
+                                <td colspan="9" class="px-5 py-16 text-center">
                                     <div class="flex flex-col items-center gap-3">
                                         <div class="w-14 h-14 rounded-full bg-ttdk-brand-subtle flex items-center justify-center text-ttdk-brand-600">
                                             <i class="fa-solid fa-clipboard-user text-xl" aria-hidden="true"></i>
@@ -444,74 +434,7 @@
             @endif
         </div>
 
-        {{-- Modal Preview Foto Selfie --}}
-        <div
-            x-show="fotoModalOpen"
-            x-cloak
-            x-transition.opacity
-            @keydown.escape.window="if (fotoModalOpen) closeFoto()"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="foto-modal-title"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ttdk-black/60"
-        >
-            <div
-                @click.outside="closeFoto()"
-                class="w-full max-w-md rounded-2xl bg-white shadow-xl border border-ttdk-neutral-100 overflow-hidden"
-            >
-                <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-ttdk-neutral-100 bg-ttdk-neutral-50">
-                    <h3 id="foto-modal-title" class="text-sm font-bold text-ttdk-black truncate" x-text="fotoModalTitle"></h3>
-                    <button
-                        type="button"
-                        x-ref="fotoCloseBtn"
-                        @click="closeFoto()"
-                        class="min-w-11 min-h-11 rounded-xl flex items-center justify-center text-ttdk-neutral-700 hover:bg-ttdk-neutral-200 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-700"
-                        aria-label="Tutup pratinjau foto"
-                    >
-                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                    </button>
-                </div>
-                <div class="p-4 bg-ttdk-neutral-900 flex items-center justify-center">
-                    <img :src="fotoModalUrl" :alt="fotoModalTitle" class="max-h-96 rounded-xl object-contain">
-                </div>
-            </div>
-        </div>
-
-        {{-- Modal Detail Kinerja Harian --}}
-        <div
-            x-show="kegiatanModalOpen"
-            x-cloak
-            x-transition.opacity
-            @keydown.escape.window="if (kegiatanModalOpen) closeKegiatan()"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="kegiatan-modal-title"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ttdk-black/60"
-        >
-            <div
-                @click.outside="closeKegiatan()"
-                class="w-full max-w-lg rounded-2xl bg-white shadow-xl border border-ttdk-neutral-100 overflow-hidden"
-            >
-                <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-ttdk-neutral-100 bg-ttdk-neutral-50">
-                    <h3 id="kegiatan-modal-title" class="text-sm font-bold text-ttdk-black truncate" x-text="kegiatanModalTitle"></h3>
-                    <button
-                        type="button"
-                        x-ref="kegiatanCloseBtn"
-                        @click="closeKegiatan()"
-                        class="min-w-11 min-h-11 rounded-xl flex items-center justify-center text-ttdk-neutral-700 hover:bg-ttdk-neutral-200 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-700"
-                        aria-label="Tutup detail kinerja harian"
-                    >
-                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                    </button>
-                </div>
-                <div class="p-4 sm:p-5">
-                    <p class="text-xs font-semibold uppercase tracking-wide text-ttdk-neutral-600 mb-2">
-                        Kegiatan Hari Ini
-                    </p>
-                    <p class="text-sm text-ttdk-neutral-800 whitespace-pre-line leading-relaxed break-words" x-text="kegiatanModalText"></p>
-                </div>
-            </div>
-        </div>
+        @include('absensi.partials.detail-modal')
     </div>
 
     @include('absensi.partials.nav', ['routePrefix' => $routePrefix, 'active' => 'index', 'placement' => 'bottom'])

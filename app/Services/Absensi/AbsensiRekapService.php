@@ -413,6 +413,8 @@ class AbsensiRekapService
                 'status',
                 'keterangan',
                 'kegiatan_harian',
+                'foto_masuk_path',
+                'foto_keluar_path',
             ]);
 
         /** @var array<int, Absensi> $recordsByDay */
@@ -544,6 +546,9 @@ class AbsensiRekapService
                 'keterangan' => $record?->keterangan,
                 'lokasi_masuk' => $record?->lokasiMasuk?->nama_lokasi,
                 'lokasi_keluar' => $record?->lokasiKeluar?->nama_lokasi,
+                'absensi_id' => $record?->id,
+                'has_foto_masuk' => filled($record?->foto_masuk_path),
+                'has_foto_keluar' => filled($record?->foto_keluar_path),
                 'has_record' => $record !== null,
             ];
         }
