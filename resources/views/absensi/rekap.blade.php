@@ -74,7 +74,7 @@
                                     name="search"
                                     value="{{ request('search') }}"
                                     placeholder="Nama atau NIP pegawai..."
-                                    class="w-full min-h-11 pl-9 pr-4 py-2 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black placeholder:text-ttdk-neutral-400 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 transition"
+                                    class="w-full min-h-11 pl-9 pr-4 py-2 text-base sm:text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black placeholder:text-ttdk-neutral-600 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 transition"
                                 >
                             </div>
                         </div>
@@ -89,7 +89,7 @@
                             id="bulan"
                             name="bulan"
                             value="{{ $bulanInput }}"
-                            class="w-full min-h-11 py-2 px-3 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 transition"
+                            class="w-full min-h-11 py-2 px-3 text-base sm:text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 transition"
                         >
                     </div>
 
@@ -102,7 +102,7 @@
                                 <select
                                     id="unit_id"
                                     name="unit_id"
-                                    class="w-full min-h-11 appearance-none py-2 pl-3 pr-8 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 transition"
+                                    class="w-full min-h-11 appearance-none py-2 pl-3 pr-8 text-base sm:text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 transition"
                                 >
                                     <option value="">Semua Klaster</option>
                                     @foreach ($units as $unitOption)
@@ -190,12 +190,12 @@
                                     @endif
                                 </p>
                                 @if ($item->nip)
-                                    <p class="text-[11px] font-mono text-ttdk-neutral-600 mt-0.5">NIP {{ $item->nip }}</p>
+                                    <p class="text-xs font-mono text-ttdk-neutral-600 mt-0.5">NIP {{ $item->nip }}</p>
                                 @endif
                             </div>
 
                             @if ($item->shift_tim)
-                                <span class="shrink-0 inline-flex items-center rounded-full bg-ttdk-blue-100 px-2 py-0.5 text-[10px] font-bold text-ttdk-blue-700">
+                                <span class="shrink-0 inline-flex items-center rounded-full bg-ttdk-blue-100 px-2.5 py-0.5 text-xs font-bold text-ttdk-blue-700">
                                     {{ $item->shiftTimLabel() }}
                                 </span>
                             @endif
@@ -203,35 +203,35 @@
 
                         <div class="grid grid-cols-4 gap-1.5">
                             <div class="rounded-lg bg-ttdk-brand-subtle/60 px-1.5 py-1.5 text-center">
-                                <p class="text-[10px] font-semibold text-ttdk-brand-700">Hadir</p>
+                                <p class="text-xs font-semibold text-ttdk-brand-700">Hadir</p>
                                 <p class="text-xs font-bold text-ttdk-brand-700 tabular-nums">{{ $summary['hadir'] }}</p>
                             </div>
                             <div class="rounded-lg bg-ttdk-error-100/70 px-1.5 py-1.5 text-center">
-                                <p class="text-[10px] font-semibold text-ttdk-error-700">Telat</p>
+                                <p class="text-xs font-semibold text-ttdk-error-700">Telat</p>
                                 <p class="text-xs font-bold text-ttdk-error-700 tabular-nums">{{ $summary['terlambat'] }}</p>
                             </div>
                             <div class="rounded-lg bg-ttdk-warning-100 px-1.5 py-1.5 text-center">
-                                <p class="text-[10px] font-semibold text-(--ttdk-text-icon-status-warning-strong)">Cepat</p>
+                                <p class="text-xs font-semibold text-(--ttdk-text-icon-status-warning-strong)">Cepat</p>
                                 <p class="text-xs font-bold text-(--ttdk-text-icon-status-warning-strong) tabular-nums">{{ $summary['pulang_cepat'] }}</p>
                             </div>
                             <div class="rounded-lg bg-ttdk-neutral-100 px-1.5 py-1.5 text-center">
-                                <p class="text-[10px] font-semibold text-ttdk-neutral-600">Blm Plg</p>
-                                <p class="text-xs font-bold text-ttdk-neutral-700 tabular-nums">{{ $summary['belum_pulang'] }}</p>
+                                <p class="text-xs font-semibold text-ttdk-neutral-700">Blm Plg</p>
+                                <p class="text-xs font-bold text-ttdk-neutral-800 tabular-nums">{{ $summary['belum_pulang'] }}</p>
                             </div>
                             <div class="rounded-lg bg-ttdk-blue-100/60 px-1.5 py-1.5 text-center">
-                                <p class="text-[10px] font-semibold text-ttdk-blue-700">Izin</p>
+                                <p class="text-xs font-semibold text-ttdk-blue-700">Izin</p>
                                 <p class="text-xs font-bold text-ttdk-blue-700 tabular-nums">{{ $summary['izin'] }}</p>
                             </div>
                             <div class="rounded-lg bg-ttdk-blue-100/60 px-1.5 py-1.5 text-center">
-                                <p class="text-[10px] font-semibold text-ttdk-blue-700">Sakit</p>
+                                <p class="text-xs font-semibold text-ttdk-blue-700">Sakit</p>
                                 <p class="text-xs font-bold text-ttdk-blue-700 tabular-nums">{{ $summary['sakit'] }}</p>
                             </div>
                             <div class="rounded-lg bg-ttdk-blue-100/60 px-1.5 py-1.5 text-center">
-                                <p class="text-[10px] font-semibold text-ttdk-blue-700">Cuti</p>
+                                <p class="text-xs font-semibold text-ttdk-blue-700">Cuti</p>
                                 <p class="text-xs font-bold text-ttdk-blue-700 tabular-nums">{{ $summary['cuti'] }}</p>
                             </div>
                             <div class="rounded-lg bg-ttdk-blue-100/60 px-1.5 py-1.5 text-center">
-                                <p class="text-[10px] font-semibold text-ttdk-blue-700">DL</p>
+                                <p class="text-xs font-semibold text-ttdk-blue-700">DL</p>
                                 <p class="text-xs font-bold text-ttdk-blue-700 tabular-nums">{{ $summary['dinas_luar'] }}</p>
                             </div>
                         </div>

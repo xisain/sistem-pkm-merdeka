@@ -109,7 +109,7 @@
                             id="bulan"
                             name="bulan"
                             value="{{ $bulanInput }}"
-                            class="w-full min-h-11 py-2 px-3 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 transition"
+                            class="w-full min-h-11 py-2 px-3 text-base sm:text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 transition"
                         >
                     </div>
 
@@ -126,24 +126,27 @@
                     <button
                         type="button"
                         @click="viewFilter = 'semua'"
+                        :aria-pressed="(viewFilter === 'semua').toString()"
                         :class="viewFilter === 'semua' ? 'bg-ttdk-brand-700 text-white border-ttdk-brand-700' : 'bg-white text-ttdk-neutral-700 border-ttdk-neutral-200 hover:bg-ttdk-neutral-50'"
-                        class="min-h-10 px-3 py-1.5 text-xs font-semibold rounded-xl border transition-colors cursor-pointer"
+                        class="min-h-11 px-3 py-2 text-xs font-semibold rounded-xl border transition-colors cursor-pointer"
                     >
                         Semua Hari ({{ count($days) }})
                     </button>
                     <button
                         type="button"
                         @click="viewFilter = 'terisi'"
+                        :aria-pressed="(viewFilter === 'terisi').toString()"
                         :class="viewFilter === 'terisi' ? 'bg-ttdk-brand-700 text-white border-ttdk-brand-700' : 'bg-white text-ttdk-neutral-700 border-ttdk-neutral-200 hover:bg-ttdk-neutral-50'"
-                        class="min-h-10 px-3 py-1.5 text-xs font-semibold rounded-xl border transition-colors cursor-pointer"
+                        class="min-h-11 px-3 py-2 text-xs font-semibold rounded-xl border transition-colors cursor-pointer"
                     >
                         Ada Presensi / Pengajuan
                     </button>
                     <button
                         type="button"
                         @click="viewFilter = 'kinerja'"
+                        :aria-pressed="(viewFilter === 'kinerja').toString()"
                         :class="viewFilter === 'kinerja' ? 'bg-ttdk-brand-700 text-white border-ttdk-brand-700' : 'bg-white text-ttdk-neutral-700 border-ttdk-neutral-200 hover:bg-ttdk-neutral-50'"
-                        class="min-h-10 px-3 py-1.5 text-xs font-semibold rounded-xl border transition-colors cursor-pointer"
+                        class="min-h-11 px-3 py-2 text-xs font-semibold rounded-xl border transition-colors cursor-pointer"
                     >
                         Ada Kinerja Harian ({{ $summary['kinerja_terisi'] }})
                     </button>
@@ -174,11 +177,11 @@
                                 <p class="text-sm font-bold text-ttdk-black">
                                     {{ $day['day_name'] }}, {{ $day['date_label'] }}
                                 </p>
-                                <p class="text-[11px] text-ttdk-neutral-600 mt-0.5">
+                                <p class="text-xs text-ttdk-neutral-600 mt-0.5">
                                     {{ $day['schedule_label'] }}
                                 </p>
                             </div>
-                            <span class="shrink-0 inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold {{ $badgeClasses }}">
+                            <span class="shrink-0 inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold {{ $badgeClasses }}">
                                 {{ $day['status_label'] }}
                             </span>
                         </div>
@@ -186,13 +189,13 @@
                         @if ($day['masuk'] !== null || $day['keluar'] !== null || $day['kode_status'] !== null)
                             <div class="grid grid-cols-3 gap-2 text-center">
                                 <div class="rounded-xl bg-ttdk-neutral-50 border border-ttdk-neutral-100 px-2 py-1.5">
-                                    <p class="text-[10px] font-semibold text-ttdk-neutral-600">Masuk</p>
+                                    <p class="text-xs font-semibold text-ttdk-neutral-600">Masuk</p>
                                     <p class="text-xs font-bold font-mono tabular-nums text-ttdk-black mt-0.5">
                                         {{ $day['masuk'] ?? ($day['kode_status'] ?? '-') }}
                                     </p>
                                 </div>
                                 <div class="rounded-xl bg-ttdk-neutral-50 border border-ttdk-neutral-100 px-2 py-1.5">
-                                    <p class="text-[10px] font-semibold text-ttdk-neutral-600">Keluar</p>
+                                    <p class="text-xs font-semibold text-ttdk-neutral-600">Keluar</p>
                                     <p class="text-xs font-bold font-mono tabular-nums text-ttdk-black mt-0.5">
                                         @if ($day['masuk'] !== null && $day['kode_status'] !== null)
                                             {{ $day['keluar'] !== null ? "{$day['keluar']} ({$day['kode_status']})" : $day['kode_status'] }}
@@ -202,7 +205,7 @@
                                     </p>
                                 </div>
                                 <div class="rounded-xl bg-ttdk-neutral-50 border border-ttdk-neutral-100 px-2 py-1.5">
-                                    <p class="text-[10px] font-semibold text-ttdk-neutral-600">Durasi</p>
+                                    <p class="text-xs font-semibold text-ttdk-neutral-600">Durasi</p>
                                     <p class="text-xs font-bold tabular-nums text-ttdk-neutral-700 mt-0.5">
                                         {{ $day['durasi'] ?? '-' }}
                                     </p>
@@ -212,8 +215,8 @@
 
                         @if ($hasKinerja)
                             <div class="rounded-xl bg-ttdk-brand-subtle/35 border border-ttdk-brand-200/60 p-3 space-y-1">
-                                <p class="text-[11px] font-bold text-ttdk-brand-800 flex items-center gap-1.5">
-                                    <i class="fa-solid fa-clipboard-check text-[11px]" aria-hidden="true"></i>
+                                <p class="text-xs font-bold text-ttdk-brand-800 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-clipboard-check text-xs" aria-hidden="true"></i>
                                     <span>Kegiatan / Kinerja Harian</span>
                                 </p>
                                 <p class="text-xs text-ttdk-black whitespace-pre-line leading-relaxed">{{ $day['kegiatan_harian'] }}</p>
@@ -221,7 +224,7 @@
                         @endif
 
                         @if (filled($day['keterangan']))
-                            <p class="text-[11px] text-ttdk-neutral-600 bg-ttdk-neutral-50 border border-ttdk-neutral-200/70 rounded-lg px-2.5 py-1.5">
+                            <p class="text-xs text-ttdk-neutral-600 bg-ttdk-neutral-50 border border-ttdk-neutral-200/70 rounded-lg px-2.5 py-1.5">
                                 <span class="font-semibold text-ttdk-neutral-700">Keterangan:</span> {{ $day['keterangan'] }}
                             </p>
                         @endif

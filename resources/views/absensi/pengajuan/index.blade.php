@@ -77,14 +77,14 @@
                                 name="search"
                                 value="{{ request('search') }}"
                                 placeholder="Nama atau NIP..."
-                                class="w-full min-h-10 px-3 py-2 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black"
+                                class="w-full min-h-11 px-3 py-2 text-base sm:text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black placeholder:text-ttdk-neutral-600 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20"
                             >
                         </div>
                     @endif
 
                     <div>
                         <label for="jenis" class="block text-xs font-semibold text-ttdk-neutral-600 mb-1">Jenis</label>
-                        <select id="jenis" name="jenis" class="w-full min-h-10 py-2 pl-3 pr-8 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black">
+                        <select id="jenis" name="jenis" class="w-full min-h-11 py-2 pl-3 pr-8 text-base sm:text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20">
                             <option value="">Semua Jenis</option>
                             @foreach ($jenisOptions as $jenisOption)
                                 <option value="{{ $jenisOption->value }}" {{ request('jenis') === $jenisOption->value ? 'selected' : '' }}>
@@ -96,7 +96,7 @@
 
                     <div>
                         <label for="status" class="block text-xs font-semibold text-ttdk-neutral-600 mb-1">Status</label>
-                        <select id="status" name="status" class="w-full min-h-10 py-2 pl-3 pr-8 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black">
+                        <select id="status" name="status" class="w-full min-h-11 py-2 pl-3 pr-8 text-base sm:text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20">
                             <option value="">Semua Status</option>
                             @foreach ($statusOptions as $statusOption)
                                 <option value="{{ $statusOption->value }}" {{ request('status') === $statusOption->value ? 'selected' : '' }}>
@@ -107,12 +107,12 @@
                     </div>
 
                     <div class="flex items-center gap-2">
-                        <button type="submit" class="min-h-10 inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-ttdk-brand-700 rounded-xl hover:bg-ttdk-brand-800 cursor-pointer">
+                        <button type="submit" class="min-h-11 inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-ttdk-brand-700 rounded-xl hover:bg-ttdk-brand-800 cursor-pointer">
                             <i class="fa-solid fa-filter text-xs" aria-hidden="true"></i>
                             <span>Filter</span>
                         </button>
                         @if ($hasActiveFilter)
-                            <a href="{{ route("{$routePrefix}.pengajuan.index") }}" class="min-h-10 inline-flex items-center px-3.5 py-2 text-sm font-semibold text-ttdk-neutral-700 bg-ttdk-neutral-100 rounded-xl hover:bg-ttdk-neutral-200">
+                            <a href="{{ route("{$routePrefix}.pengajuan.index") }}" class="min-h-11 inline-flex items-center px-3.5 py-2 text-sm font-semibold text-ttdk-neutral-700 bg-ttdk-neutral-100 rounded-xl hover:bg-ttdk-neutral-200">
                                 Reset
                             </a>
                         @endif
@@ -136,7 +136,7 @@
                                 <p class="text-sm font-bold text-ttdk-black truncate">
                                     {{ $item->pegawai?->nama ?? $item->user?->name ?? '-' }}
                                 </p>
-                                <p class="text-xs text-ttdk-neutral-500">
+                                <p class="text-xs text-ttdk-neutral-600">
                                     {{ $item->jenis->label() }} &bull;
                                     {{ $item->tanggal_mulai->format('d/m/Y') }}
                                     @if ($item->tanggal_selesai->ne($item->tanggal_mulai))
@@ -147,17 +147,18 @@
                                     @endif
                                 </p>
                             </div>
-                            <span class="shrink-0 inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold {{ $statusBadge }}">
+                            <span class="shrink-0 inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold {{ $statusBadge }}">
                                 {{ $item->status->label() }}
                             </span>
                         </div>
-                        <p class="text-xs text-ttdk-neutral-700">{{ $item->alasan }}</p>
+                        <p class="text-xs text-ttdk-neutral-700 leading-relaxed">{{ $item->alasan }}</p>
 
                         @if ($item->lampiran_path)
                             <a
                                 href="{{ route("{$routePrefix}.pengajuan.lampiran", $item) }}"
                                 target="_blank"
-                                class="inline-flex items-center gap-1.5 text-xs font-semibold text-ttdk-brand-700 hover:underline"
+                                rel="noopener noreferrer"
+                                class="min-h-11 inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-ttdk-brand-200 bg-ttdk-brand-subtle/40 text-xs font-semibold text-ttdk-brand-700 hover:bg-ttdk-brand-subtle"
                             >
                                 <i class="fa-solid fa-paperclip" aria-hidden="true"></i>
                                 <span>Lihat Lampiran</span>
@@ -182,7 +183,7 @@
                         @endif
                     </div>
                 @empty
-                    <div class="px-5 py-12 text-center text-sm text-ttdk-neutral-500">
+                    <div class="px-5 py-12 text-center text-sm text-ttdk-neutral-600">
                         Belum ada pengajuan absensi.
                     </div>
                 @endforelse
@@ -214,7 +215,7 @@
                             <tr class="hover:bg-ttdk-neutral-50/60">
                                 <td class="px-4 py-3.5">
                                     <p class="font-semibold text-ttdk-black">{{ $item->pegawai?->nama ?? $item->user?->name ?? '-' }}</p>
-                                    <p class="text-xs text-ttdk-neutral-500">{{ $item->pegawai?->unit?->nama_unit ?? '-' }}</p>
+                                    <p class="text-xs text-ttdk-neutral-600">{{ $item->pegawai?->unit?->nama_unit ?? '-' }}</p>
                                 </td>
                                 <td class="px-4 py-3.5 whitespace-nowrap">
                                     <span class="inline-flex items-center rounded-md bg-ttdk-brand-subtle px-2 py-0.5 text-xs font-semibold text-ttdk-brand-700">
@@ -227,7 +228,7 @@
                                         @endif
                                     </p>
                                     @if ($item->jam_koreksi)
-                                        <p class="text-xs font-mono text-ttdk-neutral-500">Jam: {{ substr((string) $item->jam_koreksi, 0, 5) }} WIB</p>
+                                        <p class="text-xs font-mono text-ttdk-neutral-600">Jam: {{ substr((string) $item->jam_koreksi, 0, 5) }} WIB</p>
                                     @endif
                                 </td>
                                 <td class="px-4 py-3.5 text-xs text-ttdk-neutral-700 max-w-sm">
@@ -248,7 +249,7 @@
                                         {{ $item->status->label() }}
                                     </span>
                                     @if ($item->pemroses)
-                                        <p class="text-[11px] text-ttdk-neutral-500 mt-1">oleh {{ $item->pemroses->name }}</p>
+                                        <p class="text-xs text-ttdk-neutral-600 mt-1">oleh {{ $item->pemroses->name }}</p>
                                     @endif
                                     @if ($item->catatan_penyetuju)
                                         <p class="text-[11px] text-ttdk-neutral-600 mt-0.5">{{ $item->catatan_penyetuju }}</p>
@@ -287,7 +288,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="{{ $canApprove ? 5 : 4 }}" class="px-5 py-14 text-center text-sm text-ttdk-neutral-500">
+                                <td colspan="{{ $canApprove ? 5 : 4 }}" class="px-5 py-14 text-center text-sm text-ttdk-neutral-600">
                                     Belum ada pengajuan absensi.
                                 </td>
                             </tr>

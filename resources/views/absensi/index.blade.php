@@ -15,6 +15,7 @@
         class="mx-auto px-0 sm:px-2 lg:px-4 py-2 sm:py-4 pb-24 md:pb-6 space-y-4 sm:space-y-6"
         x-data="{
             filterOpen: @js($hasActiveFilter),
+            lastTrigger: null,
             fotoModalOpen: false,
             fotoModalTitle: '',
             fotoModalUrl: '',
@@ -22,14 +23,26 @@
             kegiatanModalTitle: '',
             kegiatanModalText: '',
             openFoto(url, title) {
+                this.lastTrigger = document.activeElement;
                 this.fotoModalUrl = url;
                 this.fotoModalTitle = title;
                 this.fotoModalOpen = true;
+                this.$nextTick(() => this.$refs.fotoCloseBtn?.focus());
+            },
+            closeFoto() {
+                this.fotoModalOpen = false;
+                this.$nextTick(() => this.lastTrigger?.focus?.());
             },
             openKegiatan(text, title) {
+                this.lastTrigger = document.activeElement;
                 this.kegiatanModalText = text;
                 this.kegiatanModalTitle = title;
                 this.kegiatanModalOpen = true;
+                this.$nextTick(() => this.$refs.kegiatanCloseBtn?.focus());
+            },
+            closeKegiatan() {
+                this.kegiatanModalOpen = false;
+                this.$nextTick(() => this.lastTrigger?.focus?.());
             }
         }"
     >
@@ -82,7 +95,7 @@
                                     name="search"
                                     value="{{ request('search') }}"
                                     placeholder="Nama atau NIP pegawai..."
-                                    class="w-full min-h-11 pl-9 pr-4 py-2 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black placeholder:text-ttdk-neutral-400 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 transition"
+                                    class="w-full min-h-11 pl-9 pr-4 py-2 text-base sm:text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black placeholder:text-ttdk-neutral-600 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 transition"
                                 >
                             </div>
                         </div>
@@ -95,7 +108,7 @@
                                 <select
                                     id="unit_id"
                                     name="unit_id"
-                                    class="w-full min-h-11 appearance-none py-2 pl-3 pr-8 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 transition"
+                                    class="w-full min-h-11 appearance-none py-2 pl-3 pr-8 text-base sm:text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 transition"
                                 >
                                     <option value="">Semua Klaster</option>
                                     @foreach ($units as $unitOption)
@@ -123,7 +136,7 @@
                             id="tanggal_dari"
                             name="tanggal_dari"
                             value="{{ request('tanggal_dari') }}"
-                            class="w-full min-h-11 py-2 px-3 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 transition"
+                            class="w-full min-h-11 py-2 px-3 text-base sm:text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 transition"
                         >
                     </div>
 
@@ -136,7 +149,7 @@
                             id="tanggal_sampai"
                             name="tanggal_sampai"
                             value="{{ request('tanggal_sampai') }}"
-                            class="w-full min-h-11 py-2 px-3 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 transition"
+                            class="w-full min-h-11 py-2 px-3 text-base sm:text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 transition"
                         >
                     </div>
 
@@ -181,39 +194,39 @@
                                 @if ($item->is_anomali)
                                     <span
                                         title="{{ $item->catatan_anomali }}"
-                                        class="inline-flex items-center gap-1 rounded-full bg-ttdk-warning-100 px-2 py-1 text-[10px] font-bold text-(--ttdk-text-icon-status-warning-strong)"
+                                        class="inline-flex items-center gap-1 rounded-full bg-ttdk-warning-100 px-2.5 py-1 text-xs font-bold text-(--ttdk-text-icon-status-warning-strong)"
                                     >
                                         <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
                                         <span>Anomali</span>
                                     </span>
                                 @endif
-                                <span class="inline-flex items-center rounded-full bg-ttdk-brand-subtle px-2.5 py-1 text-[11px] font-semibold text-ttdk-brand-700">
+                                <span class="inline-flex items-center rounded-full bg-ttdk-brand-subtle px-2.5 py-1 text-xs font-semibold text-ttdk-brand-700">
                                     {{ $item->status }}
                                 </span>
                             </div>
                         </div>
 
                         @if ($item->is_anomali && $item->catatan_anomali)
-                            <p class="text-[11px] text-(--ttdk-text-icon-status-warning-strong) bg-ttdk-warning-100/60 rounded-lg px-2.5 py-1.5">
+                            <p class="text-xs text-(--ttdk-text-icon-status-warning-strong) bg-ttdk-warning-100/60 rounded-lg px-2.5 py-1.5">
                                 {{ $item->catatan_anomali }}
                             </p>
                         @endif
 
                         <div class="grid grid-cols-3 gap-2 rounded-xl bg-ttdk-neutral-50/80 border border-ttdk-neutral-100 p-2.5 text-center">
                             <div>
-                                <p class="text-[10px] font-semibold uppercase text-ttdk-neutral-600">Masuk</p>
+                                <p class="text-xs font-semibold uppercase text-ttdk-neutral-600">Masuk</p>
                                 <p class="text-xs font-bold text-ttdk-brand-700 tabular-nums mt-0.5">
                                     {{ $item->jam_masuk ? substr((string) $item->jam_masuk, 0, 5) : '--:--' }}
                                 </p>
                             </div>
                             <div>
-                                <p class="text-[10px] font-semibold uppercase text-ttdk-neutral-600">Keluar</p>
+                                <p class="text-xs font-semibold uppercase text-ttdk-neutral-600">Keluar</p>
                                 <p class="text-xs font-bold text-ttdk-neutral-800 tabular-nums mt-0.5">
                                     {{ $item->jam_keluar ? substr((string) $item->jam_keluar, 0, 5) : '--:--' }}
                                 </p>
                             </div>
                             <div>
-                                <p class="text-[10px] font-semibold uppercase text-ttdk-neutral-600">Durasi</p>
+                                <p class="text-xs font-semibold uppercase text-ttdk-neutral-600">Durasi</p>
                                 <p class="text-xs font-bold text-ttdk-neutral-700 tabular-nums mt-0.5">
                                     {{ $item->durasiKerja() ?? '-' }}
                                 </p>
@@ -221,15 +234,15 @@
                         </div>
 
                         @if ($item->kegiatan_harian)
-                            <div class="rounded-xl bg-ttdk-neutral-50 border border-ttdk-neutral-100 px-3 py-2 flex items-start justify-between gap-2">
+                            <div class="rounded-xl bg-ttdk-neutral-50 border border-ttdk-neutral-100 px-3 py-2.5 flex items-center justify-between gap-2.5">
                                 <div class="min-w-0">
-                                    <p class="text-[10px] font-semibold uppercase tracking-wide text-ttdk-neutral-600">Kinerja Harian</p>
+                                    <p class="text-xs font-semibold uppercase tracking-wide text-ttdk-neutral-600">Kinerja Harian</p>
                                     <p class="text-xs text-ttdk-neutral-800 line-clamp-2 mt-0.5">{{ $item->kegiatan_harian }}</p>
                                 </div>
                                 <button
                                     type="button"
                                     @click="openKegiatan(@js($item->kegiatan_harian), @js('Kinerja Harian — ' . ($item->pegawai?->nama ?? $item->user?->name ?? '') . ' (' . $item->tanggal->locale('id')->translatedFormat('d M Y') . ')'))"
-                                    class="min-h-8 shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-ttdk-neutral-200 bg-white text-[11px] font-semibold text-ttdk-brand-700 hover:bg-ttdk-brand-subtle cursor-pointer"
+                                    class="min-h-11 shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-brand-700 hover:bg-ttdk-brand-subtle cursor-pointer"
                                 >
                                     <i class="fa-solid fa-clipboard-list" aria-hidden="true"></i>
                                     <span>Detail</span>
@@ -237,19 +250,19 @@
                             </div>
                         @endif
 
-                        <div class="flex items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
                             <p class="text-xs text-ttdk-neutral-600 flex items-center gap-1.5 min-w-0">
-                                <i class="fa-solid fa-location-dot text-[11px] text-ttdk-brand-600 shrink-0" aria-hidden="true"></i>
+                                <i class="fa-solid fa-location-dot text-xs text-ttdk-brand-700 shrink-0" aria-hidden="true"></i>
                                 <span class="truncate">{{ $item->lokasiMasuk?->nama_lokasi ?? 'Area Fleksibel' }}</span>
                             </p>
 
                             @if ($item->foto_masuk_path || $item->foto_keluar_path)
-                                <div class="flex items-center gap-1.5 shrink-0">
+                                <div class="flex items-center gap-2 shrink-0">
                                     @if ($item->foto_masuk_path)
                                         <button
                                             type="button"
                                             @click="openFoto(@js(route("{$routePrefix}.foto", [$item, 'masuk'])), 'Foto Selfie Masuk')"
-                                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-ttdk-neutral-200 bg-white text-[11px] font-semibold text-ttdk-brand-700 hover:bg-ttdk-brand-subtle cursor-pointer"
+                                            class="min-h-11 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-brand-700 hover:bg-ttdk-brand-subtle cursor-pointer"
                                         >
                                             <i class="fa-solid fa-image" aria-hidden="true"></i>
                                             <span>Masuk</span>
@@ -259,7 +272,7 @@
                                         <button
                                             type="button"
                                             @click="openFoto(@js(route("{$routePrefix}.foto", [$item, 'keluar'])), 'Foto Selfie Keluar')"
-                                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-ttdk-neutral-200 bg-white text-[11px] font-semibold text-ttdk-neutral-700 hover:bg-ttdk-neutral-50 cursor-pointer"
+                                            class="min-h-11 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-neutral-700 hover:bg-ttdk-neutral-50 cursor-pointer"
                                         >
                                             <i class="fa-solid fa-image" aria-hidden="true"></i>
                                             <span>Keluar</span>
@@ -434,21 +447,25 @@
         {{-- Modal Preview Foto Selfie --}}
         <div
             x-show="fotoModalOpen"
+            x-cloak
             x-transition.opacity
-            @keydown.escape.window="fotoModalOpen = false"
+            @keydown.escape.window="if (fotoModalOpen) closeFoto()"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="foto-modal-title"
             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ttdk-black/60"
-            style="display: none;"
         >
             <div
-                @click.outside="fotoModalOpen = false"
+                @click.outside="closeFoto()"
                 class="w-full max-w-md rounded-2xl bg-white shadow-xl border border-ttdk-neutral-100 overflow-hidden"
             >
-                <div class="flex items-center justify-between px-4 py-3 border-b border-ttdk-neutral-100 bg-ttdk-neutral-50">
-                    <h3 class="text-sm font-bold text-ttdk-black truncate" x-text="fotoModalTitle"></h3>
+                <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-ttdk-neutral-100 bg-ttdk-neutral-50">
+                    <h3 id="foto-modal-title" class="text-sm font-bold text-ttdk-black truncate" x-text="fotoModalTitle"></h3>
                     <button
                         type="button"
-                        @click="fotoModalOpen = false"
-                        class="w-8 h-8 rounded-lg flex items-center justify-center text-ttdk-neutral-600 hover:bg-ttdk-neutral-200 cursor-pointer"
+                        x-ref="fotoCloseBtn"
+                        @click="closeFoto()"
+                        class="min-w-11 min-h-11 rounded-xl flex items-center justify-center text-ttdk-neutral-700 hover:bg-ttdk-neutral-200 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-700"
                         aria-label="Tutup pratinjau foto"
                     >
                         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
@@ -463,21 +480,25 @@
         {{-- Modal Detail Kinerja Harian --}}
         <div
             x-show="kegiatanModalOpen"
+            x-cloak
             x-transition.opacity
-            @keydown.escape.window="kegiatanModalOpen = false"
+            @keydown.escape.window="if (kegiatanModalOpen) closeKegiatan()"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="kegiatan-modal-title"
             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ttdk-black/60"
-            style="display: none;"
         >
             <div
-                @click.outside="kegiatanModalOpen = false"
+                @click.outside="closeKegiatan()"
                 class="w-full max-w-lg rounded-2xl bg-white shadow-xl border border-ttdk-neutral-100 overflow-hidden"
             >
                 <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-ttdk-neutral-100 bg-ttdk-neutral-50">
-                    <h3 class="text-sm font-bold text-ttdk-black truncate" x-text="kegiatanModalTitle"></h3>
+                    <h3 id="kegiatan-modal-title" class="text-sm font-bold text-ttdk-black truncate" x-text="kegiatanModalTitle"></h3>
                     <button
                         type="button"
-                        @click="kegiatanModalOpen = false"
-                        class="min-w-9 min-h-9 rounded-lg flex items-center justify-center text-ttdk-neutral-600 hover:bg-ttdk-neutral-200 cursor-pointer shrink-0"
+                        x-ref="kegiatanCloseBtn"
+                        @click="closeKegiatan()"
+                        class="min-w-11 min-h-11 rounded-xl flex items-center justify-center text-ttdk-neutral-700 hover:bg-ttdk-neutral-200 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-700"
                         aria-label="Tutup detail kinerja harian"
                     >
                         <i class="fa-solid fa-xmark" aria-hidden="true"></i>

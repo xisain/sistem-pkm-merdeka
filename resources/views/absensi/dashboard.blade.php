@@ -233,7 +233,7 @@
                         <div data-wizard-step="1" class="space-y-4 pt-1">
                             <div class="flex items-start justify-between gap-3">
                                 <div class="space-y-1">
-                                    <h2 class="text-base sm:text-lg font-extrabold text-ttdk-black">
+                                    <h2 data-step-heading tabindex="-1" class="text-base sm:text-lg font-extrabold text-ttdk-black focus:outline-none">
                                         1. Ambil Foto Wajah
                                     </h2>
                                     <p class="text-sm text-ttdk-neutral-700 leading-relaxed">
@@ -288,6 +288,15 @@
 
                                 <button
                                     type="button"
+                                    id="btn-close-camera"
+                                    class="hidden w-full min-h-12 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-ttdk-neutral-300 bg-white text-sm font-bold text-ttdk-neutral-800 hover:bg-ttdk-neutral-50 transition cursor-pointer motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-700"
+                                >
+                                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                                    <span>Tutup Kamera</span>
+                                </button>
+
+                                <button
+                                    type="button"
                                     id="btn-retake-selfie"
                                     class="hidden w-full min-h-12 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-ttdk-neutral-300 bg-white text-sm font-bold text-ttdk-black hover:bg-ttdk-neutral-50 transition cursor-pointer motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-700"
                                 >
@@ -312,7 +321,7 @@
                         {{-- LANGKAH 2: CEK LOKASI ANDA --}}
                         <div data-wizard-step="2" class="hidden space-y-4 pt-1">
                             <div class="space-y-1">
-                                <h2 class="text-base sm:text-lg font-extrabold text-ttdk-black">
+                                <h2 data-step-heading tabindex="-1" class="text-base sm:text-lg font-extrabold text-ttdk-black focus:outline-none">
                                     2. Cek Lokasi Anda
                                 </h2>
                                 <p class="text-sm text-ttdk-neutral-700 leading-relaxed">
@@ -360,7 +369,7 @@
                         @if ($isKeluarMode)
                             <div data-wizard-step="3" class="hidden space-y-4 pt-1">
                                 <div class="space-y-1">
-                                    <h2 class="text-base sm:text-lg font-extrabold text-ttdk-black">
+                                    <h2 data-step-heading tabindex="-1" class="text-base sm:text-lg font-extrabold text-ttdk-black focus:outline-none">
                                         3. Tulis Kegiatan Hari Ini
                                     </h2>
                                     <p class="text-sm text-ttdk-neutral-700 leading-relaxed">
@@ -370,7 +379,7 @@
 
                                 <div class="space-y-2">
                                     <label for="input-kegiatan-harian" class="block text-sm font-bold text-ttdk-black">
-                                        Kegiatan Hari Ini <span class="text-ttdk-error-600">*</span>
+                                        Kegiatan Hari Ini <span class="text-ttdk-error-700" aria-hidden="true">*</span><span class="sr-only"> (wajib diisi)</span>
                                     </label>
                                     <textarea
                                         id="input-kegiatan-harian"
@@ -379,11 +388,12 @@
                                         minlength="10"
                                         maxlength="2000"
                                         required
+                                        aria-describedby="kegiatan-hint kegiatan-char-count"
                                         placeholder="Contoh: Melayani pasien di loket pendaftaran dan mencatat laporan kunjungan harian."
                                         class="w-full scroll-mb-36 px-4 py-3 text-base border border-ttdk-neutral-300 rounded-xl bg-white text-ttdk-black placeholder:text-ttdk-neutral-600 focus:border-ttdk-brand-700 focus:outline-none focus:ring-2 focus:ring-ttdk-brand-700/25"
                                     ></textarea>
                                     <div class="flex items-center justify-between gap-2 text-xs sm:text-sm">
-                                        <span id="kegiatan-hint" class="font-semibold text-ttdk-neutral-600">
+                                        <span id="kegiatan-hint" aria-live="polite" class="font-semibold text-ttdk-neutral-600">
                                             Minimal 10 huruf
                                         </span>
                                         <span id="kegiatan-char-count" class="font-mono font-semibold text-ttdk-neutral-600 tabular-nums">
@@ -418,7 +428,7 @@
                         {{-- LANGKAH TERAKHIR: PERIKSA & KIRIM --}}
                         <div data-wizard-step="{{ $totalSteps }}" class="hidden space-y-4 pt-1">
                             <div class="space-y-1">
-                                <h2 class="text-base sm:text-lg font-extrabold text-ttdk-black">
+                                <h2 data-step-heading tabindex="-1" class="text-base sm:text-lg font-extrabold text-ttdk-black focus:outline-none">
                                     {{ $totalSteps }}. Periksa dan Kirim {{ $isKeluarMode ? 'Absen Keluar' : 'Absen Masuk' }}
                                 </h2>
                                 <p class="text-sm text-ttdk-neutral-700 leading-relaxed">
@@ -690,6 +700,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     const FACE_API_MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model';
+    const FACE_MODEL_TIMEOUT_MS = 5000;
     const FACE_HOLD_DURATION_MS = 1200;
     const FACE_DETECT_INTERVAL_MS = 220;
 
@@ -721,32 +732,34 @@ document.addEventListener('DOMContentLoaded', function () {
     const serverOffsetMs = serverNowMs - Date.now();
     const serverClockEl = document.getElementById('server-clock');
     const dateEl = document.getElementById('current-date');
+    const clockTimeFormatter = new Intl.DateTimeFormat('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+    });
+    const clockDateFormatter = new Intl.DateTimeFormat('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+    });
 
     function updateClock() {
         const now = new Date(Date.now() + serverOffsetMs);
-        const formattedTime = new Intl.DateTimeFormat('id-ID', {
-            timeZone: 'Asia/Jakarta',
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: false,
-        }).format(now).replaceAll('.', ':');
+        const formattedTime = clockTimeFormatter.format(now).replaceAll('.', ':');
 
         if (serverClockEl) {
             serverClockEl.textContent = `${formattedTime} WIB`;
         }
         if (dateEl) {
-            dateEl.textContent = new Intl.DateTimeFormat('id-ID', {
-                timeZone: 'Asia/Jakarta',
-                weekday: 'long',
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric',
-            }).format(now);
+            dateEl.textContent = clockDateFormatter.format(now);
         }
     }
 
     updateClock();
-    setInterval(updateClock, 1000);
+    setInterval(updateClock, 15000);
 
     const wizardRoot = document.getElementById('presensi-wizard');
     if (!wizardRoot) {
@@ -810,6 +823,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const selfieError = document.getElementById('selfie-error');
     const btnStartCamera = document.getElementById('btn-start-camera');
     const btnCaptureSelfie = document.getElementById('btn-capture-selfie');
+    const btnCloseCamera = document.getElementById('btn-close-camera');
     const btnRetakeSelfie = document.getElementById('btn-retake-selfie');
 
     function isSelfieReady() {
@@ -857,7 +871,34 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    function goToStep(targetStep) {
+    function syncStepIndicatorAccessibility() {
+        const maxReachable = getMaxReachableStep();
+        stepIndicators.forEach((btn) => {
+            const indicatorStep = Number(btn.getAttribute('data-step-indicator'));
+            const isReachable = indicatorStep <= maxReachable;
+            const baseClass = 'min-h-11 px-3 py-2 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center text-center transition motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-700';
+
+            if (indicatorStep === state.currentStep) {
+                btn.className = `${baseClass} bg-ttdk-brand-700 border-ttdk-brand-700 text-white cursor-pointer`;
+                btn.setAttribute('aria-current', 'step');
+                btn.removeAttribute('aria-disabled');
+            } else if (indicatorStep < state.currentStep) {
+                btn.className = `${baseClass} bg-ttdk-brand-subtle border-ttdk-brand-200 text-ttdk-brand-700 cursor-pointer`;
+                btn.removeAttribute('aria-current');
+                btn.removeAttribute('aria-disabled');
+            } else if (isReachable) {
+                btn.className = `${baseClass} bg-white border-ttdk-neutral-200 text-ttdk-neutral-700 cursor-pointer`;
+                btn.removeAttribute('aria-current');
+                btn.removeAttribute('aria-disabled');
+            } else {
+                btn.className = `${baseClass} bg-white border-ttdk-neutral-200 text-ttdk-neutral-600 opacity-55 cursor-not-allowed`;
+                btn.removeAttribute('aria-current');
+                btn.setAttribute('aria-disabled', 'true');
+            }
+        });
+    }
+
+    function goToStep(targetStep, shouldFocusHeading = false) {
         const clamped = Math.max(1, Math.min(state.totalSteps, targetStep));
         if (clamped !== 1) {
             if (state.cameraStream && !state.selfieDataUrl) {
@@ -868,26 +909,17 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         state.currentStep = clamped;
 
+        let activePanel = null;
         stepPanels.forEach((panel) => {
             const panelStep = Number(panel.getAttribute('data-wizard-step'));
-            panel.classList.toggle('hidden', panelStep !== clamped);
-        });
-
-        stepIndicators.forEach((btn) => {
-            const indicatorStep = Number(btn.getAttribute('data-step-indicator'));
-            const baseClass = 'min-h-11 px-3 py-2 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center text-center transition cursor-pointer motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-700';
-
-            if (indicatorStep === clamped) {
-                btn.className = `${baseClass} bg-ttdk-brand-700 border-ttdk-brand-700 text-white`;
-                btn.setAttribute('aria-current', 'step');
-            } else if (indicatorStep < clamped) {
-                btn.className = `${baseClass} bg-ttdk-brand-subtle border-ttdk-brand-200 text-ttdk-brand-700`;
-                btn.removeAttribute('aria-current');
-            } else {
-                btn.className = `${baseClass} bg-white border-ttdk-neutral-200 text-ttdk-neutral-600`;
-                btn.removeAttribute('aria-current');
+            const isActive = panelStep === clamped;
+            panel.classList.toggle('hidden', !isActive);
+            if (isActive) {
+                activePanel = panel;
             }
         });
+
+        syncStepIndicatorAccessibility();
 
         if (wizardStepCounter) {
             wizardStepCounter.textContent = `Langkah ${clamped} dari ${state.totalSteps}`;
@@ -903,6 +935,13 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         syncButtons();
+
+        if (shouldFocusHeading && activePanel) {
+            const heading = activePanel.querySelector('[data-step-heading]');
+            if (heading) {
+                heading.focus({ preventScroll: true });
+            }
+        }
     }
 
     function clearFaceOverlay() {
@@ -950,9 +989,13 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
+        const rootStyles = getComputedStyle(document.documentElement);
+        const validStroke = rootStyles.getPropertyValue('--ttdk-color-green-500').trim() || '#3cc14e';
+        const warnStroke = rootStyles.getPropertyValue('--ttdk-color-yellow-500').trim() || '#eebb04';
+
         ctx.clearRect(0, 0, selfieOverlay.width, selfieOverlay.height);
         ctx.lineWidth = Math.max(3, Math.round(selfieOverlay.width * 0.006));
-        ctx.strokeStyle = isValid ? '#10b981' : '#f59e0b';
+        ctx.strokeStyle = isValid ? validStroke : warnStroke;
 
         boxes.forEach((box) => {
             const radius = 14;
@@ -1010,7 +1053,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 });
         }
 
-        return state.faceModelPromise;
+        const timeoutPromise = new Promise((resolve) => {
+            setTimeout(() => resolve(false), FACE_MODEL_TIMEOUT_MS);
+        });
+
+        return Promise.race([state.faceModelPromise, timeoutPromise]);
     }
 
     function stopCameraStream() {
@@ -1139,7 +1186,8 @@ document.addEventListener('DOMContentLoaded', function () {
             selfieVideo.classList.remove('hidden');
             selfieSnapshot.classList.add('hidden');
             btnStartCamera.classList.add('hidden');
-            btnCaptureSelfie.classList.add('hidden');
+            btnCaptureSelfie.classList.remove('hidden');
+            btnCloseCamera?.classList.remove('hidden');
             btnRetakeSelfie.classList.add('hidden');
 
             if (selfieOverlay) {
@@ -1223,6 +1271,7 @@ document.addEventListener('DOMContentLoaded', function () {
         selfieSnapshot.src = dataUrl;
         selfieSnapshot.classList.remove('hidden');
         btnCaptureSelfie.classList.add('hidden');
+        btnCloseCamera?.classList.add('hidden');
         btnRetakeSelfie.classList.remove('hidden');
 
         selfieBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-lg shrink-0 bg-ttdk-success-100 text-ttdk-success-700 border border-ttdk-success-500/30';
@@ -1238,6 +1287,7 @@ document.addEventListener('DOMContentLoaded', function () {
         selfieSnapshot.classList.add('hidden');
         btnStartCamera.classList.remove('hidden');
         btnCaptureSelfie.classList.add('hidden');
+        btnCloseCamera?.classList.add('hidden');
         btnRetakeSelfie.classList.add('hidden');
         selfieBadge.className = `text-xs font-bold px-2.5 py-1 rounded-lg shrink-0 ${
             state.wajibSelfie
@@ -1299,6 +1349,8 @@ document.addEventListener('DOMContentLoaded', function () {
         if (btnKeluar) {
             btnKeluar.disabled = state.loading || !state.locationValid || !selfieReady || !kegiatanReady || !state.sudahMasuk || state.sudahKeluar;
         }
+
+        syncStepIndicatorAccessibility();
     }
 
     function setLocationStatus(type, title, description) {
@@ -1590,20 +1642,26 @@ document.addEventListener('DOMContentLoaded', function () {
     // Pengikatan Event
     btnStartCamera.addEventListener('click', startCamera);
     btnCaptureSelfie.addEventListener('click', captureSelfie);
+    btnCloseCamera?.addEventListener('click', () => {
+        resetSelfieState();
+        setSelfieError(null);
+        syncButtons();
+        btnStartCamera.focus();
+    });
     btnRetakeSelfie.addEventListener('click', startCamera);
     window.addEventListener('pagehide', stopCameraStream);
 
     btnStep1Next.addEventListener('click', () => {
         if (isSelfieReady()) {
-            goToStep(2);
+            goToStep(2, true);
         }
     });
 
     btnCheckLocation.addEventListener('click', checkLocation);
-    btnStep2Prev.addEventListener('click', () => goToStep(1));
+    btnStep2Prev.addEventListener('click', () => goToStep(1, true));
     btnStep2Next.addEventListener('click', () => {
         if (state.locationValid) {
-            goToStep(3);
+            goToStep(3, true);
         }
     });
 
@@ -1621,34 +1679,40 @@ document.addEventListener('DOMContentLoaded', function () {
             if (len >= 10) {
                 kegiatanHint.textContent = 'Sudah siap dikirim';
                 kegiatanHint.className = 'font-bold text-ttdk-success-700';
+                inputKegiatanHarian.removeAttribute('aria-invalid');
             } else {
                 kegiatanHint.textContent = `Minimal 10 huruf (kurang ${Math.max(0, 10 - len)} lagi)`;
                 kegiatanHint.className = 'font-semibold text-ttdk-neutral-600';
+                if (len > 0) {
+                    inputKegiatanHarian.setAttribute('aria-invalid', 'true');
+                } else {
+                    inputKegiatanHarian.removeAttribute('aria-invalid');
+                }
             }
             syncButtons();
         });
     }
 
     if (btnStep3KeluarPrev) {
-        btnStep3KeluarPrev.addEventListener('click', () => goToStep(2));
+        btnStep3KeluarPrev.addEventListener('click', () => goToStep(2, true));
     }
     if (btnStep3KeluarNext) {
         btnStep3KeluarNext.addEventListener('click', () => {
             if (isKegiatanReady()) {
-                goToStep(4);
+                goToStep(4, true);
             }
         });
     }
 
     btnConfirmPrev.addEventListener('click', () => {
-        goToStep(state.totalSteps - 1);
+        goToStep(state.totalSteps - 1, true);
     });
 
     stepIndicators.forEach((btn) => {
         btn.addEventListener('click', () => {
             const target = Number(btn.getAttribute('data-step-indicator'));
             if (target <= getMaxReachableStep()) {
-                goToStep(target);
+                goToStep(target, true);
             }
         });
     });

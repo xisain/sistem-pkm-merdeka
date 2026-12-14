@@ -16,7 +16,16 @@
 
     <div
         class="max-w-7xl mx-auto px-0 sm:px-2 lg:px-4 py-1 sm:py-4 pb-24 md:pb-6 space-y-3 sm:space-y-6"
-        x-data="{ mobileTab: @js($defaultMobileTab) }"
+        x-data="{
+            mobileTab: @js($defaultMobileTab),
+            tabs: ['jadwal', 'keamanan', 'shift'],
+            switchTabByOffset(offset) {
+                const idx = this.tabs.indexOf(this.mobileTab);
+                const next = this.tabs[(idx + offset + this.tabs.length) % this.tabs.length];
+                this.mobileTab = next;
+                this.$nextTick(() => document.getElementById('tab-' + next)?.focus());
+            }
+        }"
     >
         @include('components.flash-alerts')
 
@@ -32,34 +41,49 @@
         </div>
 
         {{-- Mobile Segmented Tab Bar --}}
-        <div class="md:hidden grid grid-cols-3 gap-1 rounded-xl bg-white border border-ttdk-neutral-200 p-1 shadow-ttdk-sm" role="tablist" aria-label="Kategori Pengaturan Absensi">
+        <div
+            class="md:hidden grid grid-cols-3 gap-1 rounded-xl bg-white border border-ttdk-neutral-200 p-1 shadow-ttdk-sm"
+            role="tablist"
+            aria-label="Kategori Pengaturan Absensi"
+            @keydown.arrow-right.prevent="switchTabByOffset(1)"
+            @keydown.arrow-left.prevent="switchTabByOffset(-1)"
+        >
             <button
                 type="button"
+                id="tab-jadwal"
                 role="tab"
-                :aria-selected="mobileTab === 'jadwal'"
+                aria-controls="panel-jadwal"
+                :aria-selected="(mobileTab === 'jadwal').toString()"
+                :tabindex="mobileTab === 'jadwal' ? 0 : -1"
                 @click="mobileTab = 'jadwal'"
-                class="min-h-10 px-2 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
-                :class="mobileTab === 'jadwal' ? 'bg-ttdk-brand-700 text-white' : 'text-ttdk-neutral-600'"
+                class="min-h-11 px-2 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                :class="mobileTab === 'jadwal' ? 'bg-ttdk-brand-700 text-white' : 'text-ttdk-neutral-700'"
             >
                 Jam Kerja
             </button>
             <button
                 type="button"
+                id="tab-keamanan"
                 role="tab"
-                :aria-selected="mobileTab === 'keamanan'"
+                aria-controls="panel-keamanan"
+                :aria-selected="(mobileTab === 'keamanan').toString()"
+                :tabindex="mobileTab === 'keamanan' ? 0 : -1"
                 @click="mobileTab = 'keamanan'"
-                class="min-h-10 px-2 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
-                :class="mobileTab === 'keamanan' ? 'bg-ttdk-brand-700 text-white' : 'text-ttdk-neutral-600'"
+                class="min-h-11 px-2 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                :class="mobileTab === 'keamanan' ? 'bg-ttdk-brand-700 text-white' : 'text-ttdk-neutral-700'"
             >
                 Keamanan
             </button>
             <button
                 type="button"
+                id="tab-shift"
                 role="tab"
-                :aria-selected="mobileTab === 'shift'"
+                aria-controls="panel-shift"
+                :aria-selected="(mobileTab === 'shift').toString()"
+                :tabindex="mobileTab === 'shift' ? 0 : -1"
                 @click="mobileTab = 'shift'"
-                class="min-h-10 px-2 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
-                :class="mobileTab === 'shift' ? 'bg-ttdk-brand-700 text-white' : 'text-ttdk-neutral-600'"
+                class="min-h-11 px-2 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                :class="mobileTab === 'shift' ? 'bg-ttdk-brand-700 text-white' : 'text-ttdk-neutral-700'"
             >
                 Shift Tim
             </button>
@@ -75,7 +99,7 @@
                     <h2 class="text-sm sm:text-base font-bold text-ttdk-black">
                         Konfigurasi Jam Kerja &amp; Keamanan
                     </h2>
-                    <p class="text-xs text-ttdk-neutral-500 mt-0.5">
+                    <p class="text-xs text-ttdk-neutral-600 mt-0.5">
                         Pulang cepat tetap diperbolehkan dan otomatis ditandai pada rekap absensi bulanan.
                     </p>
                 </div>
@@ -93,7 +117,7 @@
                 @csrf
                 @method('PUT')
 
-                <div x-show="mobileTab === 'jadwal'" class="md:block! space-y-5 sm:space-y-6">
+                <div id="panel-jadwal" role="tabpanel" aria-labelledby="tab-jadwal" x-show="mobileTab === 'jadwal'" class="md:block! space-y-5 sm:space-y-6">
                 <div class="rounded-xl border border-ttdk-brand-100 bg-ttdk-brand-subtle/40 p-3.5 sm:p-4 text-xs text-ttdk-neutral-700 space-y-1.5">
                     <p class="font-bold text-ttdk-brand-800">
                         <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>
@@ -110,7 +134,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div>
                         <label for="jam_masuk" class="block text-xs font-semibold text-ttdk-neutral-700 mb-1.5">
-                            Jam Masuk Standar <span class="text-ttdk-error-500">*</span>
+                            Jam Masuk Standar <span class="text-ttdk-error-700">*</span>
                         </label>
                         <input
                             type="time"
@@ -118,16 +142,16 @@
                             name="jam_masuk"
                             value="{{ old('jam_masuk', $pengaturan->formatShortTime($pengaturan->jam_masuk)) }}"
                             required
-                            class="w-full min-h-11 px-3 py-2 text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('jam_masuk') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                            class="w-full min-h-11 px-3 py-2 text-base sm:text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('jam_masuk') ? 'border-ttdk-error-700' : 'border-ttdk-neutral-200' }}"
                         >
                         @error('jam_masuk')
-                            <p class="mt-1 text-xs text-ttdk-error-500">{{ $message }}</p>
+                            <p class="mt-1 text-xs text-ttdk-error-700">{{ $message }}</p>
                         @enderror
                     </div>
 
                     <div>
                         <label for="toleransi_terlambat_menit" class="block text-xs font-semibold text-ttdk-neutral-700 mb-1.5">
-                            Toleransi Terlambat (Menit) <span class="text-ttdk-error-500">*</span>
+                            Toleransi Terlambat (Menit) <span class="text-ttdk-error-700">*</span>
                         </label>
                         <input
                             type="number"
@@ -137,10 +161,10 @@
                             max="240"
                             value="{{ old('toleransi_terlambat_menit', $pengaturan->toleransi_terlambat_menit) }}"
                             required
-                            class="w-full min-h-11 px-3 py-2 text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('toleransi_terlambat_menit') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                            class="w-full min-h-11 px-3 py-2 text-base sm:text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('toleransi_terlambat_menit') ? 'border-ttdk-error-700' : 'border-ttdk-neutral-200' }}"
                         >
                         @error('toleransi_terlambat_menit')
-                            <p class="mt-1 text-xs text-ttdk-error-500">{{ $message }}</p>
+                            <p class="mt-1 text-xs text-ttdk-error-700">{{ $message }}</p>
                         @enderror
                     </div>
 
@@ -153,10 +177,10 @@
                             id="batas_awal_masuk"
                             name="batas_awal_masuk"
                             value="{{ old('batas_awal_masuk', $pengaturan->formatShortTime($pengaturan->batas_awal_masuk)) }}"
-                            class="w-full min-h-11 px-3 py-2 text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('batas_awal_masuk') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                            class="w-full min-h-11 px-3 py-2 text-base sm:text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('batas_awal_masuk') ? 'border-ttdk-error-700' : 'border-ttdk-neutral-200' }}"
                         >
                         @error('batas_awal_masuk')
-                            <p class="mt-1 text-xs text-ttdk-error-500">{{ $message }}</p>
+                            <p class="mt-1 text-xs text-ttdk-error-700">{{ $message }}</p>
                         @enderror
                     </div>
 
@@ -169,10 +193,10 @@
                             id="batas_akhir_pulang"
                             name="batas_akhir_pulang"
                             value="{{ old('batas_akhir_pulang', $pengaturan->formatShortTime($pengaturan->batas_akhir_pulang)) }}"
-                            class="w-full min-h-11 px-3 py-2 text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('batas_akhir_pulang') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                            class="w-full min-h-11 px-3 py-2 text-base sm:text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('batas_akhir_pulang') ? 'border-ttdk-error-700' : 'border-ttdk-neutral-200' }}"
                         >
                         @error('batas_akhir_pulang')
-                            <p class="mt-1 text-xs text-ttdk-error-500">{{ $message }}</p>
+                            <p class="mt-1 text-xs text-ttdk-error-700">{{ $message }}</p>
                         @enderror
                     </div>
                 </div>
@@ -185,7 +209,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         <div>
                             <label for="jam_pulang_senin_kamis" class="block text-xs font-semibold text-ttdk-neutral-700 mb-1.5">
-                                Pulang Senin – Kamis <span class="text-ttdk-error-500">*</span>
+                                Pulang Senin – Kamis <span class="text-ttdk-error-700">*</span>
                             </label>
                             <input
                                 type="time"
@@ -193,16 +217,16 @@
                                 name="jam_pulang_senin_kamis"
                                 value="{{ old('jam_pulang_senin_kamis', $pengaturan->formatShortTime($pengaturan->jam_pulang_senin_kamis)) }}"
                                 required
-                                class="w-full min-h-11 px-3 py-2 text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('jam_pulang_senin_kamis') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                                class="w-full min-h-11 px-3 py-2 text-base sm:text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('jam_pulang_senin_kamis') ? 'border-ttdk-error-700' : 'border-ttdk-neutral-200' }}"
                             >
                             @error('jam_pulang_senin_kamis')
-                                <p class="mt-1 text-xs text-ttdk-error-500">{{ $message }}</p>
+                                <p class="mt-1 text-xs text-ttdk-error-700">{{ $message }}</p>
                             @enderror
                         </div>
 
                         <div>
                             <label for="jam_pulang_jumat_sabtu_masuk" class="block text-xs font-semibold text-ttdk-neutral-700 mb-1.5">
-                                Pulang Jumat (Sabtu Masuk) <span class="text-ttdk-error-500">*</span>
+                                Pulang Jumat (Sabtu Masuk) <span class="text-ttdk-error-700">*</span>
                             </label>
                             <input
                                 type="time"
@@ -210,16 +234,16 @@
                                 name="jam_pulang_jumat_sabtu_masuk"
                                 value="{{ old('jam_pulang_jumat_sabtu_masuk', $pengaturan->formatShortTime($pengaturan->jam_pulang_jumat_sabtu_masuk)) }}"
                                 required
-                                class="w-full min-h-11 px-3 py-2 text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('jam_pulang_jumat_sabtu_masuk') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                                class="w-full min-h-11 px-3 py-2 text-base sm:text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('jam_pulang_jumat_sabtu_masuk') ? 'border-ttdk-error-700' : 'border-ttdk-neutral-200' }}"
                             >
                             @error('jam_pulang_jumat_sabtu_masuk')
-                                <p class="mt-1 text-xs text-ttdk-error-500">{{ $message }}</p>
+                                <p class="mt-1 text-xs text-ttdk-error-700">{{ $message }}</p>
                             @enderror
                         </div>
 
                         <div>
                             <label for="jam_pulang_jumat_sabtu_libur" class="block text-xs font-semibold text-ttdk-neutral-700 mb-1.5">
-                                Pulang Jumat (Sabtu Libur) <span class="text-ttdk-error-500">*</span>
+                                Pulang Jumat (Sabtu Libur) <span class="text-ttdk-error-700">*</span>
                             </label>
                             <input
                                 type="time"
@@ -227,16 +251,16 @@
                                 name="jam_pulang_jumat_sabtu_libur"
                                 value="{{ old('jam_pulang_jumat_sabtu_libur', $pengaturan->formatShortTime($pengaturan->jam_pulang_jumat_sabtu_libur)) }}"
                                 required
-                                class="w-full min-h-11 px-3 py-2 text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('jam_pulang_jumat_sabtu_libur') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                                class="w-full min-h-11 px-3 py-2 text-base sm:text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('jam_pulang_jumat_sabtu_libur') ? 'border-ttdk-error-700' : 'border-ttdk-neutral-200' }}"
                             >
                             @error('jam_pulang_jumat_sabtu_libur')
-                                <p class="mt-1 text-xs text-ttdk-error-500">{{ $message }}</p>
+                                <p class="mt-1 text-xs text-ttdk-error-700">{{ $message }}</p>
                             @enderror
                         </div>
 
                         <div>
                             <label for="jam_pulang_sabtu" class="block text-xs font-semibold text-ttdk-neutral-700 mb-1.5">
-                                Pulang Sabtu (Tim A / Tim B) <span class="text-ttdk-error-500">*</span>
+                                Pulang Sabtu (Tim A / Tim B) <span class="text-ttdk-error-700">*</span>
                             </label>
                             <input
                                 type="time"
@@ -244,10 +268,10 @@
                                 name="jam_pulang_sabtu"
                                 value="{{ old('jam_pulang_sabtu', $pengaturan->formatShortTime($pengaturan->jam_pulang_sabtu)) }}"
                                 required
-                                class="w-full min-h-11 px-3 py-2 text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('jam_pulang_sabtu') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                                class="w-full min-h-11 px-3 py-2 text-base sm:text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('jam_pulang_sabtu') ? 'border-ttdk-error-700' : 'border-ttdk-neutral-200' }}"
                             >
                             @error('jam_pulang_sabtu')
-                                <p class="mt-1 text-xs text-ttdk-error-500">{{ $message }}</p>
+                                <p class="mt-1 text-xs text-ttdk-error-700">{{ $message }}</p>
                             @enderror
                         </div>
                     </div>
@@ -257,14 +281,14 @@
                     <h3 class="text-sm font-bold text-ttdk-black mb-1">
                         Jadwal Shift Kader Pustu (Senin – Sabtu)
                     </h3>
-                    <p class="text-xs text-ttdk-neutral-500 mb-3">
+                    <p class="text-xs text-ttdk-neutral-600 mb-3">
                         Berlaku untuk pegawai yang ditempatkan pada shift Kader Pustu (Minggu libur).
                     </p>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         <div>
                             <label for="jam_masuk_kader_pustu" class="block text-xs font-semibold text-ttdk-neutral-700 mb-1.5">
-                                Jam Masuk Kader Pustu <span class="text-ttdk-error-500">*</span>
+                                Jam Masuk Kader Pustu <span class="text-ttdk-error-700">*</span>
                             </label>
                             <input
                                 type="time"
@@ -272,16 +296,16 @@
                                 name="jam_masuk_kader_pustu"
                                 value="{{ old('jam_masuk_kader_pustu', $pengaturan->formatShortTime($pengaturan->jam_masuk_kader_pustu ?? '07:30:00')) }}"
                                 required
-                                class="w-full min-h-11 px-3 py-2 text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('jam_masuk_kader_pustu') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                                class="w-full min-h-11 px-3 py-2 text-base sm:text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('jam_masuk_kader_pustu') ? 'border-ttdk-error-700' : 'border-ttdk-neutral-200' }}"
                             >
                             @error('jam_masuk_kader_pustu')
-                                <p class="mt-1 text-xs text-ttdk-error-500">{{ $message }}</p>
+                                <p class="mt-1 text-xs text-ttdk-error-700">{{ $message }}</p>
                             @enderror
                         </div>
 
                         <div>
                             <label for="jam_pulang_kader_pustu" class="block text-xs font-semibold text-ttdk-neutral-700 mb-1.5">
-                                Jam Pulang Kader Pustu <span class="text-ttdk-error-500">*</span>
+                                Jam Pulang Kader Pustu <span class="text-ttdk-error-700">*</span>
                             </label>
                             <input
                                 type="time"
@@ -289,35 +313,36 @@
                                 name="jam_pulang_kader_pustu"
                                 value="{{ old('jam_pulang_kader_pustu', $pengaturan->formatShortTime($pengaturan->jam_pulang_kader_pustu ?? '12:00:00')) }}"
                                 required
-                                class="w-full min-h-11 px-3 py-2 text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('jam_pulang_kader_pustu') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                                class="w-full min-h-11 px-3 py-2 text-base sm:text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('jam_pulang_kader_pustu') ? 'border-ttdk-error-700' : 'border-ttdk-neutral-200' }}"
                             >
                             @error('jam_pulang_kader_pustu')
-                                <p class="mt-1 text-xs text-ttdk-error-500">{{ $message }}</p>
+                                <p class="mt-1 text-xs text-ttdk-error-700">{{ $message }}</p>
                             @enderror
                         </div>
                     </div>
                 </div>
                 </div>
 
-                <div x-show="mobileTab === 'keamanan'" class="md:block! md:border-t md:border-ttdk-neutral-100 md:pt-5 space-y-4">
+                <div id="panel-keamanan" role="tabpanel" aria-labelledby="tab-keamanan" x-show="mobileTab === 'keamanan'" class="md:block! md:border-t md:border-ttdk-neutral-100 md:pt-5 space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
                             <h3 class="text-sm font-bold text-ttdk-black flex items-center gap-2">
                                 <i class="fa-solid fa-shield-halved text-ttdk-brand-700" aria-hidden="true"></i>
                                 <span>Keamanan &amp; Anti-Kecurangan Absensi</span>
                             </h3>
-                            <p class="text-xs text-ttdk-neutral-500 mt-0.5">
+                            <p class="text-xs text-ttdk-neutral-600 mt-0.5">
                                 Aktifkan aturan validasi secara bertahap sesuai kesiapan perangkat pegawai dan jaringan Puskesmas.
                             </p>
                         </div>
 
-                        <div class="inline-flex items-center gap-2 rounded-xl bg-ttdk-neutral-50 border border-ttdk-neutral-200 px-3 py-1.5 text-xs">
-                            <span class="text-ttdk-neutral-500">IP Anda saat ini:</span>
+                        <div class="inline-flex items-center gap-2 rounded-xl bg-ttdk-neutral-50 border border-ttdk-neutral-200 pl-3 pr-1 py-0.5 text-xs">
+                            <span class="text-ttdk-neutral-600">IP Anda saat ini:</span>
                             <code id="current-client-ip" class="font-mono font-bold text-ttdk-black">{{ request()->ip() }}</code>
                             <button
                                 type="button"
                                 onclick="navigator.clipboard?.writeText('{{ request()->ip() }}'); this.textContent='Tersalin';"
-                                class="text-ttdk-brand-700 font-semibold hover:underline cursor-pointer"
+                                aria-live="polite"
+                                class="min-h-11 px-3 py-2 rounded-lg text-ttdk-brand-700 font-semibold hover:bg-ttdk-brand-subtle cursor-pointer"
                             >
                                 Salin
                             </button>
@@ -336,7 +361,7 @@
                             >
                             <div>
                                 <p class="text-xs font-bold text-ttdk-black">Wajib Foto Selfie Langsung</p>
-                                <p class="text-[11px] text-ttdk-neutral-500 mt-0.5">
+                                <p class="text-[11px] text-ttdk-neutral-600 mt-0.5">
                                     Pegawai wajib mengambil foto kamera langsung saat presensi masuk/keluar (membutuhkan HTTPS).
                                 </p>
                             </div>
@@ -353,7 +378,7 @@
                             >
                             <div>
                                 <p class="text-xs font-bold text-ttdk-black">Blokir Multi-Akun 1 Perangkat</p>
-                                <p class="text-[11px] text-ttdk-neutral-500 mt-0.5">
+                                <p class="text-[11px] text-ttdk-neutral-600 mt-0.5">
                                     Jika mati, pemakaian 1 perangkat oleh &gt;1 akun tetap tercatat sebagai anomali di Audit. Jika aktif, langsung diblokir.
                                 </p>
                             </div>
@@ -370,7 +395,7 @@
                             >
                             <div>
                                 <p class="text-xs font-bold text-ttdk-black">Wajib WiFi / IP Kantor</p>
-                                <p class="text-[11px] text-ttdk-neutral-500 mt-0.5">
+                                <p class="text-[11px] text-ttdk-neutral-600 mt-0.5">
                                     Hanya izinkan presensi dari daftar IP / CIDR jaringan Puskesmas di bawah ini.
                                 </p>
                             </div>
@@ -390,10 +415,10 @@
                                 max="5000"
                                 placeholder="Kosongkan untuk bebas"
                                 value="{{ old('maks_akurasi_gps_meter', $pengaturan->maks_akurasi_gps_meter) }}"
-                                class="w-full min-h-11 px-3 py-2 text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('maks_akurasi_gps_meter') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                                class="w-full min-h-11 px-3 py-2 text-base sm:text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('maks_akurasi_gps_meter') ? 'border-ttdk-error-700' : 'border-ttdk-neutral-200' }}"
                             >
                             @error('maks_akurasi_gps_meter')
-                                <p class="mt-1 text-xs text-ttdk-error-500">{{ $message }}</p>
+                                <p class="mt-1 text-xs text-ttdk-error-700">{{ $message }}</p>
                             @enderror
                         </div>
 
@@ -406,10 +431,10 @@
                                 name="daftar_ip_kantor"
                                 rows="2"
                                 placeholder="Contoh: 192.168.1.0/24, 103.10.20.30"
-                                class="w-full px-3 py-2 text-sm font-mono border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('daftar_ip_kantor') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                                class="w-full px-3 py-2 text-base sm:text-sm font-mono border rounded-xl bg-white text-ttdk-black placeholder:text-ttdk-neutral-600 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('daftar_ip_kantor') ? 'border-ttdk-error-700' : 'border-ttdk-neutral-200' }}"
                             >{{ old('daftar_ip_kantor', $pengaturan->daftar_ip_kantor) }}</textarea>
                             @error('daftar_ip_kantor')
-                                <p class="mt-1 text-xs text-ttdk-error-500">{{ $message }}</p>
+                                <p class="mt-1 text-xs text-ttdk-error-700">{{ $message }}</p>
                             @enderror
                         </div>
                     </div>
@@ -429,6 +454,9 @@
 
         {{-- Kartu 2: Pembagian Tim Shift Pegawai --}}
         <div
+            id="panel-shift"
+            role="tabpanel"
+            aria-labelledby="tab-shift"
             x-show="mobileTab === 'shift'"
             x-data="{ shiftFilterOpen: @js($hasActiveFilter) }"
             class="md:block! bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm overflow-hidden"
@@ -439,7 +467,7 @@
                         <h2 class="text-sm sm:text-base font-bold text-ttdk-black">
                             Pembagian Shift Pegawai (Tim A, Tim B &amp; Kader Pustu)
                         </h2>
-                        <p class="text-xs text-ttdk-neutral-500 mt-0.5">
+                        <p class="text-xs text-ttdk-neutral-600 mt-0.5">
                             Tetapkan tiap pegawai ke Tim A (Sabtu Ganjil), Tim B (Sabtu Genap), Kader Pustu (Senin–Sabtu), atau Non-Shift.
                         </p>
                     </div>
@@ -447,8 +475,8 @@
                     <button
                         type="button"
                         @click="shiftFilterOpen = !shiftFilterOpen"
-                        :aria-expanded="shiftFilterOpen"
-                        class="md:hidden min-h-10 px-3 inline-flex items-center gap-1.5 rounded-xl border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-neutral-800 shrink-0 cursor-pointer"
+                        :aria-expanded="shiftFilterOpen.toString()"
+                        class="md:hidden min-h-11 px-3.5 inline-flex items-center gap-1.5 rounded-xl border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-neutral-800 shrink-0 cursor-pointer"
                     >
                         <i class="fa-solid fa-sliders text-xs text-ttdk-brand-600" aria-hidden="true"></i>
                         <span>Filter</span>
@@ -472,7 +500,7 @@
                             name="search"
                             value="{{ request('search') }}"
                             placeholder="Nama atau NIP..."
-                            class="w-full min-h-10 px-3 py-2 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20"
+                            class="w-full min-h-11 px-3 py-2 text-base sm:text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black placeholder:text-ttdk-neutral-600 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20"
                         >
                     </div>
 
@@ -483,7 +511,7 @@
                         <select
                             id="unit_id"
                             name="unit_id"
-                            class="w-full min-h-10 py-2 pl-3 pr-8 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20"
+                            class="w-full min-h-11 py-2 pl-3 pr-8 text-base sm:text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20"
                         >
                             <option value="">Semua Klaster</option>
                             @foreach ($units as $unitOption)
@@ -504,7 +532,7 @@
                         <select
                             id="shift_tim"
                             name="shift_tim"
-                            class="w-full min-h-10 py-2 pl-3 pr-8 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20"
+                            class="w-full min-h-11 py-2 pl-3 pr-8 text-base sm:text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20"
                         >
                             <option value="">Semua Tim</option>
                             <option value="A" {{ request('shift_tim') === 'A' ? 'selected' : '' }}>Tim A (Sabtu Ganjil)</option>
@@ -517,7 +545,7 @@
                     <div class="flex items-center gap-2">
                         <button
                             type="submit"
-                            class="min-h-10 inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-ttdk-brand-700 rounded-xl hover:bg-ttdk-brand-800 transition-colors cursor-pointer"
+                            class="min-h-11 inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-ttdk-brand-700 rounded-xl hover:bg-ttdk-brand-800 transition-colors cursor-pointer"
                         >
                             <i class="fa-solid fa-filter text-xs" aria-hidden="true"></i>
                             <span>Filter</span>
@@ -526,7 +554,7 @@
                         @if ($hasActiveFilter)
                             <a
                                 href="{{ route("{$routePrefix}.pengaturan") }}"
-                                class="min-h-10 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-ttdk-neutral-700 bg-ttdk-neutral-100 rounded-xl hover:bg-ttdk-neutral-200 transition-colors"
+                                class="min-h-11 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-ttdk-neutral-700 bg-ttdk-neutral-100 rounded-xl hover:bg-ttdk-neutral-200 transition-colors"
                             >
                                 Reset
                             </a>
@@ -549,24 +577,24 @@
                 <div class="divide-y divide-ttdk-neutral-100">
                     @forelse ($pegawais as $index => $pegawai)
                         <div class="p-4 md:px-5 md:py-3.5 grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-start md:items-center hover:bg-ttdk-brand-subtle/30 transition-colors">
-                            <div class="hidden md:block md:col-span-1 text-xs font-medium text-ttdk-neutral-500">
+                            <div class="hidden md:block md:col-span-1 text-xs font-medium text-ttdk-neutral-600">
                                 {{ $pegawais->firstItem() + $index }}
                             </div>
                             <div class="md:col-span-4 min-w-0">
                                 <p class="text-sm font-semibold text-ttdk-black truncate">{{ $pegawai->nama }}</p>
-                                <p class="text-xs text-ttdk-neutral-500 font-mono">
+                                <p class="text-xs text-ttdk-neutral-600 font-mono">
                                     NIP: {{ $pegawai->nip ?? '-' }}
                                 </p>
                             </div>
                             <div class="md:col-span-4 min-w-0">
                                 <p class="text-xs sm:text-sm font-medium text-ttdk-neutral-900 truncate">{{ $pegawai->jabatan?->nama_jabatan ?? '-' }}</p>
-                                <p class="text-xs text-ttdk-neutral-500 truncate">{{ $pegawai->unit?->nama_unit ?? '-' }}</p>
+                                <p class="text-xs text-ttdk-neutral-600 truncate">{{ $pegawai->unit?->nama_unit ?? '-' }}</p>
                             </div>
                             <div class="md:col-span-3 w-full">
                                 <select
                                     name="shifts[{{ $pegawai->id }}]"
                                     aria-label="Tim shift untuk {{ $pegawai->nama }}"
-                                    class="w-full min-h-11 py-2 pl-3 pr-8 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20"
+                                    class="w-full min-h-11 py-2 pl-3 pr-8 text-base sm:text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20"
                                 >
                                     <option value="" {{ $pegawai->shift_tim === null ? 'selected' : '' }}>Non-Shift</option>
                                     <option value="A" {{ $pegawai->shift_tim === 'A' ? 'selected' : '' }}>Tim A (Sabtu Ganjil)</option>
@@ -576,7 +604,7 @@
                             </div>
                         </div>
                     @empty
-                        <div class="px-5 py-12 text-center text-sm text-ttdk-neutral-500">
+                        <div class="px-5 py-12 text-center text-sm text-ttdk-neutral-600">
                             Belum ada data pegawai yang cocok dengan filter.
                         </div>
                     @endforelse
@@ -584,7 +612,7 @@
 
                 @if ($pegawais->isNotEmpty())
                     <div class="px-4 sm:px-5 py-3.5 sm:py-4 border-t border-ttdk-neutral-100 bg-ttdk-neutral-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div class="text-xs text-ttdk-neutral-500">
+                        <div class="text-xs text-ttdk-neutral-600">
                             Menampilkan {{ $pegawais->firstItem() }}–{{ $pegawais->lastItem() }} dari {{ $pegawais->total() }} pegawai
                         </div>
 

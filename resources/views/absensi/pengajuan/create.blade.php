@@ -34,7 +34,7 @@
 
             <a
                 href="{{ route("{$routePrefix}.pengajuan.index") }}"
-                class="min-h-10 inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-ttdk-neutral-700 bg-white border border-ttdk-neutral-200 rounded-xl hover:bg-ttdk-neutral-50 transition-colors self-start"
+                class="min-h-11 inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-ttdk-neutral-700 bg-white border border-ttdk-neutral-200 rounded-xl hover:bg-ttdk-neutral-50 transition-colors self-start"
             >
                 <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
                 <span>Kembali ke Daftar</span>
@@ -52,21 +52,22 @@
 
                 <div>
                     <label for="jenis" class="block text-xs font-semibold text-ttdk-neutral-700 mb-1.5">
-                        Jenis Pengajuan <span class="text-ttdk-error-500">*</span>
+                        Jenis Pengajuan <span class="text-ttdk-error-700" aria-hidden="true">*</span><span class="sr-only"> (wajib diisi)</span>
                     </label>
                     <select
                         id="jenis"
                         name="jenis"
                         x-model="jenis"
                         required
-                        class="w-full min-h-11 py-2 pl-3 pr-8 text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('jenis') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                        @error('jenis') aria-invalid="true" aria-describedby="jenis-error" @enderror
+                        class="w-full min-h-11 py-2 pl-3 pr-8 text-base sm:text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('jenis') ? 'border-ttdk-error-700' : 'border-ttdk-neutral-200' }}"
                     >
                         @foreach ($jenisOptions as $option)
                             <option value="{{ $option->value }}">{{ $option->label() }}</option>
                         @endforeach
                     </select>
                     @error('jenis')
-                        <p class="mt-1 text-xs text-ttdk-error-500">{{ $message }}</p>
+                        <p id="jenis-error" class="mt-1 text-xs font-medium text-ttdk-error-700">{{ $message }}</p>
                     @enderror
                 </div>
 
@@ -74,7 +75,7 @@
                     <div>
                         <label for="tanggal_mulai" class="block text-xs font-semibold text-ttdk-neutral-700 mb-1.5">
                             <span x-text="isKoreksi ? 'Tanggal Koreksi' : 'Tanggal Mulai'">Tanggal Mulai</span>
-                            <span class="text-ttdk-error-500">*</span>
+                            <span class="text-ttdk-error-700" aria-hidden="true">*</span><span class="sr-only"> (wajib diisi)</span>
                         </label>
                         <input
                             type="date"
@@ -82,16 +83,17 @@
                             name="tanggal_mulai"
                             value="{{ old('tanggal_mulai', now('Asia/Jakarta')->toDateString()) }}"
                             required
-                            class="w-full min-h-11 px-3 py-2 text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('tanggal_mulai') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                            @error('tanggal_mulai') aria-invalid="true" aria-describedby="tanggal_mulai-error" @enderror
+                            class="w-full min-h-11 px-3 py-2 text-base sm:text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('tanggal_mulai') ? 'border-ttdk-error-700' : 'border-ttdk-neutral-200' }}"
                         >
                         @error('tanggal_mulai')
-                            <p class="mt-1 text-xs text-ttdk-error-500">{{ $message }}</p>
+                            <p id="tanggal_mulai-error" class="mt-1 text-xs font-medium text-ttdk-error-700">{{ $message }}</p>
                         @enderror
                     </div>
 
                     <div x-show="!isKoreksi">
                         <label for="tanggal_selesai" class="block text-xs font-semibold text-ttdk-neutral-700 mb-1.5">
-                            Tanggal Selesai <span class="text-ttdk-error-500">*</span>
+                            Tanggal Selesai <span class="text-ttdk-error-700" aria-hidden="true">*</span><span class="sr-only"> (wajib diisi)</span>
                         </label>
                         <input
                             type="date"
@@ -99,16 +101,17 @@
                             name="tanggal_selesai"
                             value="{{ old('tanggal_selesai', now('Asia/Jakarta')->toDateString()) }}"
                             :required="!isKoreksi"
-                            class="w-full min-h-11 px-3 py-2 text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('tanggal_selesai') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                            @error('tanggal_selesai') aria-invalid="true" aria-describedby="tanggal_selesai-error" @enderror
+                            class="w-full min-h-11 px-3 py-2 text-base sm:text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('tanggal_selesai') ? 'border-ttdk-error-700' : 'border-ttdk-neutral-200' }}"
                         >
                         @error('tanggal_selesai')
-                            <p class="mt-1 text-xs text-ttdk-error-500">{{ $message }}</p>
+                            <p id="tanggal_selesai-error" class="mt-1 text-xs font-medium text-ttdk-error-700">{{ $message }}</p>
                         @enderror
                     </div>
 
-                    <div x-show="isKoreksi" style="display: none;">
+                    <div x-show="isKoreksi" x-cloak>
                         <label for="jam_koreksi" class="block text-xs font-semibold text-ttdk-neutral-700 mb-1.5">
-                            Jam Koreksi (WIB) <span class="text-ttdk-error-500">*</span>
+                            Jam Koreksi (WIB) <span class="text-ttdk-error-700" aria-hidden="true">*</span><span class="sr-only"> (wajib diisi)</span>
                         </label>
                         <input
                             type="time"
@@ -116,28 +119,30 @@
                             name="jam_koreksi"
                             value="{{ old('jam_koreksi') }}"
                             :required="isKoreksi"
-                            class="w-full min-h-11 px-3 py-2 text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('jam_koreksi') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                            @error('jam_koreksi') aria-invalid="true" aria-describedby="jam_koreksi-error" @enderror
+                            class="w-full min-h-11 px-3 py-2 text-base sm:text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('jam_koreksi') ? 'border-ttdk-error-700' : 'border-ttdk-neutral-200' }}"
                         >
                         @error('jam_koreksi')
-                            <p class="mt-1 text-xs text-ttdk-error-500">{{ $message }}</p>
+                            <p id="jam_koreksi-error" class="mt-1 text-xs font-medium text-ttdk-error-700">{{ $message }}</p>
                         @enderror
                     </div>
                 </div>
 
                 <div>
                     <label for="alasan" class="block text-xs font-semibold text-ttdk-neutral-700 mb-1.5">
-                        Alasan / Keterangan <span class="text-ttdk-error-500">*</span>
+                        Alasan / Keterangan <span class="text-ttdk-error-700" aria-hidden="true">*</span><span class="sr-only"> (wajib diisi)</span>
                     </label>
                     <textarea
                         id="alasan"
                         name="alasan"
                         rows="3"
                         required
+                        @error('alasan') aria-invalid="true" aria-describedby="alasan-error" @enderror
                         placeholder="Contoh: Kegiatan Posyandu / Surat Tugas / Lupa klik presensi keluar..."
-                        class="w-full px-3 py-2 text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('alasan') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                        class="w-full px-3 py-2.5 text-base sm:text-sm border rounded-xl bg-white text-ttdk-black placeholder:text-ttdk-neutral-600 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('alasan') ? 'border-ttdk-error-700' : 'border-ttdk-neutral-200' }}"
                     >{{ old('alasan') }}</textarea>
                     @error('alasan')
-                        <p class="mt-1 text-xs text-ttdk-error-500">{{ $message }}</p>
+                        <p id="alasan-error" class="mt-1 text-xs font-medium text-ttdk-error-700">{{ $message }}</p>
                     @enderror
                 </div>
 
@@ -150,10 +155,11 @@
                         id="lampiran"
                         name="lampiran"
                         accept=".pdf,.jpg,.jpeg,.png"
-                        class="block w-full text-sm text-ttdk-neutral-700 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-ttdk-brand-subtle file:text-ttdk-brand-700 hover:file:bg-ttdk-brand-100 border border-ttdk-neutral-200 rounded-xl p-1.5 bg-white"
+                        @error('lampiran') aria-invalid="true" aria-describedby="lampiran-error" @enderror
+                        class="block w-full min-h-11 text-sm text-ttdk-neutral-700 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-ttdk-brand-subtle file:text-ttdk-brand-700 hover:file:bg-ttdk-brand-100 border border-ttdk-neutral-200 rounded-xl p-1.5 bg-white"
                     >
                     @error('lampiran')
-                        <p class="mt-1 text-xs text-ttdk-error-500">{{ $message }}</p>
+                        <p id="lampiran-error" class="mt-1 text-xs font-medium text-ttdk-error-700">{{ $message }}</p>
                     @enderror
                 </div>
 

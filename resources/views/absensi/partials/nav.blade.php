@@ -65,15 +65,19 @@
     @if (count($secondaryItems) > 0)
         <div
             x-show="moreOpen"
+            x-cloak
             x-transition.opacity
             @click="moreOpen = false"
-            class="fixed inset-0 z-20 bg-ttdk-black/30"
-            style="display: none;"
+            class="fixed inset-0 z-30 bg-ttdk-black/30"
             aria-hidden="true"
         ></div>
 
         <div
+            id="absensi-more-menu"
+            role="menu"
+            aria-label="Menu Admin Absensi"
             x-show="moreOpen"
+            x-cloak
             x-transition:enter="transition ease-out duration-150"
             x-transition:enter-start="opacity-0 translate-y-2"
             x-transition:enter-end="opacity-100 translate-y-0"
@@ -81,18 +85,18 @@
             x-transition:leave-start="opacity-100 translate-y-0"
             x-transition:leave-end="opacity-0 translate-y-2"
             @click.outside="moreOpen = false"
-            class="fixed bottom-16 right-2 left-2 z-30 rounded-2xl bg-white border border-ttdk-neutral-200 shadow-xl p-2 space-y-1 mb-[env(safe-area-inset-bottom)]"
-            style="display: none;"
+            class="fixed bottom-16 right-2 left-2 z-40 rounded-2xl bg-white border border-ttdk-neutral-200 shadow-xl p-2 space-y-1 mb-[env(safe-area-inset-bottom)]"
         >
-            <p class="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-ttdk-neutral-600">
+            <p class="px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-ttdk-neutral-600">
                 Menu Admin Absensi
             </p>
             @foreach ($secondaryItems as $item)
                 @php $isActive = ($active ?? '') === $item['key']; @endphp
                 <a
                     href="{{ $item['href'] }}"
+                    role="menuitem"
                     @if ($isActive) aria-current="page" @endif
-                    class="flex items-center gap-3 min-h-11 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ $isActive ? 'bg-ttdk-brand-700 text-white' : 'text-ttdk-neutral-800 active:bg-ttdk-neutral-50' }}"
+                    class="flex items-center gap-3 min-h-11 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-700 {{ $isActive ? 'bg-ttdk-brand-700 text-white' : 'text-ttdk-neutral-800 active:bg-ttdk-neutral-50' }}"
                 >
                     <i class="fa-solid {{ $item['icon'] }} w-4 text-center" aria-hidden="true"></i>
                     <span>{{ $item['label'] }}</span>
@@ -103,7 +107,7 @@
 
     <nav
         aria-label="Navigasi Absensi Mobile"
-        class="fixed bottom-0 inset-x-0 z-20 bg-white border-t border-ttdk-neutral-200 shadow-ttdk-sm pb-[env(safe-area-inset-bottom)]"
+        class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-ttdk-neutral-200 shadow-ttdk-sm pb-[env(safe-area-inset-bottom)]"
     >
         <div class="grid {{ count($secondaryItems) > 0 ? 'grid-cols-5' : 'grid-cols-4' }} gap-1 px-1.5 py-1.5">
             @foreach ($primaryItems as $item)
@@ -111,7 +115,7 @@
                 <a
                     href="{{ $item['href'] }}"
                     @if ($isActive) aria-current="page" @endif
-                    class="flex flex-col items-center justify-center gap-0.5 min-h-12 px-1 rounded-xl text-[11px] font-semibold transition-colors active:scale-[0.98] {{ $isActive ? 'bg-ttdk-brand-subtle text-ttdk-brand-700' : 'text-ttdk-neutral-600 active:bg-ttdk-neutral-50' }}"
+                    class="flex flex-col items-center justify-center gap-0.5 min-h-12 px-1 rounded-xl text-xs font-semibold transition-colors active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-700 {{ $isActive ? 'bg-ttdk-brand-subtle text-ttdk-brand-700' : 'text-ttdk-neutral-600 active:bg-ttdk-neutral-50' }}"
                 >
                     <i class="fa-solid {{ $item['icon'] }} text-sm" aria-hidden="true"></i>
                     <span class="truncate max-w-full">{{ $item['mobileLabel'] }}</span>
@@ -122,8 +126,10 @@
                 <button
                     type="button"
                     @click="moreOpen = !moreOpen"
-                    :aria-expanded="moreOpen"
-                    class="flex flex-col items-center justify-center gap-0.5 min-h-12 px-1 rounded-xl text-[11px] font-semibold transition-colors active:scale-[0.98] cursor-pointer {{ $isSecondaryActive ? 'bg-ttdk-brand-subtle text-ttdk-brand-700' : 'text-ttdk-neutral-600 active:bg-ttdk-neutral-50' }}"
+                    :aria-expanded="moreOpen.toString()"
+                    aria-controls="absensi-more-menu"
+                    aria-haspopup="menu"
+                    class="flex flex-col items-center justify-center gap-0.5 min-h-12 px-1 rounded-xl text-xs font-semibold transition-colors active:scale-[0.98] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-700 {{ $isSecondaryActive ? 'bg-ttdk-brand-subtle text-ttdk-brand-700' : 'text-ttdk-neutral-600 active:bg-ttdk-neutral-50' }}"
                 >
                     <i class="fa-solid fa-ellipsis text-sm" aria-hidden="true"></i>
                     <span class="truncate max-w-full">Lainnya</span>

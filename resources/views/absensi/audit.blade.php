@@ -31,7 +31,7 @@
                 <button
                     type="button"
                     @click="filterOpen = !filterOpen"
-                    :aria-expanded="filterOpen"
+                    :aria-expanded="filterOpen.toString()"
                     class="md:hidden min-h-11 px-3.5 inline-flex items-center gap-2 rounded-xl border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-neutral-800 active:bg-ttdk-neutral-50 shrink-0 cursor-pointer"
                 >
                     <i class="fa-solid fa-sliders text-xs text-ttdk-brand-600" aria-hidden="true"></i>
@@ -43,7 +43,7 @@
         {{-- Ringkasan KPI --}}
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
             <div class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm p-3 sm:p-4">
-                <p class="text-[11px] font-semibold uppercase tracking-wide text-ttdk-neutral-500">Belum Ditinjau</p>
+                <p class="text-[11px] font-semibold uppercase tracking-wide text-ttdk-neutral-600">Belum Ditinjau</p>
                 <p class="text-xl sm:text-2xl font-extrabold text-ttdk-black tabular-nums mt-0.5 sm:mt-1">{{ $summary['belum_ditinjau'] }}</p>
             </div>
             <div class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm p-3 sm:p-4">
@@ -93,7 +93,7 @@
                         <select
                             id="tipe_event"
                             name="tipe_event"
-                            class="w-full min-h-10 py-2 pl-3 pr-8 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black"
+                            class="w-full min-h-11 py-2 pl-3 pr-8 text-base sm:text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20"
                         >
                             <option value="">Semua Tipe</option>
                             @foreach ($tipeOptions as $tipeOption)
@@ -109,7 +109,7 @@
                         <select
                             id="tingkat"
                             name="tingkat"
-                            class="w-full min-h-10 py-2 pl-3 pr-8 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black"
+                            class="w-full min-h-11 py-2 pl-3 pr-8 text-base sm:text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20"
                         >
                             <option value="">Semua Tingkat</option>
                             @foreach ($tingkatOptions as $tingkatOption)
@@ -125,7 +125,7 @@
                         <select
                             id="sudah_ditinjau"
                             name="sudah_ditinjau"
-                            class="w-full min-h-10 py-2 pl-3 pr-8 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black"
+                            class="w-full min-h-11 py-2 pl-3 pr-8 text-base sm:text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20"
                         >
                             <option value="">Semua</option>
                             <option value="0" {{ request('sudah_ditinjau') === '0' ? 'selected' : '' }}>Belum Ditinjau</option>
@@ -140,7 +140,7 @@
                             id="tanggal_dari"
                             name="tanggal_dari"
                             value="{{ request('tanggal_dari') }}"
-                            class="w-full min-h-10 py-2 px-3 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black"
+                            class="w-full min-h-11 py-2 px-3 text-base sm:text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20"
                         >
                     </div>
 
@@ -151,14 +151,14 @@
                             id="tanggal_sampai"
                             name="tanggal_sampai"
                             value="{{ request('tanggal_sampai') }}"
-                            class="w-full min-h-10 py-2 px-3 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black"
+                            class="w-full min-h-11 py-2 px-3 text-base sm:text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20"
                         >
                     </div>
 
                     <div class="flex items-center gap-2">
                         <button
                             type="submit"
-                            class="min-h-10 inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-ttdk-brand-700 rounded-xl hover:bg-ttdk-brand-800 cursor-pointer"
+                            class="min-h-11 inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-ttdk-brand-700 rounded-xl hover:bg-ttdk-brand-800 cursor-pointer"
                         >
                             <i class="fa-solid fa-filter text-xs" aria-hidden="true"></i>
                             <span>Filter</span>
@@ -166,7 +166,7 @@
                         @if ($hasActiveFilter)
                             <a
                                 href="{{ route("{$routePrefix}.audit.index") }}"
-                                class="min-h-10 inline-flex items-center justify-center px-3.5 py-2 text-sm font-semibold text-ttdk-neutral-700 bg-ttdk-neutral-100 rounded-xl hover:bg-ttdk-neutral-200"
+                                class="min-h-11 inline-flex items-center justify-center px-3.5 py-2 text-sm font-semibold text-ttdk-neutral-700 bg-ttdk-neutral-100 rounded-xl hover:bg-ttdk-neutral-200"
                             >
                                 Reset
                             </a>
@@ -191,33 +191,33 @@
                                 <p class="text-sm font-bold text-ttdk-black truncate">
                                     {{ $log->pegawai?->nama ?? $log->user?->name ?? 'Sistem' }}
                                 </p>
-                                <p class="text-[11px] text-ttdk-neutral-500">
+                                <p class="text-xs text-ttdk-neutral-600">
                                     {{ $log->created_at?->timezone('Asia/Jakarta')->format('d M Y H:i') }} WIB &bull; {{ $log->tipe_event->label() }}
                                 </p>
                             </div>
-                            <span class="shrink-0 inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold {{ $tingkatBadge }}">
+                            <span class="shrink-0 inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold {{ $tingkatBadge }}">
                                 {{ $log->tingkat->label() }}
                             </span>
                         </div>
-                        <p class="text-xs text-ttdk-neutral-700">{{ $log->deskripsi }}</p>
+                        <p class="text-xs text-ttdk-neutral-700 leading-relaxed">{{ $log->deskripsi }}</p>
                         <div class="flex items-center justify-between gap-2 pt-1">
-                            <span class="text-[11px] font-mono text-ttdk-neutral-500">{{ $log->ip_address ?? '-' }}</span>
+                            <span class="text-xs font-mono text-ttdk-neutral-600">{{ $log->ip_address ?? '-' }}</span>
                             @if (! $log->sudah_ditinjau)
                                 <form method="POST" action="{{ route("{$routePrefix}.audit.review", $log) }}">
                                     @csrf
-                                    <button type="submit" class="min-h-10 px-3.5 py-2 rounded-xl bg-ttdk-brand-700 text-white text-xs font-semibold cursor-pointer">
+                                    <button type="submit" class="min-h-11 px-3.5 py-2 rounded-xl bg-ttdk-brand-700 text-white text-xs font-semibold cursor-pointer">
                                         Tandai Ditinjau
                                     </button>
                                 </form>
                             @else
-                                <span class="text-[11px] font-semibold text-ttdk-brand-700">
+                                <span class="text-xs font-semibold text-ttdk-brand-700">
                                     Ditinjau {{ $log->peninjau?->name ? "oleh {$log->peninjau->name}" : '' }}
                                 </span>
                             @endif
                         </div>
                     </div>
                 @empty
-                    <div class="px-5 py-12 text-center text-sm text-ttdk-neutral-500">
+                    <div class="px-5 py-12 text-center text-sm text-ttdk-neutral-600">
                         Belum ada log audit yang tercatat.
                     </div>
                 @endforelse
@@ -252,7 +252,7 @@
                                 <td class="px-4 py-3.5">
                                     <p class="font-semibold text-ttdk-black">{{ $log->pegawai?->nama ?? $log->user?->name ?? 'Sistem' }}</p>
                                     @if ($log->pegawai?->nip)
-                                        <p class="text-xs font-mono text-ttdk-neutral-500">{{ $log->pegawai->nip }}</p>
+                                        <p class="text-xs font-mono text-ttdk-neutral-600">{{ $log->pegawai->nip }}</p>
                                     @endif
                                 </td>
                                 <td class="px-4 py-3.5 whitespace-nowrap">
@@ -267,7 +267,7 @@
                                 <td class="px-4 py-3.5 text-xs font-mono text-ttdk-neutral-600 whitespace-nowrap">
                                     <p>{{ $log->ip_address ?? '-' }}</p>
                                     @if ($log->akurasi_gps !== null)
-                                        <p class="text-[11px] text-ttdk-neutral-500">GPS ±{{ round($log->akurasi_gps) }}m</p>
+                                        <p class="text-[11px] text-ttdk-neutral-600">GPS ±{{ round($log->akurasi_gps) }}m</p>
                                     @endif
                                 </td>
                                 <td class="px-4 py-3.5 text-right whitespace-nowrap">
@@ -292,7 +292,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-5 py-14 text-center text-sm text-ttdk-neutral-500">
+                                <td colspan="6" class="px-5 py-14 text-center text-sm text-ttdk-neutral-600">
                                     Belum ada log audit yang tercatat.
                                 </td>
                             </tr>
