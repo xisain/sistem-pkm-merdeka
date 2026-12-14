@@ -138,6 +138,10 @@ class SpmCapaianController extends Controller
         $isLocked = $periode?->isLocked() ?? false;
         $targetProporsionalPersen = round(($bulan / 12) * 100, 2);
         $canDownloadBukti = $canManageAll;
+        $defaultViewMode = $canFillAllIndikators ? 'table' : 'guided';
+        $hasExplicitPeriod = $request->hasAny(['bulan', 'tahun']);
+        $stepCandidate = $request->integer('step') ?: (int) session('spm_active_step', 0);
+        $requestedStep = ($stepCandidate >= 1 && $stepCandidate <= 4) ? $stepCandidate : null;
 
         return view('spm.capaian.index', compact(
             'tahun',
@@ -156,6 +160,9 @@ class SpmCapaianController extends Controller
             'canFillAllIndikators',
             'canLockPeriode',
             'canDownloadBukti',
+            'defaultViewMode',
+            'hasExplicitPeriod',
+            'requestedStep',
         ));
     }
 
@@ -314,6 +321,7 @@ class SpmCapaianController extends Controller
 
         return redirect()
             ->route("{$routePrefix}.capaian.index", ['tahun' => $tahun, 'bulan' => $bulan])
+            ->with('spm_active_step', 3)
             ->with('success', "{$uploaded->count()} berkas bukti {$indikator->kode} bulan {$namaBulan} {$tahun} berhasil diunggah.");
     }
 
@@ -353,6 +361,7 @@ class SpmCapaianController extends Controller
 
         return redirect()
             ->route("{$routePrefix}.capaian.index", ['tahun' => $tahun, 'bulan' => $bulan])
+            ->with('spm_active_step', 3)
             ->with('success', "Berkas bukti {$namaFileAsli} berhasil dihapus.");
     }
 
@@ -442,6 +451,7 @@ class SpmCapaianController extends Controller
 
         return redirect()
             ->route("{$routePrefix}.capaian.index", ['tahun' => $tahun, 'bulan' => $bulan])
+            ->with('spm_active_step', 4)
             ->with('success', "Periode pelaporan {$namaBulan} {$tahun} berhasil dikunci.");
     }
 
@@ -480,6 +490,7 @@ class SpmCapaianController extends Controller
 
         return redirect()
             ->route("{$routePrefix}.capaian.index", ['tahun' => $tahun, 'bulan' => $bulan])
+            ->with('spm_active_step', 4)
             ->with('success', "Kunci periode pelaporan {$namaBulan} {$tahun} berhasil dibuka.");
     }
 

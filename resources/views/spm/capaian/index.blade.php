@@ -92,6 +92,28 @@
         $reopenBuktiIndex = $reopenBuktiIndikatorId !== ''
             ? $rowsPrepared->search(fn (array $row): bool => $row['indikator']->id === $reopenBuktiIndikatorId)
             : false;
+        $firstErrorIndikatorIndex = $rowsPrepared->search(function (array $row) use ($errors): bool {
+            $idx = $row['index'];
+
+            return $errors->has("items.{$idx}.jumlah_dilayani")
+                || $errors->has("items.{$idx}.kendala")
+                || $errors->has("items.{$idx}.rencana_tindak_lanjut");
+        });
+        $hasItemErrors = $firstErrorIndikatorIndex !== false;
+        $initialStep = match (true) {
+            $hasItemErrors => 2,
+            $hasBuktiModalErrors => 3,
+            $hasPeriodeModalErrors => 4,
+            ($requestedStep ?? null) !== null => (int) $requestedStep,
+            ($hasExplicitPeriod ?? false) => 2,
+            ($defaultViewMode ?? 'table') === 'guided' => 1,
+            default => 2,
+        };
+        $initialSnapshot = $rowsPrepared->map(fn (array $row): array => [
+            'jumlah_dilayani' => (int) $row['jumlah_dilayani'],
+            'kendala' => (string) $row['kendala'],
+            'rencana_tindak_lanjut' => (string) $row['rencana_tindak_lanjut'],
+        ])->all();
         $dikunciPadaWib = $periode?->dikunci_pada?->timezone('Asia/Jakarta')->format('d M Y H:i');
     @endphp
 
@@ -99,9 +121,54 @@
         class="px-0 sm:px-2 lg:px-4 py-2 sm:py-4 space-y-5"
         x-data="{
             rows: @js($rowsAlpineState),
+            initialSnapshot: @js($initialSnapshot),
+            activeStep: @js($initialStep),
+            viewMode: @js($defaultViewMode ?? 'table'),
+            activeIndikatorIndex: @js($hasItemErrors ? (int) $firstErrorIndikatorIndex : 0),
             periodeModalOpen: @js($hasPeriodeModalErrors),
             buktiModalOpen: @js($reopenBuktiIndex !== false),
             activeBuktiIndex: @js($reopenBuktiIndex !== false ? (int) $reopenBuktiIndex : 0),
+            setStep(step) {
+                this.activeStep = step;
+            },
+            setViewMode(mode) {
+                this.viewMode = mode === 'guided' ? 'guided' : 'table';
+            },
+            nextIndikator() {
+                if (this.activeIndikatorIndex < this.rows.length - 1) {
+                    this.activeIndikatorIndex++;
+                }
+            },
+            prevIndikator() {
+                if (this.activeIndikatorIndex > 0) {
+                    this.activeIndikatorIndex--;
+                }
+            },
+            jumpToIndikator(index) {
+                this.activeIndikatorIndex = index;
+                this.activeStep = 2;
+            },
+            submitCapaianForm() {
+                const form = document.getElementById('spm-capaian-form');
+                if (form) {
+                    form.requestSubmit ? form.requestSubmit() : form.submit();
+                }
+            },
+            get hasUnsavedChanges() {
+                return this.rows.some((row, idx) => {
+                    const snap = this.initialSnapshot[idx];
+                    if (!snap) return false;
+                    return this.sanitizedValue(row.jumlah_dilayani) !== snap.jumlah_dilayani
+                        || String(row.kendala || '') !== snap.kendala
+                        || String(row.rencana_tindak_lanjut || '') !== snap.rencana_tindak_lanjut;
+                });
+            },
+            get notesCount() {
+                return this.rows.filter((_, idx) => this.hasNotes(idx)).length;
+            },
+            get buktiReadyCount() {
+                return this.rows.filter((row) => Array.isArray(row.bukti_items) && row.bukti_items.length > 0).length;
+            },
             get activeBuktiRow() {
                 return this.rows[this.activeBuktiIndex] || { id: '', kode: '', nama_indikator: '', bukti_items: [], bukti_store_url: '' };
             },
@@ -174,56 +241,16 @@
                 </p>
             </div>
 
-            <form
-                method="GET"
-                action="{{ route("{$routePrefix}.capaian.index") }}"
-                class="flex flex-wrap items-end gap-2.5"
-            >
-                <div class="flex flex-col gap-1">
-                    <label for="filter_bulan" class="text-xs font-semibold text-ttdk-neutral-700">
-                        Bulan
-                    </label>
-                    <select
-                        id="filter_bulan"
-                        name="bulan"
-                        class="min-h-11 sm:min-h-10 px-3 py-2 text-sm font-semibold border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 cursor-pointer"
-                    >
-                        @foreach ($monthOptions as $monthNumber => $monthLabel)
-                            <option value="{{ $monthNumber }}" @selected((int) $monthNumber === (int) $bulan)>
-                                {{ $monthLabel }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
 
-                <div class="flex flex-col gap-1">
-                    <label for="filter_tahun" class="text-xs font-semibold text-ttdk-neutral-700">
-                        Tahun
-                    </label>
-                    <select
-                        id="filter_tahun"
-                        name="tahun"
-                        class="min-h-11 sm:min-h-10 px-3 py-2 text-sm font-semibold border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black tabular-nums focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 cursor-pointer"
-                    >
-                        @foreach ($yearOptions as $yearOption)
-                            <option value="{{ $yearOption }}" @selected((int) $yearOption === (int) $tahun)>
-                                {{ $yearOption }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <button
-                    type="submit"
-                    class="min-h-11 sm:min-h-10 px-4 py-2 rounded-xl border border-ttdk-neutral-200 bg-white text-sm font-semibold text-ttdk-neutral-800 hover:border-ttdk-brand-600 hover:text-ttdk-brand-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-strong cursor-pointer"
-                >
-                    Tampilkan
-                </button>
-            </form>
         </div>
 
         {{-- Sub-navigasi Modul SPM --}}
         @include('spm.partials.nav', ['routePrefix' => $routePrefix, 'active' => 'capaian'])
+
+        {{-- Stepper 4 Langkah Hybrid --}}
+        @if ($indikatorList->isNotEmpty())
+            @include('spm.capaian.partials.stepper')
+        @endif
 
         {{-- Flash & Validation Alerts --}}
         @include('components.flash-alerts')
@@ -353,9 +380,17 @@
             </section>
         @endif
 
-        {{-- Form & Tabel Input Capaian Bulanan --}}
-        <section class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm overflow-hidden">
-            <div class="px-4 sm:px-6 py-4 border-b border-ttdk-neutral-100 bg-ttdk-neutral-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        {{-- Langkah 1: Pilih Periode --}}
+        @if ($indikatorList->isNotEmpty())
+            @include('spm.capaian.partials.step-periode')
+        @endif
+
+        {{-- Langkah 2: Form & Tabel Input Capaian Bulanan --}}
+        <section
+            @if ($indikatorList->isNotEmpty()) x-show="activeStep === 2" @endif
+            class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm overflow-hidden"
+        >
+            <div class="px-4 sm:px-6 py-4 border-b border-ttdk-neutral-100 bg-ttdk-neutral-50 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div>
                     <h2 class="text-base font-bold text-ttdk-black">
                         {{ $canFillAllIndikators ? 'Realisasi 12 Indikator SPM' : 'Realisasi Indikator SPM Tugas Anda' }} ({{ $namaBulan }} {{ $tahun }})
@@ -364,10 +399,35 @@
                         Total YTD dan persentase YTD diperbarui langsung saat angka layanan bulan ini diisi. Nilai lebih dari 100% tetap diterima apabila realisasi melampaui proyeksi sasaran tahunan.
                     </p>
                 </div>
-                <span class="inline-flex items-center gap-1.5 self-start sm:self-center rounded-full bg-ttdk-neutral-100 px-3 py-1 text-xs font-semibold text-ttdk-neutral-700">
-                    <i class="fa-solid fa-hospital text-[11px] text-ttdk-brand-700" aria-hidden="true"></i>
-                    <span>Puskesmas Merdeka</span>
-                </span>
+
+                @if ($indikatorList->isNotEmpty())
+                    <div
+                        role="group"
+                        aria-label="Pilih mode tampilan input capaian"
+                        class="inline-flex items-center self-start lg:self-center rounded-xl border border-ttdk-neutral-200 bg-white p-1 shrink-0"
+                    >
+                        <button
+                            type="button"
+                            @click="setViewMode('guided')"
+                            :aria-pressed="(viewMode === 'guided').toString()"
+                            :class="viewMode === 'guided' ? 'bg-ttdk-brand-700 text-white shadow-xs' : 'text-ttdk-neutral-700 hover:bg-ttdk-neutral-100'"
+                            class="min-h-11 sm:min-h-9 px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                            <i class="fa-solid fa-list-check text-[11px]" aria-hidden="true"></i>
+                            <span>Formulir Terpandu</span>
+                        </button>
+                        <button
+                            type="button"
+                            @click="setViewMode('table')"
+                            :aria-pressed="(viewMode === 'table').toString()"
+                            :class="viewMode === 'table' ? 'bg-ttdk-brand-700 text-white shadow-xs' : 'text-ttdk-neutral-700 hover:bg-ttdk-neutral-100'"
+                            class="min-h-11 sm:min-h-9 px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                            <i class="fa-solid fa-table-cells text-[11px]" aria-hidden="true"></i>
+                            <span>Tabel Cepat</span>
+                        </button>
+                    </div>
+                @endif
             </div>
 
             @if ($indikatorList->isEmpty())
@@ -392,13 +452,17 @@
                     @endif
                 </div>
             @else
-                <form method="POST" action="{{ route("{$routePrefix}.capaian.upsert") }}">
+                <form id="spm-capaian-form" method="POST" action="{{ route("{$routePrefix}.capaian.upsert") }}">
                     @csrf
                     @method('PUT')
                     <input type="hidden" name="tahun" value="{{ $tahun }}">
                     <input type="hidden" name="bulan" value="{{ $bulan }}">
 
-                    <div class="md:overflow-x-auto">
+                    {{-- Mode Formulir Terpandu --}}
+                    @include('spm.capaian.partials.step-guided-form')
+
+                    {{-- Mode Tabel Cepat --}}
+                    <div x-show="viewMode === 'table'" class="md:overflow-x-auto">
                         <table class="block md:table w-full text-sm text-left">
                             <thead class="hidden md:table-header-group">
                                 <tr class="border-b border-ttdk-neutral-100 bg-ttdk-neutral-50 text-xs font-bold text-ttdk-neutral-600 uppercase tracking-wider">
@@ -427,6 +491,7 @@
                                                 type="hidden"
                                                 name="items[{{ $index }}][indikator_id]"
                                                 value="{{ $indikator->id }}"
+                                                :disabled="viewMode !== 'table'"
                                             >
                                             <div class="flex flex-wrap items-center gap-2 mb-1">
                                                 <span class="inline-flex items-center rounded-lg bg-ttdk-brand-subtle px-2.5 py-0.5 font-mono text-xs font-bold text-ttdk-brand-700 tabular-nums">
@@ -499,7 +564,7 @@
                                                 step="1"
                                                 inputmode="numeric"
                                                 required
-                                                @disabled($isLocked)
+                                                :disabled="{{ $isLocked ? 'true' : "viewMode !== 'table'" }}"
                                                 class="w-full min-h-11 px-3.5 py-2 text-sm font-semibold border rounded-xl tabular-nums focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $isLocked ? 'bg-ttdk-neutral-50 text-ttdk-neutral-600 cursor-not-allowed' : 'bg-white text-ttdk-black' }} {{ $errors->has($jumlahErrorKey) ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
                                             >
                                             @error($jumlahErrorKey)
@@ -596,7 +661,7 @@
                                                         x-model="rows[{{ $index }}].kendala"
                                                         rows="2"
                                                         maxlength="2000"
-                                                        @disabled($isLocked)
+                                                        :disabled="{{ $isLocked ? 'true' : "viewMode !== 'table'" }}"
                                                         placeholder="Catat hambatan pelayanan di lapangan atau logistik (opsional)"
                                                         class="w-full px-3.5 py-2 text-sm border rounded-xl placeholder:text-ttdk-neutral-600 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $isLocked ? 'bg-ttdk-neutral-100 text-ttdk-neutral-600 cursor-not-allowed' : 'bg-white text-ttdk-black' }} {{ $errors->has($kendalaErrorKey) ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
                                                     >{{ $row['kendala'] }}</textarea>
@@ -621,7 +686,7 @@
                                                         x-model="rows[{{ $index }}].rencana_tindak_lanjut"
                                                         rows="2"
                                                         maxlength="2000"
-                                                        @disabled($isLocked)
+                                                        :disabled="{{ $isLocked ? 'true' : "viewMode !== 'table'" }}"
                                                         placeholder="Catat langkah perbaikan untuk bulan berikutnya (opsional)"
                                                         class="w-full px-3.5 py-2 text-sm border rounded-xl placeholder:text-ttdk-neutral-600 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $isLocked ? 'bg-ttdk-neutral-100 text-ttdk-neutral-600 cursor-not-allowed' : 'bg-white text-ttdk-black' }} {{ $errors->has($rtlErrorKey) ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
                                                     >{{ $row['rencana_tindak_lanjut'] }}</textarea>
@@ -653,18 +718,36 @@
                             <p class="text-xs text-ttdk-neutral-600">
                                 Perubahan capaian bulan <span class="font-semibold text-ttdk-black">{{ $namaBulan }} {{ $tahun }}</span> langsung memperbarui dashboard monitoring dan rekap matriks tahunan.
                             </p>
-                            <button
-                                type="submit"
-                                class="w-full sm:w-auto min-h-11 px-5 py-2.5 rounded-xl bg-ttdk-brand-700 hover:bg-ttdk-brand-800 text-sm font-semibold text-white inline-flex items-center justify-center gap-2 shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-strong cursor-pointer"
-                            >
-                                <i class="fa-solid fa-floppy-disk text-xs shrink-0" aria-hidden="true"></i>
-                                <span>Simpan Capaian Bulan Ini</span>
-                            </button>
+                            <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto justify-end">
+                                <button
+                                    type="button"
+                                    @click="setStep(3)"
+                                    class="w-full sm:w-auto min-h-11 px-4 py-2.5 rounded-xl border border-ttdk-neutral-200 bg-white hover:border-ttdk-brand-600 hover:text-ttdk-brand-700 text-sm font-semibold text-ttdk-neutral-800 inline-flex items-center justify-center gap-2 shrink-0 transition-colors cursor-pointer"
+                                >
+                                    <span>Lanjut ke Bukti</span>
+                                    <i class="fa-solid fa-arrow-right text-xs shrink-0" aria-hidden="true"></i>
+                                </button>
+                                <button
+                                    type="submit"
+                                    class="w-full sm:w-auto min-h-11 px-5 py-2.5 rounded-xl bg-ttdk-brand-700 hover:bg-ttdk-brand-800 text-sm font-semibold text-white inline-flex items-center justify-center gap-2 shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-strong cursor-pointer"
+                                >
+                                    <i class="fa-solid fa-floppy-disk text-xs shrink-0" aria-hidden="true"></i>
+                                    <span>Simpan Capaian Bulan Ini</span>
+                                </button>
+                            </div>
                         @endif
                     </div>
                 </form>
             @endif
         </section>
+
+        {{-- Langkah 3: Unggah & Kelola Bukti Dukung --}}
+        @if ($indikatorList->isNotEmpty())
+            @include('spm.capaian.partials.step-bukti')
+
+            {{-- Langkah 4: Tinjau & Kunci Periode --}}
+            @include('spm.capaian.partials.step-review')
+        @endif
 
         {{-- Modal Kelola Bukti Laporan Bulanan (Di luar form capaian agar valid HTML5) --}}
         <div

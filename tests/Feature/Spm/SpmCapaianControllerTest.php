@@ -399,4 +399,36 @@ class SpmCapaianControllerTest extends TestCase
         $response->assertOk();
         $response->assertSeeText('Belum ada indikator SPM aktif');
     }
+
+    public function test_capaian_index_uses_role_aware_default_view_mode_and_renders_hybrid_stepper(): void
+    {
+        $this->seed(UnitSeeders::class);
+        $this->seed(SpmSeeder::class);
+
+        $programmer = $this->createUserWithRole('programmer');
+        $kepalaTu = $this->createUserWithRole('kepala_tu');
+
+        $spm01 = SpmIndikator::query()->where('kode', 'SPM-01')->firstOrFail();
+        $spm01->update(['pj_user_id' => $programmer->id]);
+
+        $programmerResponse = $this->actingAs($programmer)->get(route('programmer.spm.capaian.index'));
+        $programmerResponse->assertOk();
+        $programmerResponse->assertViewHas('defaultViewMode', 'guided');
+        $programmerResponse->assertViewHas('hasExplicitPeriod', false);
+        $programmerResponse->assertSeeText('Pilih Periode');
+        $programmerResponse->assertSeeText('Isi Capaian');
+        $programmerResponse->assertSeeText('Bukti Dukung');
+        $programmerResponse->assertSeeText('Formulir Terpandu');
+        $programmerResponse->assertSeeText('Tabel Cepat');
+
+        $kepalaTuResponse = $this->actingAs($kepalaTu)->get(route('kepala-tu.spm.capaian.index', [
+            'tahun' => 2026,
+            'bulan' => 6,
+            'step' => 3,
+        ]));
+        $kepalaTuResponse->assertOk();
+        $kepalaTuResponse->assertViewHas('defaultViewMode', 'table');
+        $kepalaTuResponse->assertViewHas('hasExplicitPeriod', true);
+        $kepalaTuResponse->assertViewHas('requestedStep', 3);
+    }
 }
