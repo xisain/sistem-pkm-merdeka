@@ -246,7 +246,7 @@
                             </div>
 
                             <div class="flex flex-wrap sm:flex-nowrap items-center justify-between lg:justify-end gap-4 sm:gap-6 shrink-0">
-                                <dl class="grid grid-cols-4 gap-3 sm:gap-5 text-left sm:text-right tabular-nums">
+                                <dl class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-5 text-left sm:text-right tabular-nums">
                                     <div>
                                         <dt class="text-[11px] font-semibold text-ttdk-neutral-600">Target</dt>
                                         <dd class="text-sm font-bold text-ttdk-black">
