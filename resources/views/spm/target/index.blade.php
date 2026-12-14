@@ -278,7 +278,7 @@
                                                     class="w-full min-h-11 px-3.5 py-2 text-sm font-semibold border rounded-xl bg-white text-ttdk-black tabular-nums focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has($sasaranErrorKey) ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
                                                 >
                                                 @error($sasaranErrorKey)
-                                                    <p role="alert" class="mt-1 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                                                    <p role="alert" class="mt-1 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                                         <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                                         <span>{{ $message }}</span>
                                                     </p>
@@ -310,10 +310,10 @@
                                                     maxlength="1000"
                                                     placeholder="Sumber estimasi / catatan (opsional)"
                                                     aria-label="Catatan sasaran {{ $indikator->kode }}"
-                                                    class="w-full min-h-11 px-3.5 py-2 text-sm border rounded-xl bg-white text-ttdk-black placeholder:text-ttdk-neutral-400 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has($catatanErrorKey) ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                                                    class="w-full min-h-11 px-3.5 py-2 text-sm border rounded-xl bg-white text-ttdk-black placeholder:text-ttdk-neutral-600 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has($catatanErrorKey) ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
                                                 >
                                                 @error($catatanErrorKey)
-                                                    <p role="alert" class="mt-1 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                                                    <p role="alert" class="mt-1 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                                         <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                                         <span>{{ $message }}</span>
                                                     </p>
@@ -362,6 +362,7 @@
         @if ($canEditTarget)
         <div
             x-show="copyModalOpen"
+            x-modal-trap="copyModalOpen"
             x-cloak
             role="dialog"
             aria-modal="true"
@@ -399,7 +400,7 @@
                         type="button"
                         @click="closeCopyModal()"
                         aria-label="Tutup dialog salin target tahunan"
-                        class="min-w-11 min-h-11 inline-flex items-center justify-center rounded-xl text-ttdk-neutral-500 hover:bg-ttdk-neutral-50 hover:text-ttdk-black transition-colors cursor-pointer shrink-0"
+                        class="min-w-11 min-h-11 inline-flex items-center justify-center rounded-xl text-ttdk-neutral-600 hover:bg-ttdk-neutral-50 hover:text-ttdk-black transition-colors cursor-pointer shrink-0"
                     >
                         <i class="fa-solid fa-xmark text-base" aria-hidden="true"></i>
                     </button>
@@ -415,7 +416,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label for="copy_source_tahun" class="block text-sm font-semibold text-ttdk-neutral-800 mb-1.5">
-                                Tahun Sumber <span class="text-ttdk-error-500" aria-hidden="true">*</span>
+                                Tahun Sumber <span class="text-ttdk-error-600" aria-hidden="true">*</span>
                             </label>
                             <input
                                 x-ref="sourceTahunInput"
@@ -431,7 +432,7 @@
                                 class="w-full min-h-11 px-3.5 py-2.5 text-sm font-semibold border rounded-xl bg-white text-ttdk-black tabular-nums focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('source_tahun') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
                             >
                             @error('source_tahun')
-                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                     <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                     <span>{{ $message }}</span>
                                 </p>
@@ -440,7 +441,7 @@
 
                         <div>
                             <label for="copy_target_tahun" class="block text-sm font-semibold text-ttdk-neutral-800 mb-1.5">
-                                Tahun Tujuan <span class="text-ttdk-error-500" aria-hidden="true">*</span>
+                                Tahun Tujuan <span class="text-ttdk-error-600" aria-hidden="true">*</span>
                             </label>
                             <input
                                 id="copy_target_tahun"
@@ -455,7 +456,7 @@
                                 class="w-full min-h-11 px-3.5 py-2.5 text-sm font-semibold border rounded-xl bg-white text-ttdk-black tabular-nums focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('target_tahun') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
                             >
                             @error('target_tahun')
-                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                                <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                     <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                     <span>{{ $message }}</span>
                                 </p>
@@ -484,7 +485,7 @@
                             </span>
                         </label>
                         @error('overwrite_existing')
-                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                 <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                 <span>{{ $message }}</span>
                             </p>

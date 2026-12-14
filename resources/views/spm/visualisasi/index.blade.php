@@ -106,7 +106,7 @@
                             @click="setDisplayMode('persen')"
                             :aria-pressed="displayMode === 'persen'"
                             :class="displayMode === 'persen' ? 'bg-ttdk-brand-700 text-white shadow-xs' : 'text-ttdk-neutral-700 hover:bg-ttdk-neutral-100'"
-                            class="min-h-9 sm:min-h-8 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer"
+                            class="min-h-11 sm:min-h-9 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer"
                         >
                             Persentase (%)
                         </button>
@@ -115,7 +115,7 @@
                             @click="setDisplayMode('angka')"
                             :aria-pressed="displayMode === 'angka'"
                             :class="displayMode === 'angka' ? 'bg-ttdk-brand-700 text-white shadow-xs' : 'text-ttdk-neutral-700 hover:bg-ttdk-neutral-100'"
-                            class="min-h-9 sm:min-h-8 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer"
+                            class="min-h-11 sm:min-h-9 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer"
                         >
                             Angka (Jumlah)
                         </button>
@@ -151,7 +151,7 @@
                     <button
                         type="button"
                         @click="prevSlide()"
-                        class="min-h-10 px-3 py-1.5 rounded-lg text-xs font-semibold text-ttdk-neutral-800 hover:bg-ttdk-neutral-100 cursor-pointer"
+                        class="min-h-11 sm:min-h-10 px-3 py-1.5 rounded-lg text-xs font-semibold text-ttdk-neutral-800 hover:bg-ttdk-neutral-100 cursor-pointer"
                     >
                         <i class="fa-solid fa-chevron-left mr-1" aria-hidden="true"></i>
                         Sebelumnya
@@ -161,8 +161,9 @@
                         <button
                             type="button"
                             @click="setSlide(@js($slideKey))"
+                            :aria-pressed="activeSlide === @js($slideKey)"
                             :class="activeSlide === @js($slideKey) ? 'bg-ttdk-brand-700 text-white' : 'text-ttdk-neutral-700 hover:bg-ttdk-neutral-100'"
-                            class="min-h-10 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                            class="min-h-11 sm:min-h-10 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
                         >
                             {{ $slideLabel }}
                         </button>
@@ -171,7 +172,7 @@
                     <button
                         type="button"
                         @click="nextSlide()"
-                        class="min-h-10 px-3 py-1.5 rounded-lg text-xs font-semibold text-ttdk-neutral-800 hover:bg-ttdk-neutral-100 cursor-pointer"
+                        class="min-h-11 sm:min-h-10 px-3 py-1.5 rounded-lg text-xs font-semibold text-ttdk-neutral-800 hover:bg-ttdk-neutral-100 cursor-pointer"
                     >
                         Berikutnya
                         <i class="fa-solid fa-chevron-right ml-1" aria-hidden="true"></i>
@@ -187,7 +188,7 @@
                             @click="setDisplayMode('persen')"
                             :aria-pressed="displayMode === 'persen'"
                             :class="displayMode === 'persen' ? 'bg-ttdk-brand-700 text-white' : 'text-ttdk-neutral-700 hover:bg-white'"
-                            class="min-h-9 px-2.5 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer"
+                            class="min-h-11 sm:min-h-9 px-2.5 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer"
                         >
                             %
                         </button>
@@ -196,7 +197,7 @@
                             @click="setDisplayMode('angka')"
                             :aria-pressed="displayMode === 'angka'"
                             :class="displayMode === 'angka' ? 'bg-ttdk-brand-700 text-white' : 'text-ttdk-neutral-700 hover:bg-white'"
-                            class="min-h-9 px-2.5 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer"
+                            class="min-h-11 sm:min-h-9 px-2.5 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer"
                         >
                             Angka
                         </button>
@@ -205,7 +206,7 @@
                     <button
                         type="button"
                         @click="exitPresentationMode()"
-                        class="min-h-10 px-3 py-1.5 rounded-lg bg-ttdk-error-100 text-ttdk-error-700 text-xs font-bold hover:bg-ttdk-error-200 cursor-pointer"
+                        class="min-h-11 sm:min-h-10 px-3 py-1.5 rounded-lg bg-ttdk-error-100 text-ttdk-error-700 text-xs font-bold hover:bg-ttdk-error-200 cursor-pointer"
                     >
                         <i class="fa-solid fa-xmark mr-1" aria-hidden="true"></i>
                         Keluar
@@ -478,5 +479,98 @@
                 @endif
             </div>
         </section>
+
+        {{-- Ringkasan Data Aksesibel untuk Pembaca Layar --}}
+        <section aria-label="Ringkasan data grafik SPM" class="sr-only">
+            <h2>Ringkasan Data Visualisasi SPM {{ $namaBulan }} {{ $tahun }}</h2>
+
+            @if (! empty($visualisasi['indikator_chart']['labels']))
+                <table>
+                    <caption>Capaian 12 Indikator SPM</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Indikator</th>
+                            <th scope="col">Capaian Persentase</th>
+                            <th scope="col">Jumlah Dilayani</th>
+                            <th scope="col">Target Tahunan</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($visualisasi['indikator_chart']['labels'] as $idx => $label)
+                            <tr>
+                                <td>{{ $visualisasi['indikator_chart']['full_labels'][$idx] ?? $label }}</td>
+                                <td>{{ $visualisasi['indikator_chart']['values'][$idx] ?? 0 }}%</td>
+                                <td>{{ $visualisasi['indikator_chart']['capaian_ytd'][$idx] ?? 0 }}</td>
+                                <td>{{ $visualisasi['indikator_chart']['target_tahunan'][$idx] ?? 0 }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            @endif
+
+            @if (! empty($visualisasi['status_donut']['labels']))
+                <table>
+                    <caption>Distribusi Status Pencapaian Indikator</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Status</th>
+                            <th scope="col">Jumlah Indikator</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($visualisasi['status_donut']['labels'] as $idx => $label)
+                            <tr>
+                                <td>{{ $label }}</td>
+                                <td>{{ $visualisasi['status_donut']['values'][$idx] ?? 0 }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            @endif
+
+            @if (! empty($visualisasi['klaster_chart']['labels']))
+                <table>
+                    <caption>Perbandingan Capaian Antar Klaster ILP</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Klaster ILP</th>
+                            <th scope="col">Rata-rata Persentase</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($visualisasi['klaster_chart']['labels'] as $idx => $label)
+                            <tr>
+                                <td>{{ $label }}</td>
+                                <td>{{ $visualisasi['klaster_chart']['values'][$idx] ?? 0 }}%</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            @endif
+
+            @if (! empty($visualisasi['gap_chart']['labels']))
+                <table>
+                    <caption>Prioritas Selisih Sasaran Tahunan</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Indikator</th>
+                            <th scope="col">Sisa Sasaran</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($visualisasi['gap_chart']['labels'] as $idx => $label)
+                            <tr>
+                                <td>{{ $label }}</td>
+                                <td>{{ $visualisasi['gap_chart']['values'][$idx] ?? 0 }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            @endif
+        </section>
     </div>
 @endsection
+
+@push('scripts')
+    @vite(['resources/js/spm-charts.js'])
+@endpush

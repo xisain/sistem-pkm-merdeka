@@ -598,7 +598,7 @@
                                                         maxlength="2000"
                                                         @disabled($isLocked)
                                                         placeholder="Catat hambatan pelayanan di lapangan atau logistik (opsional)"
-                                                        class="w-full px-3.5 py-2 text-sm border rounded-xl placeholder:text-ttdk-neutral-500 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $isLocked ? 'bg-ttdk-neutral-100 text-ttdk-neutral-600 cursor-not-allowed' : 'bg-white text-ttdk-black' }} {{ $errors->has($kendalaErrorKey) ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                                                        class="w-full px-3.5 py-2 text-sm border rounded-xl placeholder:text-ttdk-neutral-600 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $isLocked ? 'bg-ttdk-neutral-100 text-ttdk-neutral-600 cursor-not-allowed' : 'bg-white text-ttdk-black' }} {{ $errors->has($kendalaErrorKey) ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
                                                     >{{ $row['kendala'] }}</textarea>
                                                     @error($kendalaErrorKey)
                                                         <p role="alert" class="mt-1 text-xs font-medium text-ttdk-error-700 flex items-center gap-1">
@@ -623,7 +623,7 @@
                                                         maxlength="2000"
                                                         @disabled($isLocked)
                                                         placeholder="Catat langkah perbaikan untuk bulan berikutnya (opsional)"
-                                                        class="w-full px-3.5 py-2 text-sm border rounded-xl placeholder:text-ttdk-neutral-500 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $isLocked ? 'bg-ttdk-neutral-100 text-ttdk-neutral-600 cursor-not-allowed' : 'bg-white text-ttdk-black' }} {{ $errors->has($rtlErrorKey) ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                                                        class="w-full px-3.5 py-2 text-sm border rounded-xl placeholder:text-ttdk-neutral-600 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $isLocked ? 'bg-ttdk-neutral-100 text-ttdk-neutral-600 cursor-not-allowed' : 'bg-white text-ttdk-black' }} {{ $errors->has($rtlErrorKey) ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
                                                     >{{ $row['rencana_tindak_lanjut'] }}</textarea>
                                                     @error($rtlErrorKey)
                                                         <p role="alert" class="mt-1 text-xs font-medium text-ttdk-error-700 flex items-center gap-1">
@@ -669,6 +669,7 @@
         {{-- Modal Kelola Bukti Laporan Bulanan (Di luar form capaian agar valid HTML5) --}}
         <div
             x-show="buktiModalOpen"
+            x-modal-trap="buktiModalOpen"
             x-cloak
             role="dialog"
             aria-modal="true"
@@ -751,7 +752,7 @@
                                                     :href="bukti.preview_url"
                                                     target="_blank"
                                                     rel="noopener noreferrer"
-                                                    class="min-h-10 px-3 py-1.5 rounded-lg border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-neutral-800 hover:border-ttdk-brand-600 hover:text-ttdk-brand-700 inline-flex items-center gap-1.5"
+                                                    class="min-h-11 sm:min-h-10 px-3 py-1.5 rounded-lg border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-neutral-800 hover:border-ttdk-brand-600 hover:text-ttdk-brand-700 inline-flex items-center gap-1.5"
                                                 >
                                                     <i class="fa-solid fa-eye text-[11px]" aria-hidden="true"></i>
                                                     <span>Pratinjau</span>
@@ -759,7 +760,7 @@
                                             </template>
                                             <a
                                                 :href="bukti.download_url"
-                                                class="min-h-10 px-3 py-1.5 rounded-lg border border-ttdk-brand-600 bg-ttdk-brand-subtle text-xs font-semibold text-ttdk-brand-700 hover:bg-ttdk-brand-100 inline-flex items-center gap-1.5"
+                                                class="min-h-11 sm:min-h-10 px-3 py-1.5 rounded-lg border border-ttdk-brand-600 bg-ttdk-brand-subtle text-xs font-semibold text-ttdk-brand-700 hover:bg-ttdk-brand-100 inline-flex items-center gap-1.5"
                                             >
                                                 <i class="fa-solid fa-download text-[11px]" aria-hidden="true"></i>
                                                 <span>Unduh</span>
@@ -767,16 +768,42 @@
                                         @endif
 
                                         @if (! $isLocked)
-                                            <form method="POST" :action="bukti.destroy_url" class="inline">
+                                            <form
+                                                method="POST"
+                                                :action="bukti.destroy_url"
+                                                class="inline-flex items-center gap-1.5"
+                                                x-data="{ confirmingDelete: false }"
+                                                @click.outside="confirmingDelete = false"
+                                            >
                                                 @csrf
                                                 @method('DELETE')
                                                 <button
-                                                    type="submit"
-                                                    class="min-h-10 px-3 py-1.5 rounded-lg border border-ttdk-error-200 bg-ttdk-error-50 text-xs font-semibold text-ttdk-error-700 hover:bg-ttdk-error-100 inline-flex items-center gap-1.5 cursor-pointer"
+                                                    type="button"
+                                                    x-show="!confirmingDelete"
+                                                    @click="confirmingDelete = true"
+                                                    class="min-h-11 sm:min-h-10 px-3 py-1.5 rounded-lg border border-ttdk-error-200 bg-ttdk-error-50 text-xs font-semibold text-ttdk-error-700 hover:bg-ttdk-error-100 inline-flex items-center gap-1.5 cursor-pointer"
                                                 >
                                                     <i class="fa-solid fa-trash-can text-[11px]" aria-hidden="true"></i>
                                                     <span>Hapus</span>
                                                 </button>
+                                                <template x-if="confirmingDelete">
+                                                    <span class="inline-flex items-center gap-1.5">
+                                                        <button
+                                                            type="submit"
+                                                            class="min-h-11 sm:min-h-10 px-3 py-1.5 rounded-lg bg-ttdk-error-600 text-white text-xs font-semibold hover:bg-ttdk-error-700 inline-flex items-center gap-1.5 cursor-pointer"
+                                                        >
+                                                            <i class="fa-solid fa-check text-[11px]" aria-hidden="true"></i>
+                                                            <span>Ya, Hapus</span>
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            @click="confirmingDelete = false"
+                                                            class="min-h-11 sm:min-h-10 px-2.5 py-1.5 rounded-lg border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-neutral-700 hover:bg-ttdk-neutral-50 inline-flex items-center cursor-pointer"
+                                                        >
+                                                            Batal
+                                                        </button>
+                                                    </span>
+                                                </template>
                                             </form>
                                         @endif
                                     </div>
@@ -811,7 +838,7 @@
                                     accept=".pdf,.xlsx,.xls,.csv,.jpg,.jpeg,.png"
                                     class="block w-full text-sm text-ttdk-neutral-700 file:mr-3 file:min-h-10 file:px-4 file:py-2 file:rounded-xl file:border-0 file:bg-ttdk-brand-subtle file:text-xs file:font-semibold file:text-ttdk-brand-700 hover:file:bg-ttdk-brand-100 border border-ttdk-neutral-200 rounded-xl p-1.5"
                                 >
-                                <p class="text-xs text-ttdk-neutral-500 mt-1">
+                                <p class="text-xs text-ttdk-neutral-600 mt-1">
                                     Format: PDF, XLSX, XLS, CSV, JPG, atau PNG (maks. 5 MB per file, maks. 10 file per unggahan).
                                 </p>
                                 @if ($errors->has('files') || $errors->has('files.*'))
@@ -867,6 +894,7 @@
         @if ($canLockPeriode)
             <div
             x-show="periodeModalOpen"
+            x-modal-trap="periodeModalOpen"
             x-cloak
             role="dialog"
             aria-modal="true"
@@ -930,7 +958,7 @@
                             rows="3"
                             maxlength="1000"
                             placeholder="{{ $isLocked ? 'Misal: Dibuka kembali untuk koreksi angka kunjungan' : 'Misal: Verifikasi akhir bulan selesai dan siap dilaporkan' }}"
-                            class="w-full px-3.5 py-2.5 text-sm border rounded-xl bg-white text-ttdk-black placeholder:text-ttdk-neutral-500 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('catatan_kunci') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                            class="w-full px-3.5 py-2.5 text-sm border rounded-xl bg-white text-ttdk-black placeholder:text-ttdk-neutral-600 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('catatan_kunci') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
                         >{{ old('catatan_kunci', '') }}</textarea>
                         @error('catatan_kunci')
                             <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-700 flex items-center gap-1">

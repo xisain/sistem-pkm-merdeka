@@ -138,7 +138,7 @@
                     <p class="text-2xl font-extrabold text-ttdk-black mt-1">
                         {{ $detail['target_tahunan'] > 0 ? number_format($detail['target_tahunan'], 0, ',', '.') : '—' }}
                     </p>
-                    <p class="text-xs text-ttdk-neutral-500 mt-1">{{ $indikator->satuan_sasaran }}</p>
+                    <p class="text-xs text-ttdk-neutral-600 mt-1">{{ $indikator->satuan_sasaran }}</p>
                 </article>
 
                 <article class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm p-4">
@@ -146,7 +146,7 @@
                     <p class="text-2xl font-extrabold text-ttdk-black mt-1">
                         {{ number_format($detail['capaian_bulan'], 0, ',', '.') }}
                     </p>
-                    <p class="text-xs text-ttdk-neutral-500 mt-1">
+                    <p class="text-xs text-ttdk-neutral-600 mt-1">
                         {{ $formatPersen($detail['persen_bulan']) }} dari target
                     </p>
                 </article>
@@ -166,7 +166,7 @@
                     <p class="text-2xl font-extrabold text-ttdk-black mt-1">
                         {{ $detail['target_tahunan'] > 0 ? number_format($detail['gap_sasaran'], 0, ',', '.') : '—' }}
                     </p>
-                    <p class="text-xs text-ttdk-neutral-500 mt-1">
+                    <p class="text-xs text-ttdk-neutral-600 mt-1">
                         {{ $detail['melebihi_target'] ? 'Melampaui 100% target' : 'Sisa sasaran tahunan' }}
                     </p>
                 </article>
@@ -221,7 +221,7 @@
                     </div>
                 @elseif (! $canAccessBukti)
                     <div class="rounded-xl border border-ttdk-neutral-200 bg-ttdk-neutral-50 px-4 py-6 text-sm text-ttdk-neutral-700">
-                        <i class="fa-solid fa-lock text-ttdk-neutral-500 mr-1.5" aria-hidden="true"></i>
+                        <i class="fa-solid fa-lock text-ttdk-neutral-600 mr-1.5" aria-hidden="true"></i>
                         Terdapat <strong class="tabular-nums">{{ $buktiList->count() }}</strong> berkas bukti terlampir. Akses pratinjau dan unduh berkas bukti dibatasi hanya untuk Admin, Programmer, Kepala Puskesmas, dan Kepala Tata Usaha.
                     </div>
                 @else
@@ -250,7 +250,7 @@
                                             href="{{ route("{$routePrefix}.capaian.bukti.preview", $bukti) }}"
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            class="min-h-10 px-3 py-1.5 rounded-lg border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-neutral-800 hover:border-ttdk-brand-600 hover:text-ttdk-brand-700 inline-flex items-center gap-1.5"
+                                            class="min-h-11 sm:min-h-10 px-3 py-1.5 rounded-lg border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-neutral-800 hover:border-ttdk-brand-600 hover:text-ttdk-brand-700 inline-flex items-center gap-1.5"
                                         >
                                             <i class="fa-solid fa-eye text-[11px]" aria-hidden="true"></i>
                                             <span>Pratinjau</span>
@@ -258,7 +258,7 @@
                                     @endif
                                     <a
                                         href="{{ route("{$routePrefix}.capaian.bukti.download", $bukti) }}"
-                                        class="min-h-10 px-3 py-1.5 rounded-lg border border-ttdk-brand-600 bg-ttdk-brand-subtle text-xs font-semibold text-ttdk-brand-700 hover:bg-ttdk-brand-100 inline-flex items-center gap-1.5"
+                                        class="min-h-11 sm:min-h-10 px-3 py-1.5 rounded-lg border border-ttdk-brand-600 bg-ttdk-brand-subtle text-xs font-semibold text-ttdk-brand-700 hover:bg-ttdk-brand-100 inline-flex items-center gap-1.5"
                                     >
                                         <i class="fa-solid fa-download text-[11px]" aria-hidden="true"></i>
                                         <span>Unduh</span>
@@ -300,7 +300,7 @@
                                 <td class="px-5 py-3 text-ttdk-black">
                                     <a
                                         href="{{ route("{$routePrefix}.laporan.show", ['indikator' => $indikator, 'tahun' => $tahun, 'bulan' => $monthNum]) }}"
-                                        class="hover:text-ttdk-brand-700 hover:underline"
+                                        class="inline-flex items-center min-h-11 sm:min-h-0 py-1 hover:text-ttdk-brand-700 hover:underline"
                                     >
                                         {{ $monthOptions[$monthNum] ?? $monthNum }}
                                     </a>

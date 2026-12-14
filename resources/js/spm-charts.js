@@ -29,12 +29,73 @@ Chart.register(
     Tooltip,
 );
 
+function readTtdkToken(varName, fallback) {
+    if (typeof window === 'undefined' || !document.documentElement) {
+        return fallback;
+    }
+
+    const value = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+
+    return value || fallback;
+}
+
+function getChartTheme() {
+    return {
+        surface: readTtdkToken('--ttdk-bg-card', '#ffffff'),
+        inkPrimary: readTtdkToken('--ttdk-text-icon-primary', '#141313'),
+        inkInverse: readTtdkToken('--ttdk-text-icon-inverse', '#ffffff'),
+        inkMuted: readTtdkToken('--ttdk-color-neutral-700', '#4a4f53'),
+        grid: readTtdkToken('--ttdk-color-neutral-50', '#f1f2f3'),
+        neutralBar: readTtdkToken('--ttdk-color-neutral-200', '#cacccf'),
+        neutralLine: readTtdkToken('--ttdk-color-neutral-600', '#62686f'),
+        brand500: readTtdkToken('--ttdk-brand-500', '#16b3ac'),
+        brand600: readTtdkToken('--ttdk-brand-600', '#128f8a'),
+        brand700: readTtdkToken('--ttdk-brand-700', '#0d6b67'),
+        coral500: readTtdkToken('--ttdk-color-coral-500', '#ec7303'),
+    };
+}
+
+function hexToRgba(hex, alpha) {
+    const clean = String(hex || '').replace('#', '');
+    if (clean.length !== 6) {
+        return `rgba(22, 179, 172, ${alpha})`;
+    }
+    const r = parseInt(clean.slice(0, 2), 16);
+    const g = parseInt(clean.slice(2, 4), 16);
+    const b = parseInt(clean.slice(4, 6), 16);
+
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+function getAccessibleInkColor(bgHex, darkInk, lightInk) {
+    const clean = String(bgHex || '').replace('#', '');
+    if (clean.length !== 6) {
+        return darkInk;
+    }
+
+    const channels = [0, 2, 4].map((offset) => {
+        const srgb = parseInt(clean.slice(offset, offset + 2), 16) / 255;
+        return srgb <= 0.03928 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+    });
+    const luminance = 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+    const contrastWithWhite = (1.05) / (luminance + 0.05);
+
+    return contrastWithWhite >= 4.5 ? lightInk : darkInk;
+}
+
+function prefersReducedMotion() {
+    return typeof window !== 'undefined'
+        && typeof window.matchMedia === 'function'
+        && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 const whiteBackgroundPlugin = {
     id: 'spmWhiteBackground',
     beforeDraw(chart) {
         const { ctx, width, height } = chart;
+        const theme = getChartTheme();
         ctx.save();
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = theme.surface;
         ctx.fillRect(0, 0, width, height);
         ctx.restore();
     },
@@ -60,11 +121,12 @@ const verticalTargetLinePlugin = {
         }
 
         const { ctx } = chart;
+        const theme = getChartTheme();
         ctx.save();
         ctx.beginPath();
         ctx.setLineDash([6, 4]);
         ctx.lineWidth = 2;
-        ctx.strokeStyle = '#141313';
+        ctx.strokeStyle = theme.inkPrimary;
         ctx.moveTo(xPos, chartArea.top);
         ctx.lineTo(xPos, chartArea.bottom);
         ctx.stroke();
@@ -81,12 +143,12 @@ const verticalTargetLinePlugin = {
         );
         const boxY = Math.max(0, chartArea.top - boxHeight - 4);
 
-        ctx.fillStyle = '#141313';
+        ctx.fillStyle = theme.inkPrimary;
         ctx.beginPath();
         ctx.roundRect(boxX, boxY, boxWidth, boxHeight, 6);
         ctx.fill();
 
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = theme.inkInverse;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(label, boxX + boxWidth / 2, boxY + boxHeight / 2);
@@ -112,6 +174,7 @@ const valueLabelsPlugin = {
             : null;
         const chartType = chart.config.type;
         const isHorizontalBar = chartType === 'bar' && chart.options.indexAxis === 'y';
+        const theme = getChartTheme();
 
         ctx.save();
         ctx.font = '700 11px Manrope, sans-serif';
@@ -146,16 +209,15 @@ const valueLabelsPlugin = {
                     const bgColor = Array.isArray(dataset.backgroundColor)
                         ? dataset.backgroundColor[index]
                         : dataset.backgroundColor;
-                    const isLightBg = bgColor === '#eebb04' || bgColor === '#cacccf';
 
-                    ctx.fillStyle = isLightBg ? '#141313' : '#ffffff';
+                    ctx.fillStyle = getAccessibleInkColor(bgColor, theme.inkPrimary, theme.inkInverse);
                     ctx.textAlign = 'center';
                     ctx.textBaseline = 'middle';
                     ctx.fillText(label, pos.x, pos.y);
                     return;
                 }
 
-                ctx.fillStyle = '#141313';
+                ctx.fillStyle = theme.inkPrimary;
 
                 if (isHorizontalBar) {
                     ctx.textAlign = 'left';
@@ -187,7 +249,7 @@ const valueLabelsPlugin = {
 };
 
 Chart.defaults.font.family = "'Manrope', ui-sans-serif, system-ui, sans-serif";
-Chart.defaults.color = '#4a4f53';
+Chart.defaults.color = getChartTheme().inkMuted;
 
 window.spmVisualisasi = function spmVisualisasi(payload) {
     return {
@@ -197,14 +259,29 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
         selectedTrendIndikator: 'all',
         presentationMode: false,
         activeSlide: 'all',
+        _onFullscreenChange: null,
 
         init() {
+            this._onFullscreenChange = () => {
+                if (!document.fullscreenElement && this.presentationMode) {
+                    this.presentationMode = false;
+                    this.activeSlide = 'all';
+                    this.$nextTick(() => {
+                        Object.values(this.charts).forEach((chart) => chart?.resize());
+                    });
+                }
+            };
+            document.addEventListener('fullscreenchange', this._onFullscreenChange);
+
             this.$nextTick(() => {
                 this.renderAllCharts();
             });
         },
 
         destroy() {
+            if (this._onFullscreenChange) {
+                document.removeEventListener('fullscreenchange', this._onFullscreenChange);
+            }
             this.destroyAllCharts();
         },
 
@@ -271,7 +348,7 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                             {
                                 label: 'Target Sasaran Tahunan',
                                 data: data.target_tahunan || [],
-                                backgroundColor: '#cbd5e1',
+                                backgroundColor: getChartTheme().neutralBar,
                                 borderRadius: 5,
                                 barThickness: 11,
                             },
@@ -281,7 +358,8 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                         indexAxis: 'y',
                         responsive: true,
                         maintainAspectRatio: false,
-                        devicePixelRatio: Math.max(window.devicePixelRatio || 1, 2),
+                        devicePixelRatio: window.devicePixelRatio || 1,
+                    animation: prefersReducedMotion() ? false : undefined,
                         layout: {
                             padding: { top: 8, right: 56, left: 4, bottom: 4 },
                         },
@@ -323,7 +401,7 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                         scales: {
                             x: {
                                 min: 0,
-                                grid: { color: '#f1f2f3' },
+                                grid: { color: getChartTheme().grid },
                                 ticks: {
                                     callback: (val) => Number(val).toLocaleString('id-ID'),
                                 },
@@ -367,7 +445,8 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                     indexAxis: 'y',
                     responsive: true,
                     maintainAspectRatio: false,
-                    devicePixelRatio: Math.max(window.devicePixelRatio || 1, 2),
+                    devicePixelRatio: window.devicePixelRatio || 1,
+                    animation: prefersReducedMotion() ? false : undefined,
                     layout: {
                         padding: { top: 26, right: 56, left: 4, bottom: 4 },
                     },
@@ -402,7 +481,7 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                         x: {
                             min: 0,
                             suggestedMax,
-                            grid: { color: '#f1f2f3' },
+                            grid: { color: getChartTheme().grid },
                             ticks: {
                                 callback: (val) => `${val}%`,
                             },
@@ -463,18 +542,18 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                             {
                                 label: selectedLabel,
                                 data: actualValues,
-                                borderColor: '#16b3ac',
-                                backgroundColor: 'rgba(22, 179, 172, 0.12)',
+                                borderColor: getChartTheme().brand500,
+                                backgroundColor: hexToRgba(getChartTheme().brand500, 0.12),
                                 fill: true,
                                 tension: 0.28,
                                 borderWidth: 3,
                                 pointRadius: 4,
-                                pointBackgroundColor: '#128f8a',
+                                pointBackgroundColor: getChartTheme().brand600,
                             },
                             {
                                 label: 'Target Linier Kumulatif (Sasaran)',
                                 data: idealValues,
-                                borderColor: '#62686f',
+                                borderColor: getChartTheme().neutralLine,
                                 borderDash: [6, 5],
                                 borderWidth: 2,
                                 pointRadius: 0,
@@ -485,7 +564,8 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
-                        devicePixelRatio: Math.max(window.devicePixelRatio || 1, 2),
+                        devicePixelRatio: window.devicePixelRatio || 1,
+                    animation: prefersReducedMotion() ? false : undefined,
                         layout: {
                             padding: { top: 24, right: 16, left: 4, bottom: 4 },
                         },
@@ -520,7 +600,7 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                         scales: {
                             y: {
                                 min: 0,
-                                grid: { color: '#f1f2f3' },
+                                grid: { color: getChartTheme().grid },
                                 ticks: {
                                     callback: (val) => Number(val).toLocaleString('id-ID'),
                                 },
@@ -552,18 +632,18 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                         {
                             label: selectedLabel,
                             data: actualValues,
-                            borderColor: '#16b3ac',
-                            backgroundColor: 'rgba(22, 179, 172, 0.12)',
+                            borderColor: getChartTheme().brand500,
+                            backgroundColor: hexToRgba(getChartTheme().brand500, 0.12),
                             fill: true,
                             tension: 0.28,
                             borderWidth: 3,
                             pointRadius: 4,
-                            pointBackgroundColor: '#128f8a',
+                            pointBackgroundColor: getChartTheme().brand600,
                         },
                         {
                             label: 'Target Linier Ideal (100%)',
                             data: data.ideal_line,
-                            borderColor: '#62686f',
+                            borderColor: getChartTheme().neutralLine,
                             borderDash: [6, 5],
                             borderWidth: 2,
                             pointRadius: 0,
@@ -574,7 +654,8 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    devicePixelRatio: Math.max(window.devicePixelRatio || 1, 2),
+                    devicePixelRatio: window.devicePixelRatio || 1,
+                    animation: prefersReducedMotion() ? false : undefined,
                     layout: {
                         padding: { top: 24, right: 16, left: 4, bottom: 4 },
                     },
@@ -600,7 +681,7 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                         y: {
                             min: 0,
                             suggestedMax: 105,
-                            grid: { color: '#f1f2f3' },
+                            grid: { color: getChartTheme().grid },
                             ticks: {
                                 callback: (val) => `${val}%`,
                             },
@@ -637,7 +718,7 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                         {
                             data: data.values,
                             backgroundColor: data.colors,
-                            borderColor: '#ffffff',
+                            borderColor: getChartTheme().surface,
                             borderWidth: 2,
                         },
                     ],
@@ -645,7 +726,8 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    devicePixelRatio: Math.max(window.devicePixelRatio || 1, 2),
+                    devicePixelRatio: window.devicePixelRatio || 1,
+                    animation: prefersReducedMotion() ? false : undefined,
                     cutout: '62%',
                     plugins: {
                         legend: {
@@ -677,14 +759,14 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                             {
                                 label: 'Total Dilayani (YTD)',
                                 data: data.capaian_ytd || [],
-                                backgroundColor: '#128f8a',
+                                backgroundColor: getChartTheme().brand600,
                                 borderRadius: 6,
                                 maxBarThickness: 36,
                             },
                             {
                                 label: 'Total Sasaran Tahunan',
                                 data: data.target_sasaran || [],
-                                backgroundColor: '#cbd5e1',
+                                backgroundColor: getChartTheme().neutralBar,
                                 borderRadius: 6,
                                 maxBarThickness: 36,
                             },
@@ -693,7 +775,8 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
-                        devicePixelRatio: Math.max(window.devicePixelRatio || 1, 2),
+                        devicePixelRatio: window.devicePixelRatio || 1,
+                    animation: prefersReducedMotion() ? false : undefined,
                         layout: {
                             padding: { top: 24, right: 8, left: 4, bottom: 4 },
                         },
@@ -725,7 +808,7 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                         scales: {
                             y: {
                                 min: 0,
-                                grid: { color: '#f1f2f3' },
+                                grid: { color: getChartTheme().grid },
                                 ticks: {
                                     callback: (val) => Number(val).toLocaleString('id-ID'),
                                 },
@@ -752,7 +835,7 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                         {
                             label: 'Rata-rata Capaian YTD (%)',
                             data: data.values,
-                            backgroundColor: '#128f8a',
+                            backgroundColor: getChartTheme().brand600,
                             borderRadius: 8,
                             maxBarThickness: 56,
                         },
@@ -761,7 +844,8 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    devicePixelRatio: Math.max(window.devicePixelRatio || 1, 2),
+                    devicePixelRatio: window.devicePixelRatio || 1,
+                    animation: prefersReducedMotion() ? false : undefined,
                     layout: {
                         padding: { top: 24, right: 8, left: 4, bottom: 4 },
                     },
@@ -787,7 +871,7 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                         y: {
                             min: 0,
                             suggestedMax: 100,
-                            grid: { color: '#f1f2f3' },
+                            grid: { color: getChartTheme().grid },
                             ticks: {
                                 callback: (val) => `${val}%`,
                             },
@@ -819,7 +903,7 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                         {
                             label: 'Sisa Sasaran (Gap)',
                             data: data.values,
-                            backgroundColor: '#ec7303',
+                            backgroundColor: getChartTheme().coral500,
                             borderRadius: 6,
                             barThickness: 18,
                         },
@@ -829,7 +913,8 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                     indexAxis: 'y',
                     responsive: true,
                     maintainAspectRatio: false,
-                    devicePixelRatio: Math.max(window.devicePixelRatio || 1, 2),
+                    devicePixelRatio: window.devicePixelRatio || 1,
+                    animation: prefersReducedMotion() ? false : undefined,
                     layout: {
                         padding: { top: 4, right: 56, left: 4, bottom: 4 },
                     },
@@ -847,7 +932,7 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
                     scales: {
                         x: {
                             min: 0,
-                            grid: { color: '#f1f2f3' },
+                            grid: { color: getChartTheme().grid },
                         },
                         y: {
                             grid: { display: false },

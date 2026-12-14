@@ -178,7 +178,7 @@
                                         @if ($indikator->unit)
                                             <span class="font-medium text-ttdk-neutral-800">{{ $indikator->unit->nama_unit }}</span>
                                         @else
-                                            <span class="text-xs italic text-ttdk-neutral-500">Belum dipetakan</span>
+                                            <span class="text-xs italic text-ttdk-neutral-600">Belum dipetakan</span>
                                         @endif
                                     </td>
                                     <td class="px-5 py-4 text-ttdk-neutral-700">
@@ -188,7 +188,7 @@
                                                 <span>{{ $indikator->pjUser->name }}</span>
                                             </span>
                                         @else
-                                            <span class="text-xs italic text-ttdk-neutral-500">Belum ditentukan</span>
+                                            <span class="text-xs italic text-ttdk-neutral-600">Belum ditentukan</span>
                                         @endif
                                     </td>
                                     <td class="px-5 py-4 text-ttdk-neutral-700">
@@ -312,6 +312,7 @@
         @if ($canEditMaster)
         <div
             x-show="modalOpen"
+            x-modal-trap="modalOpen"
             x-cloak
             role="dialog"
             aria-modal="true"
@@ -349,7 +350,7 @@
                         type="button"
                         @click="closeEdit()"
                         aria-label="Tutup dialog ubah indikator"
-                        class="min-w-11 min-h-11 inline-flex items-center justify-center rounded-xl text-ttdk-neutral-500 hover:bg-ttdk-neutral-50 hover:text-ttdk-black transition-colors cursor-pointer shrink-0"
+                        class="min-w-11 min-h-11 inline-flex items-center justify-center rounded-xl text-ttdk-neutral-600 hover:bg-ttdk-neutral-50 hover:text-ttdk-black transition-colors cursor-pointer shrink-0"
                     >
                         <i class="fa-solid fa-xmark text-base" aria-hidden="true"></i>
                     </button>
@@ -377,18 +378,18 @@
                                 disabled
                                 class="w-full min-h-11 px-3.5 py-2.5 text-sm font-mono font-semibold border border-ttdk-neutral-200 rounded-xl bg-ttdk-neutral-50 text-ttdk-neutral-600 cursor-not-allowed"
                             >
-                            <span class="absolute inset-y-0 right-3.5 flex items-center text-ttdk-neutral-400" aria-hidden="true">
+                            <span class="absolute inset-y-0 right-3.5 flex items-center text-ttdk-neutral-600" aria-hidden="true">
                                 <i class="fa-solid fa-lock text-xs"></i>
                             </span>
                         </div>
-                        <p class="text-xs text-ttdk-neutral-500 mt-1">
+                        <p class="text-xs text-ttdk-neutral-600 mt-1">
                             Kode standar Permenkes RI No. 6 Tahun 2024 tidak dapat diubah.
                         </p>
                     </div>
 
                     <div>
                         <label for="edit_nama_indikator" class="block text-sm font-semibold text-ttdk-neutral-800 mb-1.5">
-                            Nama Indikator <span class="text-ttdk-error-500" aria-hidden="true">*</span>
+                            Nama Indikator <span class="text-ttdk-error-600" aria-hidden="true">*</span>
                         </label>
                         <input
                             x-ref="namaIndikatorInput"
@@ -401,7 +402,7 @@
                             class="w-full min-h-11 px-3.5 py-2.5 text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('nama_indikator') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
                         >
                         @error('nama_indikator')
-                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                 <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                 <span>{{ $message }}</span>
                             </p>
@@ -424,7 +425,7 @@
                             @endforeach
                         </select>
                         @error('unit_id')
-                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                 <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                 <span>{{ $message }}</span>
                             </p>
@@ -448,11 +449,11 @@
                                 </option>
                             @endforeach
                         </select>
-                        <p class="text-xs text-ttdk-neutral-500 mt-1">
+                        <p class="text-xs text-ttdk-neutral-600 mt-1">
                             Petugas yang ditunjuk dapat mengisi capaian dan mengunggah bukti bulanan khusus untuk indikator ini.
                         </p>
                         @error('pj_user_id')
-                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                 <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                 <span>{{ $message }}</span>
                             </p>
@@ -461,7 +462,7 @@
 
                     <div>
                         <label for="edit_satuan_sasaran" class="block text-sm font-semibold text-ttdk-neutral-800 mb-1.5">
-                            Satuan Sasaran <span class="text-ttdk-error-500" aria-hidden="true">*</span>
+                            Satuan Sasaran <span class="text-ttdk-error-600" aria-hidden="true">*</span>
                         </label>
                         <input
                             type="text"
@@ -473,7 +474,7 @@
                             class="w-full min-h-11 px-3.5 py-2.5 text-sm border rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('satuan_sasaran') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
                         >
                         @error('satuan_sasaran')
-                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                 <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                 <span>{{ $message }}</span>
                             </p>
@@ -491,10 +492,10 @@
                             rows="3"
                             maxlength="2000"
                             placeholder="Ringkasan definisi operasional dan kriteria layanan sesuai standar..."
-                            class="w-full px-3.5 py-2.5 text-sm border rounded-xl bg-white text-ttdk-black placeholder:text-ttdk-neutral-400 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('definisi_operasional') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
+                            class="w-full px-3.5 py-2.5 text-sm border rounded-xl bg-white text-ttdk-black placeholder:text-ttdk-neutral-600 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 {{ $errors->has('definisi_operasional') ? 'border-ttdk-error-500' : 'border-ttdk-neutral-200' }}"
                         ></textarea>
                         @error('definisi_operasional')
-                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                 <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                 <span>{{ $message }}</span>
                             </p>
@@ -503,7 +504,7 @@
 
                     <fieldset>
                         <legend class="block text-sm font-semibold text-ttdk-neutral-800 mb-2">
-                            Status Indikator <span class="text-ttdk-error-500" aria-hidden="true">*</span>
+                            Status Indikator <span class="text-ttdk-error-600" aria-hidden="true">*</span>
                         </legend>
                         <div class="grid grid-cols-2 gap-3">
                             <label class="min-h-11 px-3.5 py-2.5 rounded-xl border border-ttdk-neutral-200 flex items-center gap-2.5 cursor-pointer hover:border-ttdk-brand-600 transition-colors">
@@ -528,7 +529,7 @@
                             </label>
                         </div>
                         @error('is_active')
-                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-500 flex items-center gap-1">
+                            <p role="alert" class="mt-1.5 text-xs font-medium text-ttdk-error-600 flex items-center gap-1">
                                 <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                 <span>{{ $message }}</span>
                             </p>

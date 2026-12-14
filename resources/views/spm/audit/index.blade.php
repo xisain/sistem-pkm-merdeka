@@ -103,7 +103,7 @@
                             name="search"
                             value="{{ request('search') }}"
                             placeholder="Nama aktor atau deskripsi..."
-                            class="w-full min-h-11 sm:min-h-10 px-3 py-2 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black placeholder:text-ttdk-neutral-600 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20"
+                            class="w-full min-h-11 sm:min-h-11 sm:min-h-10 px-3 py-2 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black placeholder:text-ttdk-neutral-600 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20"
                         >
                     </div>
 
@@ -112,7 +112,7 @@
                         <select
                             id="tipe_event"
                             name="tipe_event"
-                            class="w-full min-h-11 sm:min-h-10 px-3 py-2 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20"
+                            class="w-full min-h-11 sm:min-h-11 sm:min-h-10 px-3 py-2 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20"
                         >
                             <option value="">Semua Tipe</option>
                             @foreach ($tipeOptions as $tipeOption)
@@ -128,7 +128,7 @@
                         <select
                             id="indikator_id"
                             name="indikator_id"
-                            class="w-full min-h-11 sm:min-h-10 px-3 py-2 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20"
+                            class="w-full min-h-11 sm:min-h-11 sm:min-h-10 px-3 py-2 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20"
                         >
                             <option value="">Semua Indikator</option>
                             @foreach ($indikatorOptions as $indikatorOption)
@@ -146,7 +146,7 @@
                             id="tanggal_dari"
                             name="tanggal_dari"
                             value="{{ request('tanggal_dari') }}"
-                            class="w-full min-h-11 sm:min-h-10 px-3 py-2 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20"
+                            class="w-full min-h-11 sm:min-h-11 sm:min-h-10 px-3 py-2 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20"
                         >
                     </div>
 
@@ -157,14 +157,14 @@
                             id="tanggal_sampai"
                             name="tanggal_sampai"
                             value="{{ request('tanggal_sampai') }}"
-                            class="w-full min-h-11 sm:min-h-10 px-3 py-2 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20"
+                            class="w-full min-h-11 sm:min-h-11 sm:min-h-10 px-3 py-2 text-sm border border-ttdk-neutral-200 rounded-xl bg-white text-ttdk-black focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20"
                         >
                     </div>
 
                     <div class="flex items-center gap-2">
                         <button
                             type="submit"
-                            class="min-h-11 sm:min-h-10 px-4 py-2 rounded-xl bg-ttdk-brand-700 hover:bg-ttdk-brand-800 text-white text-sm font-semibold transition-colors cursor-pointer"
+                            class="min-h-11 sm:min-h-11 sm:min-h-10 px-4 py-2 rounded-xl bg-ttdk-brand-700 hover:bg-ttdk-brand-800 text-white text-sm font-semibold transition-colors cursor-pointer"
                         >
                             Tampilkan
                         </button>
@@ -172,7 +172,7 @@
                         @if ($hasActiveFilter)
                             <a
                                 href="{{ route("{$routePrefix}.audit.index") }}"
-                                class="min-h-11 sm:min-h-10 px-3.5 py-2 rounded-xl bg-ttdk-neutral-100 hover:bg-ttdk-neutral-200 text-ttdk-neutral-800 text-sm font-semibold inline-flex items-center transition-colors"
+                                class="min-h-11 sm:min-h-11 sm:min-h-10 px-3.5 py-2 rounded-xl bg-ttdk-neutral-100 hover:bg-ttdk-neutral-200 text-ttdk-neutral-800 text-sm font-semibold inline-flex items-center transition-colors"
                             >
                                 Reset
                             </a>
@@ -297,7 +297,7 @@
                                         <button
                                             type="button"
                                             @click="openDetail(@js($detailPayload))"
-                                            class="min-h-10 px-3 py-1.5 inline-flex items-center justify-center gap-1.5 rounded-xl border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-neutral-800 hover:border-ttdk-brand-600 hover:text-ttdk-brand-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-strong cursor-pointer"
+                                            class="min-h-11 sm:min-h-10 px-3 py-1.5 inline-flex items-center justify-center gap-1.5 rounded-xl border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-neutral-800 hover:border-ttdk-brand-600 hover:text-ttdk-brand-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-strong cursor-pointer"
                                         >
                                             <i class="fa-solid fa-eye text-[11px]" aria-hidden="true"></i>
                                             <span>Lihat Detail</span>
@@ -320,6 +320,7 @@
         {{-- Modal Detail Perubahan Audit SPM --}}
         <div
             x-show="detailOpen"
+            x-modal-trap="detailOpen"
             x-cloak
             role="dialog"
             aria-modal="true"
@@ -362,7 +363,7 @@
                         type="button"
                         @click="closeDetail()"
                         aria-label="Tutup dialog detail audit SPM"
-                        class="min-w-11 min-h-11 inline-flex items-center justify-center rounded-xl text-ttdk-neutral-500 hover:bg-ttdk-neutral-50 hover:text-ttdk-black transition-colors cursor-pointer shrink-0"
+                        class="min-w-11 min-h-11 inline-flex items-center justify-center rounded-xl text-ttdk-neutral-600 hover:bg-ttdk-neutral-50 hover:text-ttdk-black transition-colors cursor-pointer shrink-0"
                     >
                         <i class="fa-solid fa-xmark text-base" aria-hidden="true"></i>
                     </button>
@@ -478,7 +479,7 @@
                     <button
                         type="button"
                         @click="closeDetail()"
-                        class="min-h-10 px-4 py-2 rounded-xl bg-ttdk-brand-700 hover:bg-ttdk-brand-800 text-xs font-semibold text-white transition-colors cursor-pointer"
+                        class="min-h-11 sm:min-h-10 px-4 py-2 rounded-xl bg-ttdk-brand-700 hover:bg-ttdk-brand-800 text-xs font-semibold text-white transition-colors cursor-pointer"
                     >
                         Tutup
                     </button>
