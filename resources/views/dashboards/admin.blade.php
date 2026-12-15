@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Dashboard Administrator - PKM Merdeka')
+@section('skeleton', 'dashboard')
 
 @section('content')
     @php

@@ -1,4 +1,5 @@
 @php
+    $initialSidebarOpen = (bool) session('sidebar_open', true);
     $roleSlug = auth()->user()?->role?->slug;
 
     $pegawaiRouteName = match ($roleSlug) {
@@ -62,20 +63,20 @@
             @click="if (!sidebarOpen) { sidebarOpen = true; if (window.innerWidth >= 1024) localStorage.setItem('sidebar_open', true); open = true; } else { open = !open; }"
             :aria-expanded="open && sidebarOpen"
             title="Master Data"
-            class="w-full flex items-center px-3 py-2.5 rounded-xl transition-all duration-200 focus-visible:outline-2 focus-visible:outline-ttdk-brand-600 {{ $isMasterActive ? 'bg-ttdk-brand-100 text-ttdk-brand-700 font-semibold' : 'text-ttdk-neutral-800 hover:bg-ttdk-neutral-50 hover:text-ttdk-brand-600' }}"
-            :class="sidebarOpen ? 'justify-between' : 'justify-center'"
+            class="w-full flex items-center px-3 py-2.5 rounded-xl transition-all duration-200 focus-visible:outline-2 focus-visible:outline-ttdk-brand-600 {{ $initialSidebarOpen ? 'justify-between' : 'justify-center' }} {{ $isMasterActive ? 'bg-ttdk-brand-100 text-ttdk-brand-700 font-semibold' : 'text-ttdk-neutral-800 hover:bg-ttdk-neutral-50 hover:text-ttdk-brand-600' }}"
+            :class="{ 'justify-between': sidebarOpen, 'justify-center': !sidebarOpen }"
         >
-            <span class="flex items-center min-w-0" :class="sidebarOpen ? 'gap-3' : 'justify-center'">
-                <i class="fa-solid fa-database w-5 text-center shrink-0 {{ $isMasterActive ? 'text-ttdk-brand-600' : 'text-ttdk-neutral-600' }}" :class="{ 'text-lg': !sidebarOpen }" aria-hidden="true"></i>
+            <span class="flex items-center min-w-0 {{ $initialSidebarOpen ? 'gap-3' : 'justify-center' }}" :class="{ 'gap-3': sidebarOpen, 'justify-center': !sidebarOpen }">
+                <i class="fa-solid fa-database w-5 text-center shrink-0 {{ $isMasterActive ? 'text-ttdk-brand-600' : 'text-ttdk-neutral-600' }} {{ $initialSidebarOpen ? '' : 'text-lg' }}" :class="{ 'text-lg': !sidebarOpen }" aria-hidden="true"></i>
                 <span
-                    class="text-sm truncate transition-opacity duration-200"
-                    :class="sidebarOpen ? 'opacity-100' : 'opacity-0 hidden'"
+                    class="text-sm truncate transition-opacity duration-200 {{ $initialSidebarOpen ? 'opacity-100' : 'opacity-0 hidden' }}"
+                    :class="{ 'opacity-100': sidebarOpen, 'opacity-0 hidden': !sidebarOpen }"
                 >
                     Master Data
                 </span>
             </span>
             <i
-                class="fa-solid fa-chevron-down text-xs transition-transform duration-200 shrink-0"
+                class="fa-solid fa-chevron-down text-xs transition-transform duration-200 shrink-0 {{ $initialSidebarOpen ? '' : 'hidden' }} {{ $isMasterActive ? 'rotate-180 text-ttdk-brand-600' : 'text-ttdk-neutral-600' }}"
                 :class="{ 'rotate-180 text-ttdk-brand-600': open, 'text-ttdk-neutral-600': !open, 'hidden': !sidebarOpen }"
                 aria-hidden="true"
             ></i>
@@ -83,6 +84,7 @@
 
         <div
             x-show="open && sidebarOpen"
+            @if (! ($isMasterActive && $initialSidebarOpen)) x-cloak @endif
             x-transition:enter="transition ease-out duration-150"
             x-transition:enter-start="opacity-0 -translate-y-1"
             x-transition:enter-end="opacity-100 translate-y-0"

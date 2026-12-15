@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', "Visualisasi Data SPM {$monthOptions[$bulan]} {$tahun} - PKM Merdeka")
+@section('skeleton', 'chart')
 
 @section('content')
     @php
@@ -295,6 +296,9 @@
                     </div>
                 @else
                     <div class="relative w-full h-[460px]">
+                        <div x-show="!chartsReady" class="absolute inset-0 z-10 bg-ttdk-bg-card">
+                            <x-skeleton.chart type="horizontal-bar" height="h-[460px]" />
+                        </div>
                         <canvas x-ref="indikatorCanvas" role="img" aria-label="Grafik batang horizontal capaian 12 indikator SPM"></canvas>
                     </div>
                 @endif
@@ -353,6 +357,9 @@
 
             <div class="p-4 sm:p-6">
                 <div class="relative w-full h-[340px]">
+                    <div x-show="!chartsReady" class="absolute inset-0 z-10 bg-ttdk-bg-card">
+                        <x-skeleton.chart type="bar" height="h-[340px]" />
+                    </div>
                     <canvas x-ref="trendCanvas" role="img" aria-label="Grafik garis tren kumulatif bulanan SPM"></canvas>
                 </div>
             </div>
@@ -383,6 +390,9 @@
 
                 <div class="p-4 sm:p-6">
                     <div class="relative w-full h-[300px]">
+                        <div x-show="!chartsReady" class="absolute inset-0 z-10 bg-ttdk-bg-card">
+                            <x-skeleton.chart type="donut" height="h-[300px]" />
+                        </div>
                         <canvas x-ref="statusCanvas" role="img" aria-label="Grafik donat distribusi status indikator SPM"></canvas>
                     </div>
                 </div>
@@ -425,6 +435,9 @@
                         </div>
                     @else
                         <div class="relative w-full h-[300px]">
+                            <div x-show="!chartsReady" class="absolute inset-0 z-10 bg-ttdk-bg-card">
+                                <x-skeleton.chart type="bar" height="h-[300px]" />
+                            </div>
                             <canvas x-ref="klasterCanvas" role="img" aria-label="Grafik batang capaian antar Klaster ILP"></canvas>
                         </div>
                     @endif
@@ -474,6 +487,9 @@
                     </div>
                 @else
                     <div class="relative w-full h-[340px]">
+                        <div x-show="!chartsReady" class="absolute inset-0 z-10 bg-ttdk-bg-card">
+                            <x-skeleton.chart type="horizontal-bar" height="h-[340px]" />
+                        </div>
                         <canvas x-ref="gapCanvas" role="img" aria-label="Grafik prioritas gap sasaran indikator SPM"></canvas>
                     </div>
                 @endif

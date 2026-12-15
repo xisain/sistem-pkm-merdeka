@@ -465,6 +465,33 @@
     .btn-primary {
         @apply w-full rounded-xl bg-ttdk-brand-700 px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-ttdk-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-strong cursor-pointer;
     }
+
+    .ttdk-skeleton {
+        position: relative;
+        overflow: hidden;
+        background-color: var(--ttdk-shimmer-shadow-shimmer-base);
+    }
+
+    .ttdk-skeleton::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        transform: translateX(-100%);
+        background-image: linear-gradient(
+            90deg,
+            transparent 0%,
+            var(--ttdk-shimmer-shadow-shimmer-highlight) 50%,
+            transparent 100%
+        );
+        animation: ttdk-shimmer 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        will-change: transform;
+    }
+}
+
+@keyframes ttdk-shimmer {
+    100% {
+        transform: translateX(100%);
+    }
 }
 
 [x-cloak] {
@@ -484,6 +511,11 @@
 
     .sidebar-transition {
         transition: none;
+    }
+
+    .ttdk-skeleton::after {
+        animation: none;
+        display: none;
     }
 
     .fa-spin {

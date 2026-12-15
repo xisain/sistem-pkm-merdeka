@@ -1,10 +1,13 @@
+@php
+    $initialSidebarOpen = (bool) session('sidebar_open', true);
+@endphp
 <!DOCTYPE html>
 <html
     lang="id"
     x-data="{
         isDesktop: window.innerWidth >= 1024,
         sidebarOpen: window.innerWidth >= 1024
-            ? (localStorage.getItem('sidebar_open') !== null ? localStorage.getItem('sidebar_open') === 'true' : true)
+            ? (localStorage.getItem('sidebar_open') !== null ? localStorage.getItem('sidebar_open') === 'true' : @js($initialSidebarOpen))
             : false,
         toggleSidebar() {
             this.sidebarOpen = !this.sidebarOpen;
@@ -67,15 +70,20 @@
 
     {{-- Main Wrapper --}}
     <div
-        class="flex-1 min-w-0 flex flex-col min-h-screen sidebar-transition"
-        :class="sidebarOpen ? 'lg:ml-64' : 'lg:ml-20'"
+        class="flex-1 min-w-0 flex flex-col min-h-screen sidebar-transition {{ $initialSidebarOpen ? 'lg:ml-64' : 'lg:ml-20' }}"
+        :class="{ 'lg:ml-64': sidebarOpen, 'lg:ml-20': !sidebarOpen }"
     >
         {{-- Navbar --}}
         @include('components.navbar')
 
         {{-- Content --}}
         <main id="main-content" tabindex="-1" class="flex-1 min-w-0 px-3 sm:px-6 py-4 focus:outline-none">
-            @yield('content')
+            <div x-show="$store.pageLoading.active" x-cloak>
+                <x-skeleton.page :type="trim($__env->yieldContent('skeleton', 'default'))" />
+            </div>
+            <div x-show="!$store.pageLoading.active">
+                @yield('content')
+            </div>
         </main>
     </div>
 

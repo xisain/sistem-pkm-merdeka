@@ -1,4 +1,5 @@
 @php
+    $initialSidebarOpen = (bool) session('sidebar_open', true);
     $isDashboardActive = request()->routeIs(
         'dashboard',
         'home',
@@ -14,7 +15,7 @@
     aria-label="Navigasi utama"
     :inert="!isDesktop && !sidebarOpen"
     :aria-hidden="(!isDesktop && !sidebarOpen).toString()"
-    class="fixed inset-y-0 left-0 bg-white z-40 sidebar-transition flex flex-col justify-between rounded-r-2xl shadow-(--ttdk-shadow-right) border-r border-ttdk-neutral-100"
+    class="fixed inset-y-0 left-0 bg-white z-40 sidebar-transition flex flex-col justify-between rounded-r-2xl shadow-(--ttdk-shadow-right) border-r border-ttdk-neutral-100 max-lg:-translate-x-full {{ $initialSidebarOpen ? 'w-64' : 'w-20' }}"
     :class="{
         'w-64': sidebarOpen,
         'w-20': !sidebarOpen,
@@ -46,8 +47,8 @@
             @endif
 
             <div
-                class="mt-2.5 text-center transition-opacity duration-200"
-                :class="sidebarOpen ? 'opacity-100' : 'opacity-0 hidden'"
+                class="mt-2.5 text-center transition-opacity duration-200 {{ $initialSidebarOpen ? 'opacity-100' : 'opacity-0 hidden' }}"
+                :class="{ 'opacity-100': sidebarOpen, 'opacity-0 hidden': !sidebarOpen }"
             >
                 <p class="text-ttdk-black font-bold text-sm leading-tight tracking-tight">
                     PKM Merdeka
@@ -64,13 +65,13 @@
             <a
                 href="{{ Route::has('dashboard') ? route('dashboard') : route('home') }}"
                 title="Dashboard"
-                class="flex items-center px-3 py-2.5 rounded-xl transition-all duration-200 {{ $isDashboardActive ? 'bg-ttdk-brand-700 text-white font-semibold' : 'text-ttdk-neutral-800 hover:bg-ttdk-neutral-50 hover:text-ttdk-brand-700' }}"
-                :class="sidebarOpen ? 'justify-start' : 'justify-center'"
+                class="flex items-center px-3 py-2.5 rounded-xl transition-all duration-200 {{ $initialSidebarOpen ? 'justify-start' : 'justify-center' }} {{ $isDashboardActive ? 'bg-ttdk-brand-700 text-white font-semibold' : 'text-ttdk-neutral-800 hover:bg-ttdk-neutral-50 hover:text-ttdk-brand-700' }}"
+                :class="{ 'justify-start': sidebarOpen, 'justify-center': !sidebarOpen }"
             >
-                <i class="fa-solid fa-house w-5 text-center shrink-0 {{ $isDashboardActive ? 'text-white' : 'text-ttdk-brand-600' }}" :class="{ 'text-lg': !sidebarOpen }" aria-hidden="true"></i>
+                <i class="fa-solid fa-house w-5 text-center shrink-0 {{ $isDashboardActive ? 'text-white' : 'text-ttdk-brand-600' }} {{ $initialSidebarOpen ? '' : 'text-lg' }}" :class="{ 'text-lg': !sidebarOpen }" aria-hidden="true"></i>
                 <span
-                    class="ml-3 text-sm truncate transition-opacity duration-200"
-                    :class="sidebarOpen ? 'opacity-100' : 'opacity-0 hidden'"
+                    class="ml-3 text-sm truncate transition-opacity duration-200 {{ $initialSidebarOpen ? 'opacity-100' : 'opacity-0 hidden' }}"
+                    :class="{ 'opacity-100': sidebarOpen, 'opacity-0 hidden': !sidebarOpen }"
                 >
                     Dashboard
                 </span>
@@ -79,12 +80,12 @@
             {{-- Section Divider --}}
             <div class="pt-2.5 pb-1">
                 <p
-                    class="px-3 text-[11px] font-bold uppercase tracking-wider text-ttdk-neutral-600"
-                    :class="sidebarOpen ? 'block' : 'hidden'"
+                    class="px-3 text-[11px] font-bold uppercase tracking-wider text-ttdk-neutral-600 {{ $initialSidebarOpen ? 'block' : 'hidden' }}"
+                    :class="{ 'block': sidebarOpen, 'hidden': !sidebarOpen }"
                 >
                     Modul Layanan
                 </p>
-                <div class="border-t border-ttdk-neutral-100 mx-2" :class="sidebarOpen ? 'hidden' : 'block'"></div>
+                <div class="border-t border-ttdk-neutral-100 mx-2 {{ $initialSidebarOpen ? 'hidden' : 'block' }}" :class="{ 'hidden': sidebarOpen, 'block': !sidebarOpen }"></div>
             </div>
 
             {{-- Per-Module Partials --}}
@@ -99,10 +100,10 @@
 
     {{-- Footer --}}
     <div class="border-t border-ttdk-neutral-100 p-4 text-center">
-        <p class="text-xs text-ttdk-neutral-600 truncate" :class="sidebarOpen ? 'block' : 'hidden'">
+        <p class="text-xs text-ttdk-neutral-600 truncate {{ $initialSidebarOpen ? 'block' : 'hidden' }}" :class="{ 'block': sidebarOpen, 'hidden': !sidebarOpen }">
             PKM Merdeka &copy; {{ date('Y') }}
         </p>
-        <span class="text-[11px] font-semibold text-ttdk-neutral-600" :class="sidebarOpen ? 'hidden' : 'block'">
+        <span class="text-[11px] font-semibold text-ttdk-neutral-600 {{ $initialSidebarOpen ? 'hidden' : 'block' }}" :class="{ 'hidden': sidebarOpen, 'block': !sidebarOpen }">
             &copy;
         </span>
     </div>

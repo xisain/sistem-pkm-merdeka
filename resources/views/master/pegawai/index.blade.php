@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Data Pegawai — PKM Merdeka')
+@section('skeleton', 'table')
 
 @section('content')
     @php

@@ -255,6 +255,7 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
     return {
         payload,
         charts: {},
+        chartsReady: false,
         displayMode: 'persen',
         selectedTrendIndikator: 'all',
         presentationMode: false,
@@ -275,6 +276,7 @@ window.spmVisualisasi = function spmVisualisasi(payload) {
 
             this.$nextTick(() => {
                 this.renderAllCharts();
+                this.chartsReady = true;
             });
         },
 
