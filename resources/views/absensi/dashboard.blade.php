@@ -672,7 +672,7 @@
 
 @push('scripts')
 @unless ($presensiLengkap)
-<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js" defer></script>
+<script src="{{ asset('vendor/face-api/face-api.js') }}" defer></script>
 @endunless
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -699,7 +699,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    const FACE_API_MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model';
+    const FACE_API_MODEL_URL = @js(asset('models/face-api'));
     const FACE_MODEL_TIMEOUT_MS = 5000;
     const FACE_HOLD_DURATION_MS = 1200;
     const FACE_DETECT_INTERVAL_MS = 220;
