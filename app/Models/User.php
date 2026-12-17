@@ -56,6 +56,31 @@ class User extends Authenticatable
         return $this->hasMany(Absensi::class, 'user_id');
     }
 
+    public function absensiHariIni(): HasOne
+    {
+        return $this->hasOne(Absensi::class, 'user_id')
+            ->whereDate('tanggal', now('Asia/Jakarta')->toDateString());
+    }
+
+    public function fcmTokens(): HasMany
+    {
+        return $this->hasMany(UserFcmToken::class, 'user_id');
+    }
+
+    /**
+     * Route notifications for the FCM channel.
+     *
+     * @return list<string>
+     */
+    public function routeNotificationForFcm(): array
+    {
+        return $this->fcmTokens()
+            ->pluck('token')
+            ->filter()
+            ->values()
+            ->all();
+    }
+
     /**
      * Determine if the user holds any of the given role slugs.
      */

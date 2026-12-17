@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Absensi\AbsensiController;
+use App\Http\Controllers\Absensi\AbsensiNotifikasiController;
 use App\Http\Controllers\Absensi\AbsensiPengajuanController;
 use App\Http\Controllers\Api\V1\AbsensiApiController;
 use App\Http\Controllers\Api\V1\AbsensiPengajuanApiController;
@@ -15,6 +16,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
         Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
             Route::get('/me', [AuthController::class, 'me'])->name('me');
+            Route::post('/fcm-token', [AuthController::class, 'storeFcmToken'])->name('fcm-token');
             Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
             Route::post('/logout-all', [AuthController::class, 'logoutAll'])->name('logout-all');
         });
@@ -46,5 +48,12 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::get('/{pengajuan}', [AbsensiPengajuanApiController::class, 'show'])->name('show');
                 Route::get('/{pengajuan}/lampiran', [AbsensiPengajuanController::class, 'lampiran'])->name('lampiran');
             });
+
+            Route::middleware('role:admin,kapus,kepala_tu')
+                ->prefix('notifikasi')
+                ->name('notifikasi.')
+                ->group(function (): void {
+                    Route::post('/kirim', [AbsensiNotifikasiController::class, 'sendApi'])->name('send');
+                });
         });
 });

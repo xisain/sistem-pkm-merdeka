@@ -10,6 +10,7 @@ use App\Models\Absensi;
 use App\Models\AbsensiPengajuan;
 use App\Models\Master\Pegawai;
 use App\Models\User;
+use App\Notifications\StatusPengajuanNotification;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +31,7 @@ class AbsensiPengajuanService
         ?string $catatan = null,
         ?Request $request = null,
     ): AbsensiPengajuan {
-        return DB::transaction(function () use ($pengajuan, $actor, $catatan, $request): AbsensiPengajuan {
+        $result = DB::transaction(function () use ($pengajuan, $actor, $catatan, $request): AbsensiPengajuan {
             $locked = AbsensiPengajuan::query()
                 ->where('id', $pengajuan->id)
                 ->lockForUpdate()
@@ -73,6 +74,10 @@ class AbsensiPengajuanService
 
             return $locked->fresh(['user', 'pegawai', 'pemroses']) ?? $locked;
         });
+
+        $this->notifyPengajuanStatus($result);
+
+        return $result;
     }
 
     /**
@@ -84,7 +89,7 @@ class AbsensiPengajuanService
         ?string $catatan = null,
         ?Request $request = null,
     ): AbsensiPengajuan {
-        return DB::transaction(function () use ($pengajuan, $actor, $catatan, $request): AbsensiPengajuan {
+        $result = DB::transaction(function () use ($pengajuan, $actor, $catatan, $request): AbsensiPengajuan {
             $locked = AbsensiPengajuan::query()
                 ->where('id', $pengajuan->id)
                 ->lockForUpdate()
@@ -121,6 +126,21 @@ class AbsensiPengajuanService
 
             return $locked->fresh(['user', 'pegawai', 'pemroses']) ?? $locked;
         });
+
+        $this->notifyPengajuanStatus($result);
+
+        return $result;
+    }
+
+    private function notifyPengajuanStatus(AbsensiPengajuan $pengajuan): void
+    {
+        $owner = $pengajuan->user;
+
+        if ($owner === null || ! $owner->fcmTokens()->exists()) {
+            return;
+        }
+
+        $owner->notify(new StatusPengajuanNotification($pengajuan));
     }
 
     private function syncAttendanceFromApprovedRequest(AbsensiPengajuan $pengajuan, ?string $pegawaiId): ?string

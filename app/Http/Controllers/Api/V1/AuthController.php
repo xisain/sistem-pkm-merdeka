@@ -6,8 +6,10 @@ use App\Enums\Audit\AksiAuditAktivitas;
 use App\Enums\Audit\ModulAuditAktivitas;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Auth\LoginRequest;
+use App\Http\Requests\Api\V1\Auth\StoreFcmTokenRequest;
 use App\Http\Resources\Api\V1\UserResource;
 use App\Models\User;
+use App\Models\UserFcmToken;
 use App\Services\Audit\ActivityAuditService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -99,13 +101,59 @@ class AuthController extends Controller
     }
 
     /**
-     * Revoke only the current Bearer access token.
+     * Store or refresh the authenticated user's device FCM token for push notifications.
+     */
+    public function storeFcmToken(StoreFcmTokenRequest $request): JsonResponse
+    {
+        $validated = $request->validated();
+        $user = $request->user();
+        $currentAccessToken = $user->currentAccessToken();
+        $accessTokenId = is_object($currentAccessToken) && isset($currentAccessToken->id)
+            ? (int) $currentAccessToken->id
+            : null;
+
+        UserFcmToken::query()->updateOrCreate(
+            ['token' => $validated['fcm_token']],
+            [
+                'user_id' => $user->id,
+                'personal_access_token_id' => $accessTokenId,
+                'platform' => $validated['platform'] ?? 'android',
+                'last_used_at' => now(),
+            ],
+        );
+
+        return response()->json([
+            'message' => 'FCM token berhasil disimpan.',
+        ]);
+    }
+
+    /**
+     * Revoke only the current Bearer access token and clean up its linked FCM token.
      */
     public function logout(Request $request): JsonResponse
     {
         $user = $request->user();
 
         if ($user !== null) {
+            $currentAccessToken = $user->currentAccessToken();
+            $accessTokenId = is_object($currentAccessToken) && isset($currentAccessToken->id)
+                ? (int) $currentAccessToken->id
+                : null;
+
+            $fcmTokenInput = trim((string) $request->input('fcm_token', ''));
+
+            if ($accessTokenId !== null) {
+                $user->fcmTokens()
+                    ->where('personal_access_token_id', $accessTokenId)
+                    ->delete();
+            }
+
+            if ($fcmTokenInput !== '') {
+                $user->fcmTokens()
+                    ->where('token', $fcmTokenInput)
+                    ->delete();
+            }
+
             $this->activityAuditService->record(
                 modul: ModulAuditAktivitas::Auth,
                 aksi: AksiAuditAktivitas::Logout,
@@ -117,7 +165,7 @@ class AuthController extends Controller
                 request: $request,
             );
 
-            $user->currentAccessToken()?->delete();
+            $currentAccessToken?->delete();
         }
 
         return response()->json([
@@ -126,13 +174,15 @@ class AuthController extends Controller
     }
 
     /**
-     * Revoke all Bearer access tokens issued to the authenticated user.
+     * Revoke all Bearer access tokens and remove all FCM tokens issued to the authenticated user.
      */
     public function logoutAll(Request $request): JsonResponse
     {
         $user = $request->user();
 
         if ($user !== null) {
+            $user->fcmTokens()->delete();
+
             $this->activityAuditService->record(
                 modul: ModulAuditAktivitas::Auth,
                 aksi: AksiAuditAktivitas::Logout,

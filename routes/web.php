@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Absensi\AbsensiAuditController;
 use App\Http\Controllers\Absensi\AbsensiController;
+use App\Http\Controllers\Absensi\AbsensiNotifikasiController;
 use App\Http\Controllers\Absensi\AbsensiPengajuanController;
 use App\Http\Controllers\Audit\ActivityAuditController;
 use App\Http\Controllers\Auth\LoginController;
@@ -95,6 +96,9 @@ $registerAbsensiRoutes = static function (): void {
             Route::get('/audit', [AbsensiAuditController::class, 'index'])->name('audit.index');
             Route::post('/audit/{auditLog}/tinjau', [AbsensiAuditController::class, 'markReviewed'])->name('audit.review');
             Route::post('/audit/tinjau-semua', [AbsensiAuditController::class, 'markAllReviewed'])->name('audit.review-all');
+
+            Route::get('/notifikasi', [AbsensiNotifikasiController::class, 'index'])->name('notifikasi.index');
+            Route::post('/notifikasi/kirim', [AbsensiNotifikasiController::class, 'send'])->name('notifikasi.send');
         });
     });
 };

@@ -58,6 +58,12 @@
             'active' => request()->routeIs('absensi.pengaturan*', '*.absensi.pengaturan*'),
         ];
         $absensiItems[] = [
+            'label' => 'Notifikasi Presensi',
+            'icon' => 'fa-bell',
+            'href' => $resolveAbsensiRoute('notifikasi.index'),
+            'active' => request()->routeIs('absensi.notifikasi*', '*.absensi.notifikasi*'),
+        ];
+        $absensiItems[] = [
             'label' => 'Audit & Anomali',
             'icon' => 'fa-shield-halved',
             'href' => $resolveAbsensiRoute('audit.index'),
