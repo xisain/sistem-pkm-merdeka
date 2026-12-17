@@ -26,6 +26,16 @@ class AppServiceProvider extends ServiceProvider
         if (config('nightwatch.enabled') && filled(config('nightwatch.token'))) {
             DevCommands::artisan('nightwatch:agent', 'nightwatch');
         }
+        RateLimiter::for('api', function (Request $request): Limit {
+            return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
+        });
+
+        RateLimiter::for('api-login', function (Request $request): Limit {
+            $username = strtolower(trim((string) $request->input('username', '')));
+
+            return Limit::perMinute(5)->by($username.'|'.$request->ip());
+        });
+
         RateLimiter::for('absensi-check', function (Request $request): Limit {
             return Limit::perMinute(30)->by($request->user()?->id ?: $request->ip());
         });
