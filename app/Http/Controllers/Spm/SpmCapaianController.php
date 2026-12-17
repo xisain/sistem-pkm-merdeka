@@ -371,7 +371,7 @@ class SpmCapaianController extends Controller
     public function downloadBukti(Request $request, SpmCapaianBukti $bukti): StreamedResponse
     {
         abort_unless($request->user()?->hasRole('admin', 'programmer', 'kapus', 'kepala_tu') ?? false, 403);
-        abort_unless(Storage::disk('local')->exists($bukti->file_path), 404);
+        abort_unless(Storage::disk()->exists($bukti->file_path), 404);
 
         $safeName = $this->sanitizeDownloadFilename($bukti->nama_file_asli);
         $bukti->loadMissing('capaian.indikator');
@@ -393,7 +393,7 @@ class SpmCapaianController extends Controller
             request: $request,
         );
 
-        return Storage::disk('local')->download($bukti->file_path, $safeName);
+        return Storage::disk()->download($bukti->file_path, $safeName);
     }
 
     /**
@@ -402,15 +402,15 @@ class SpmCapaianController extends Controller
     public function previewBukti(Request $request, SpmCapaianBukti $bukti): StreamedResponse
     {
         abort_unless($request->user()?->hasRole('admin', 'programmer', 'kapus', 'kepala_tu') ?? false, 403);
-        abort_unless(Storage::disk('local')->exists($bukti->file_path), 404);
+        abort_unless(Storage::disk()->exists($bukti->file_path), 404);
 
         $safeName = $this->sanitizeDownloadFilename($bukti->nama_file_asli);
 
         if (! $bukti->isPreviewable()) {
-            return Storage::disk('local')->download($bukti->file_path, $safeName);
+            return Storage::disk()->download($bukti->file_path, $safeName);
         }
 
-        return Storage::disk('local')->response($bukti->file_path, $safeName, [
+        return Storage::disk()->response($bukti->file_path, $safeName, [
             'Content-Type' => $bukti->mime_type,
             'Content-Disposition' => "inline; filename=\"{$safeName}\"",
         ]);

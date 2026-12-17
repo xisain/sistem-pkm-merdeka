@@ -72,7 +72,8 @@ class SpmPjAndBuktiTest extends TestCase
 
     public function test_pj_pegawai_can_input_capaian_and_upload_multiple_bukti_only_for_assigned_indicator(): void
     {
-        Storage::fake('local');
+        config()->set('filesystems.default', 's3');
+        Storage::fake('s3');
 
         $pj = $this->createUserWithRole('pegawai', 'Bidan Rina');
         $otherPj = $this->createUserWithRole('pegawai', 'Perawat Budi');
@@ -151,7 +152,7 @@ class SpmPjAndBuktiTest extends TestCase
         $this->assertCount(2, $buktiRecords);
 
         foreach ($buktiRecords as $bukti) {
-            Storage::disk('local')->assertExists($bukti->file_path);
+            Storage::disk('s3')->assertExists($bukti->file_path);
             $this->assertStringStartsWith('spm-bukti/2026/6/SPM-01/', $bukti->file_path);
             $this->assertSame($pj->id, $bukti->diunggah_oleh);
         }
@@ -172,7 +173,7 @@ class SpmPjAndBuktiTest extends TestCase
             ->assertSessionHas('success');
 
         $this->assertDatabaseMissing('spm_capaian_bukti', ['id' => $firstBukti->id]);
-        Storage::disk('local')->assertMissing($deletedPath);
+        Storage::disk('s3')->assertMissing($deletedPath);
 
         // PJ cannot delete bukti owned by another indicator
         $otherCapaian = SpmCapaianBulanan::factory()->create([
@@ -188,7 +189,8 @@ class SpmPjAndBuktiTest extends TestCase
 
     public function test_programmer_can_only_fill_capaian_and_manage_bukti_for_assigned_pj_indicators(): void
     {
-        Storage::fake('local');
+        config()->set('filesystems.default', 's3');
+        Storage::fake('s3');
 
         $programmer = $this->createUserWithRole('programmer', 'Programmer SPM');
         $otherUser = $this->createUserWithRole('pegawai', 'PJ Lain');
@@ -312,7 +314,8 @@ class SpmPjAndBuktiTest extends TestCase
 
     public function test_non_pj_pegawai_still_receives_403_on_capaian_and_bukti_endpoints(): void
     {
-        Storage::fake('local');
+        config()->set('filesystems.default', 's3');
+        Storage::fake('s3');
         $nonPj = $this->createUserWithRole('pegawai', 'Pegawai Biasa');
         $indikator = SpmIndikator::factory()->create(['kode' => 'SPM-01', 'pj_user_id' => null]);
         $capaian = SpmCapaianBulanan::factory()->create([
@@ -342,7 +345,8 @@ class SpmPjAndBuktiTest extends TestCase
     #[TestWith(['kepala_tu', 'kepala-tu.spm'])]
     public function test_privileged_roles_can_download_and_preview_bukti_while_pegawai_and_pj_get_403(string $roleSlug, string $prefix): void
     {
-        Storage::fake('local');
+        config()->set('filesystems.default', 's3');
+        Storage::fake('s3');
 
         $actor = $this->createUserWithRole($roleSlug, "Actor {$roleSlug}");
         $pj = $this->createUserWithRole('pegawai', 'PJ Ibu Hamil');
@@ -354,7 +358,7 @@ class SpmPjAndBuktiTest extends TestCase
         ]);
 
         $pdfFile = UploadedFile::fake()->create('laporan-resmi.pdf', 150, 'application/pdf');
-        $storedPath = Storage::disk('local')->putFileAs('spm-bukti/2026/6/SPM-01', $pdfFile, 'sample.pdf');
+        $storedPath = Storage::disk('s3')->putFileAs('spm-bukti/2026/6/SPM-01', $pdfFile, 'sample.pdf');
 
         $bukti = SpmCapaianBukti::factory()->create([
             'capaian_id' => $capaian->id,
@@ -381,7 +385,8 @@ class SpmPjAndBuktiTest extends TestCase
 
     public function test_locked_period_blocks_bukti_upload_and_delete_and_allows_locking_without_bukti(): void
     {
-        Storage::fake('local');
+        config()->set('filesystems.default', 's3');
+        Storage::fake('s3');
 
         $admin = $this->createUserWithRole('admin', 'Admin');
         $pj = $this->createUserWithRole('pegawai', 'PJ');
@@ -393,7 +398,7 @@ class SpmPjAndBuktiTest extends TestCase
             'bulan' => 6,
             'jumlah_dilayani' => 20,
         ]);
-        $existingPath = Storage::disk('local')->putFileAs(
+        $existingPath = Storage::disk('s3')->putFileAs(
             'spm-bukti/2026/6/SPM-01',
             UploadedFile::fake()->create('existing.pdf', 100, 'application/pdf'),
             'existing.pdf'
@@ -435,7 +440,7 @@ class SpmPjAndBuktiTest extends TestCase
             ->assertSessionHasErrors('periode');
 
         $this->assertDatabaseHas('spm_capaian_bukti', ['id' => $existingBukti->id]);
-        Storage::disk('local')->assertExists($existingPath);
+        Storage::disk('s3')->assertExists($existingPath);
     }
 
     public function test_laporan_index_and_show_display_all_and_single_indicator_reports_respecting_bukti_rbac(): void

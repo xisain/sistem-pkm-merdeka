@@ -86,7 +86,8 @@ class SpmAuditLogTest extends TestCase
 
     public function test_spm_write_operations_record_audit_logs(): void
     {
-        Storage::fake('local');
+        config()->set('filesystems.default', 's3');
+        Storage::fake('s3');
 
         $kapus = $this->createUserWithRole('kapus');
         $unit = Unit::create(['nama_unit' => 'Klaster 2 - Ibu dan Anak', 'is_active' => true]);

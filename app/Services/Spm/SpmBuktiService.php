@@ -55,7 +55,7 @@ class SpmBuktiService
                 foreach ($files as $file) {
                     $extension = strtolower((string) ($file->getClientOriginalExtension() ?: $file->extension() ?: 'bin'));
                     $storedName = Str::uuid()->toString().'.'.$extension;
-                    $storedPath = Storage::disk('local')->putFileAs($directory, $file, $storedName);
+                    $storedPath = Storage::disk()->putFileAs($directory, $file, $storedName);
 
                     if ($storedPath === false) {
                         throw new \RuntimeException('Gagal menyimpan file bukti ke penyimpanan privat.');
@@ -78,7 +78,7 @@ class SpmBuktiService
             });
         } catch (Throwable $exception) {
             if ($storedPaths !== []) {
-                Storage::disk('local')->delete($storedPaths);
+                Storage::disk()->delete($storedPaths);
             }
 
             throw $exception;
@@ -111,7 +111,7 @@ class SpmBuktiService
 
             DB::afterCommit(static function () use ($filePath): void {
                 if ($filePath !== '') {
-                    Storage::disk('local')->delete($filePath);
+                    Storage::disk()->delete($filePath);
                 }
             });
         });
