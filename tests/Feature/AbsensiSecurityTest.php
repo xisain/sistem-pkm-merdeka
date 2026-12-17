@@ -250,7 +250,8 @@ class AbsensiSecurityTest extends TestCase
 
     public function test_enforces_required_selfie_and_authorizes_private_photo_access(): void
     {
-        Storage::fake('local');
+        config()->set('filesystems.default', 's3');
+        Storage::fake('s3');
 
         $owner = $this->createPegawaiUser('Pemilik Selfie');
         $pegawaiRole = Role::query()->where('slug', 'pegawai')->firstOrFail();
@@ -299,8 +300,8 @@ class AbsensiSecurityTest extends TestCase
             ->assertOk();
 
         $absensi = Absensi::query()->where('user_id', $owner->id)->firstOrFail();
-        $this->assertNotNull($absensi->foto_masuk_path);
-        Storage::disk('local')->assertExists($absensi->foto_masuk_path);
+        $this->assertSame("foto_selfie/2026/12/03/{$absensi->id}/masuk.png", $absensi->foto_masuk_path);
+        Storage::disk('s3')->assertExists($absensi->foto_masuk_path);
 
         // Owner & admin can view; another pegawai gets 403
         $this->actingAs($owner)
@@ -313,6 +314,30 @@ class AbsensiSecurityTest extends TestCase
 
         $this->actingAs($otherPegawai)
             ->get(route('pegawai.absensi.foto', [$absensi, 'masuk']))
+            ->assertForbidden();
+
+        // Check-out selfie stores under foto_selfie/2026/12/03/<id_absensi>/keluar.png on S3
+        $this->travelTo(Carbon::create(2026, 12, 3, 16, 10, 0, 'Asia/Jakarta')->utc());
+        $this->actingAs($owner)
+            ->postJson(route('pegawai.absensi.keluar'), [
+                'latitude' => -6.5901240,
+                'longitude' => 106.7889410,
+                'accuracy' => 10.0,
+                'kegiatan_harian' => 'Pelayanan poli umum selesai',
+                'foto_selfie' => self::VALID_PNG_DATA_URI,
+            ])
+            ->assertOk();
+
+        $absensi->refresh();
+        $this->assertSame("foto_selfie/2026/12/03/{$absensi->id}/keluar.png", $absensi->foto_keluar_path);
+        Storage::disk('s3')->assertExists($absensi->foto_keluar_path);
+
+        $this->actingAs($owner)
+            ->get(route('pegawai.absensi.foto', [$absensi, 'keluar']))
+            ->assertOk();
+
+        $this->actingAs($otherPegawai)
+            ->get(route('pegawai.absensi.foto', [$absensi, 'keluar']))
             ->assertForbidden();
     }
 

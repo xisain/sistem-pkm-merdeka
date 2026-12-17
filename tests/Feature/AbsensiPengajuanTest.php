@@ -26,7 +26,8 @@ class AbsensiPengajuanTest extends TestCase
 
     public function test_pegawai_can_submit_dinas_luar_with_private_attachment_and_other_pegawai_cannot_read_it(): void
     {
-        Storage::fake('local');
+        config()->set('filesystems.default', 's3');
+        Storage::fake('s3');
         $this->seed(RoleSeeders::class);
 
         $pegawaiRole = Role::query()->where('slug', 'pegawai')->firstOrFail();
@@ -54,7 +55,7 @@ class AbsensiPengajuanTest extends TestCase
         $this->assertSame($pegawai->id, $pengajuan->pegawai_id);
         $this->assertSame(StatusPengajuanAbsensi::Menunggu, $pengajuan->status);
         $this->assertNotNull($pengajuan->lampiran_path);
-        Storage::disk('local')->assertExists($pengajuan->lampiran_path);
+        Storage::disk('s3')->assertExists($pengajuan->lampiran_path);
 
         // Private attachment authorization
         $this->actingAs($owner)

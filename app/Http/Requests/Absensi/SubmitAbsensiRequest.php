@@ -28,7 +28,9 @@ class SubmitAbsensiRequest extends FormRequest
             'accuracy' => ['nullable', 'numeric'],
             'keterangan' => ['nullable', 'string', 'max:500'],
             'device_id' => ['nullable', 'string', 'max:120'],
-            'foto_selfie' => ['nullable', 'string'],
+            'foto_selfie' => $this->hasFile('foto_selfie')
+                ? ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048']
+                : ['nullable', 'string'],
         ];
     }
 }

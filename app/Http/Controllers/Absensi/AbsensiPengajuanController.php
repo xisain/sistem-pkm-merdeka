@@ -107,7 +107,7 @@ class AbsensiPengajuanController extends Controller
 
         $lampiranPath = null;
         if ($request->hasFile('lampiran')) {
-            $lampiranPath = $request->file('lampiran')->store('absensi/pengajuan', 'local');
+            $lampiranPath = $request->file('lampiran')->store('absensi/pengajuan');
         }
 
         $pengajuan = AbsensiPengajuan::create([
@@ -152,11 +152,11 @@ class AbsensiPengajuanController extends Controller
 
         abort_unless($isAuthorized, 403);
 
-        if ($pengajuan->lampiran_path === null || ! Storage::disk('local')->exists($pengajuan->lampiran_path)) {
+        if ($pengajuan->lampiran_path === null || ! Storage::disk()->exists($pengajuan->lampiran_path)) {
             abort(404);
         }
 
-        return Storage::disk('local')->response($pengajuan->lampiran_path);
+        return Storage::disk()->response($pengajuan->lampiran_path);
     }
 
     /**

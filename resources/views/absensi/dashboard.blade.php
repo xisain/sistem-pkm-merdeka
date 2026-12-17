@@ -268,14 +268,42 @@
                             <p id="selfie-error" role="alert" class="hidden rounded-xl bg-ttdk-error-100 border border-ttdk-error-500/30 px-3.5 py-2.5 text-sm font-semibold text-ttdk-error-700"></p>
 
                             <div class="space-y-2.5">
-                                <button
-                                    type="button"
-                                    id="btn-start-camera"
-                                    class="w-full min-h-14 inline-flex items-center justify-center gap-2.5 px-5 py-3 rounded-xl border-2 border-ttdk-neutral-300 bg-white text-base font-bold text-ttdk-black hover:bg-ttdk-neutral-50 active:scale-[0.99] transition cursor-pointer motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-700"
-                                >
-                                    <i class="fa-solid fa-camera text-ttdk-brand-700" aria-hidden="true"></i>
-                                    <span>Buka Kamera</span>
-                                </button>
+                                <div class="flex items-center justify-center gap-3" role="group" aria-label="Kontrol kamera">
+                                    <button
+                                        type="button"
+                                        id="btn-start-camera"
+                                        title="Buka Kamera"
+                                        aria-label="Buka Kamera"
+                                        class="h-12 w-12 inline-flex items-center justify-center rounded-xl border-2 border-ttdk-neutral-300 bg-white text-lg text-ttdk-brand-700 hover:bg-ttdk-neutral-50 active:scale-[0.97] transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-700"
+                                    >
+                                        <i class="fa-solid fa-camera" aria-hidden="true"></i>
+                                        <span class="sr-only">Buka Kamera</span>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        id="btn-close-camera"
+                                        title="Tutup Kamera"
+                                        aria-label="Tutup Kamera"
+                                        disabled
+                                        class="h-12 w-12 inline-flex items-center justify-center rounded-xl border border-ttdk-neutral-300 bg-white text-lg text-ttdk-neutral-800 hover:bg-ttdk-neutral-50 active:scale-[0.97] transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-700"
+                                    >
+                                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                                        <span class="sr-only">Tutup Kamera</span>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        id="btn-retake-selfie"
+                                        title="Foto Ulang"
+                                        aria-label="Foto Ulang"
+                                        disabled
+                                        class="h-12 w-12 inline-flex items-center justify-center rounded-xl border border-ttdk-neutral-300 bg-white text-lg text-ttdk-black hover:bg-ttdk-neutral-50 active:scale-[0.97] transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-700"
+                                    >
+                                        <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+                                        <span class="sr-only">Foto Ulang</span>
+                                    </button>
+                                </div>
 
                                 <button
                                     type="button"
@@ -284,24 +312,6 @@
                                 >
                                     <i class="fa-solid fa-camera-retro" aria-hidden="true"></i>
                                     <span>Ambil Foto Manual</span>
-                                </button>
-
-                                <button
-                                    type="button"
-                                    id="btn-close-camera"
-                                    class="hidden w-full min-h-12 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-ttdk-neutral-300 bg-white text-sm font-bold text-ttdk-neutral-800 hover:bg-ttdk-neutral-50 transition cursor-pointer motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-700"
-                                >
-                                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                                    <span>Tutup Kamera</span>
-                                </button>
-
-                                <button
-                                    type="button"
-                                    id="btn-retake-selfie"
-                                    class="hidden w-full min-h-12 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-ttdk-neutral-300 bg-white text-sm font-bold text-ttdk-black hover:bg-ttdk-neutral-50 transition cursor-pointer motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-700"
-                                >
-                                    <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
-                                    <span>Foto Ulang</span>
                                 </button>
                             </div>
 
@@ -700,7 +710,8 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     const FACE_API_MODEL_URL = @js(asset('models/face-api'));
-    const FACE_MODEL_TIMEOUT_MS = 5000;
+    const FACE_MODEL_TIMEOUT_MS = 3000;
+    const FACE_MANUAL_FALLBACK_MS = 3000;
     const FACE_HOLD_DURATION_MS = 1200;
     const FACE_DETECT_INTERVAL_MS = 220;
 
@@ -720,6 +731,7 @@ document.addEventListener('DOMContentLoaded', function () {
         faceModelLoaded: false,
         faceModelPromise: null,
         faceDetectTimer: null,
+        manualCaptureTimer: null,
         faceDetectSession: 0,
         faceStableSince: null,
         kegiatanHarian: '',
@@ -1019,12 +1031,34 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    function clearManualCaptureTimer() {
+        if (state.manualCaptureTimer) {
+            clearTimeout(state.manualCaptureTimer);
+            state.manualCaptureTimer = null;
+        }
+    }
+
+    function scheduleManualCaptureFallback(sessionId) {
+        clearManualCaptureTimer();
+        if (!btnCaptureSelfie.classList.contains('hidden')) {
+            return;
+        }
+        state.manualCaptureTimer = setTimeout(() => {
+            state.manualCaptureTimer = null;
+            if (sessionId !== state.faceDetectSession || !state.cameraStream || state.selfieDataUrl) {
+                return;
+            }
+            btnCaptureSelfie.classList.remove('hidden');
+        }, FACE_MANUAL_FALLBACK_MS);
+    }
+
     function stopFaceDetection() {
         state.faceDetectSession += 1;
         if (state.faceDetectTimer) {
             clearTimeout(state.faceDetectTimer);
             state.faceDetectTimer = null;
         }
+        clearManualCaptureTimer();
         state.faceStableSince = null;
         clearFaceOverlay();
         if (selfieOverlay) {
@@ -1033,13 +1067,37 @@ document.addEventListener('DOMContentLoaded', function () {
         setFaceStatus(null);
     }
 
+    function waitForFaceApi(timeoutMs) {
+        if (typeof window.faceapi !== 'undefined' && window.faceapi.nets?.tinyFaceDetector) {
+            return Promise.resolve(true);
+        }
+
+        return new Promise((resolve) => {
+            const startedAt = Date.now();
+            const interval = setInterval(() => {
+                if (typeof window.faceapi !== 'undefined' && window.faceapi.nets?.tinyFaceDetector) {
+                    clearInterval(interval);
+                    resolve(true);
+                    return;
+                }
+                if (Date.now() - startedAt >= timeoutMs) {
+                    clearInterval(interval);
+                    resolve(false);
+                }
+            }, 200);
+        });
+    }
+
     async function ensureFaceModelLoaded() {
         if (state.faceModelLoaded) {
             return true;
         }
-        if (typeof window.faceapi === 'undefined' || !window.faceapi.nets?.tinyFaceDetector) {
+        const startedAt = Date.now();
+        const apiReady = await waitForFaceApi(FACE_MODEL_TIMEOUT_MS);
+        if (!apiReady) {
             return false;
         }
+        const remainingMs = Math.max(0, FACE_MODEL_TIMEOUT_MS - (Date.now() - startedAt));
         if (!state.faceModelPromise) {
             state.faceModelPromise = window.faceapi.nets.tinyFaceDetector
                 .loadFromUri(FACE_API_MODEL_URL)
@@ -1054,7 +1112,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         const timeoutPromise = new Promise((resolve) => {
-            setTimeout(() => resolve(false), FACE_MODEL_TIMEOUT_MS);
+            setTimeout(() => resolve(false), remainingMs);
         });
 
         return Promise.race([state.faceModelPromise, timeoutPromise]);
@@ -1108,11 +1166,16 @@ document.addEventListener('DOMContentLoaded', function () {
                 state.faceStableSince = null;
                 clearFaceOverlay();
                 setFaceStatus('Arahkan wajah Anda ke kamera...', 'neutral');
+                if (!state.manualCaptureTimer) {
+                    scheduleManualCaptureFallback(sessionId);
+                }
             } else if (detections.length > 1) {
+                clearManualCaptureTimer();
                 state.faceStableSince = null;
                 drawFaceOverlay(detections.map((d) => d.box), false);
                 setFaceStatus('Terdeteksi lebih dari 1 wajah. Pastikan hanya wajah Anda.', 'warning');
             } else {
+                clearManualCaptureTimer();
                 const box = detections[0].box;
                 const centerX = box.x + box.width / 2;
                 const centerY = box.y + box.height / 2;
@@ -1185,10 +1248,7 @@ document.addEventListener('DOMContentLoaded', function () {
             selfiePreviewWrapper.classList.remove('hidden');
             selfieVideo.classList.remove('hidden');
             selfieSnapshot.classList.add('hidden');
-            btnStartCamera.classList.add('hidden');
-            btnCaptureSelfie.classList.remove('hidden');
-            btnCloseCamera?.classList.remove('hidden');
-            btnRetakeSelfie.classList.add('hidden');
+            btnCaptureSelfie.classList.add('hidden');
 
             if (selfieOverlay) {
                 selfieOverlay.classList.remove('hidden');
@@ -1199,6 +1259,7 @@ document.addEventListener('DOMContentLoaded', function () {
             syncButtons();
 
             const sessionId = state.faceDetectSession;
+            scheduleManualCaptureFallback(sessionId);
             const modelReady = await ensureFaceModelLoaded();
 
             if (sessionId !== state.faceDetectSession || !state.cameraStream) {
@@ -1271,8 +1332,6 @@ document.addEventListener('DOMContentLoaded', function () {
         selfieSnapshot.src = dataUrl;
         selfieSnapshot.classList.remove('hidden');
         btnCaptureSelfie.classList.add('hidden');
-        btnCloseCamera?.classList.add('hidden');
-        btnRetakeSelfie.classList.remove('hidden');
 
         selfieBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-lg shrink-0 bg-ttdk-success-100 text-ttdk-success-700 border border-ttdk-success-500/30';
         selfieBadge.textContent = 'Foto Siap';
@@ -1285,16 +1344,14 @@ document.addEventListener('DOMContentLoaded', function () {
         selfiePreviewWrapper.classList.add('hidden');
         selfieVideo.classList.add('hidden');
         selfieSnapshot.classList.add('hidden');
-        btnStartCamera.classList.remove('hidden');
         btnCaptureSelfie.classList.add('hidden');
-        btnCloseCamera?.classList.add('hidden');
-        btnRetakeSelfie.classList.add('hidden');
         selfieBadge.className = `text-xs font-bold px-2.5 py-1 rounded-lg shrink-0 ${
             state.wajibSelfie
                 ? 'bg-ttdk-warning-100 text-ttdk-warning-700 border border-ttdk-warning-500/40'
                 : 'bg-ttdk-neutral-100 text-ttdk-neutral-700 border border-ttdk-neutral-200'
         }`;
         selfieBadge.textContent = state.wajibSelfie ? 'Wajib' : 'Opsional';
+        syncButtons();
     }
 
     function showFeedback(type, message) {
@@ -1315,8 +1372,14 @@ document.addEventListener('DOMContentLoaded', function () {
         const completed = state.sudahMasuk && state.sudahKeluar;
         const selfieReady = isSelfieReady();
         const kegiatanReady = isKegiatanReady();
+        const isStreaming = Boolean(state.cameraStream);
+        const hasPhoto = Boolean(state.selfieDataUrl);
 
-        btnStartCamera.disabled = state.loading || completed;
+        btnStartCamera.disabled = state.loading || completed || isStreaming || hasPhoto;
+        if (btnCloseCamera) {
+            btnCloseCamera.disabled = state.loading || !isStreaming;
+        }
+        btnRetakeSelfie.disabled = state.loading || completed || !hasPhoto;
         btnStep1Next.disabled = state.loading || !selfieReady;
         if (labelStep1Next) {
             labelStep1Next.textContent = (state.wajibSelfie || state.selfieDataUrl)

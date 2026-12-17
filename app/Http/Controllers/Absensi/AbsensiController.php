@@ -33,6 +33,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class AbsensiController extends Controller
 {
@@ -204,48 +205,68 @@ class AbsensiController extends Controller
         $isTerlambat = $jadwalHariIni['batas_terlambat'] !== null && $now->format('H:i:s') > $jadwalHariIni['batas_terlambat'];
         $resolved = $check['resolved'];
 
-        $absensi = DB::transaction(function () use ($user, $pegawai, $today, $now, $check, $resolved, $validated, $request): Absensi {
-            $record = Absensi::query()
-                ->where('user_id', $user->id)
-                ->whereDate('tanggal', $today)
-                ->lockForUpdate()
-                ->first();
+        $uploadedFotoPath = null;
 
-            $mergedAnomali = ($record?->is_anomali ?? false) || $check['is_anomali'];
-            $mergedCatatan = $this->mergeAnomalyNote($record?->catatan_anomali, $check['catatan_anomali']);
+        try {
+            $absensi = DB::transaction(function () use ($user, $pegawai, $today, $now, $check, $resolved, $validated, $request, $selfieService, &$uploadedFotoPath): Absensi {
+                $record = Absensi::query()
+                    ->where('user_id', $user->id)
+                    ->whereDate('tanggal', $today)
+                    ->lockForUpdate()
+                    ->first();
 
-            $preserveDinasLuar = $record?->status === 'Dinas Luar';
-            $keteranganInput = $validated['keterangan'] ?? null;
+                $mergedAnomali = ($record?->is_anomali ?? false) || $check['is_anomali'];
+                $mergedCatatan = $this->mergeAnomalyNote($record?->catatan_anomali, $check['catatan_anomali']);
 
-            $payload = [
-                'pegawai_id' => $pegawai?->id,
-                'lokasi_masuk_id' => $resolved['lokasi']?->id,
-                'jam_masuk' => $now->format('H:i:s'),
-                'latitude_masuk' => $check['latitude'],
-                'longitude_masuk' => $check['longitude'],
-                'akurasi_masuk' => $check['accuracy'],
-                'jarak_masuk_meter' => $resolved['jarak'],
-                'status' => $preserveDinasLuar ? 'Dinas Luar' : 'Hadir',
-                'keterangan' => filled($keteranganInput) ? $keteranganInput : $record?->keterangan,
-                'foto_masuk_path' => $check['foto_path'],
-                'ip_masuk' => $request->ip(),
-                'user_agent_masuk' => $request->userAgent() ? substr((string) $request->userAgent(), 0, 255) : null,
-                'device_hash_masuk' => $check['device_hash'],
-                'is_anomali' => $mergedAnomali,
-                'catatan_anomali' => $mergedCatatan,
-            ];
+                $preserveDinasLuar = $record?->status === 'Dinas Luar';
+                $keteranganInput = $validated['keterangan'] ?? null;
 
-            if ($record !== null) {
-                $record->update($payload);
+                $payload = [
+                    'pegawai_id' => $pegawai?->id,
+                    'lokasi_masuk_id' => $resolved['lokasi']?->id,
+                    'jam_masuk' => $now->format('H:i:s'),
+                    'latitude_masuk' => $check['latitude'],
+                    'longitude_masuk' => $check['longitude'],
+                    'akurasi_masuk' => $check['accuracy'],
+                    'jarak_masuk_meter' => $resolved['jarak'],
+                    'status' => $preserveDinasLuar ? 'Dinas Luar' : 'Hadir',
+                    'keterangan' => filled($keteranganInput) ? $keteranganInput : $record?->keterangan,
+                    'ip_masuk' => $request->ip(),
+                    'user_agent_masuk' => $request->userAgent() ? substr((string) $request->userAgent(), 0, 255) : null,
+                    'device_hash_masuk' => $check['device_hash'],
+                    'is_anomali' => $mergedAnomali,
+                    'catatan_anomali' => $mergedCatatan,
+                ];
 
-                return $record;
+                if ($record !== null) {
+                    $record->update($payload);
+                    $absensi = $record;
+                } else {
+                    $absensi = Absensi::create(array_merge([
+                        'user_id' => $user->id,
+                        'tanggal' => $today,
+                    ], $payload));
+                }
+
+                if ($check['decoded_selfie'] !== null) {
+                    $uploadedFotoPath = $selfieService->storeDecodedSelfie(
+                        $check['decoded_selfie'],
+                        $absensi->id,
+                        $absensi->tanggal ?? $today,
+                        'masuk',
+                    );
+                    $absensi->update(['foto_masuk_path' => $uploadedFotoPath]);
+                }
+
+                return $absensi;
+            });
+        } catch (Throwable $exception) {
+            if ($uploadedFotoPath !== null) {
+                Storage::disk()->delete($uploadedFotoPath);
             }
 
-            return Absensi::create(array_merge([
-                'user_id' => $user->id,
-                'tanggal' => $today,
-            ], $payload));
-        });
+            throw $exception;
+        }
 
         if ($check['multi_account_other'] !== null) {
             $this->recordMultiAccountFlagAudit(
@@ -284,6 +305,7 @@ class AbsensiController extends Controller
         return response()->json([
             'message' => $message,
             'data' => [
+                'id' => $absensi->id,
                 'tanggal' => $today,
                 'jam_masuk' => $jamMasukFormatted,
                 'jam_keluar' => $absensi->jam_keluar ? substr((string) $absensi->jam_keluar, 0, 5) : null,
@@ -292,6 +314,8 @@ class AbsensiController extends Controller
                 'terlambat' => $isTerlambat,
                 'is_anomali' => $absensi->is_anomali,
                 'lokasi_masuk' => $absensi->lokasiMasuk?->nama_lokasi,
+                'has_foto_masuk' => $absensi->foto_masuk_path !== null,
+                'has_foto_keluar' => $absensi->foto_keluar_path !== null,
             ],
         ]);
     }
@@ -348,34 +372,53 @@ class AbsensiController extends Controller
 
         $resolved = $check['resolved'];
 
-        $updatedAbsensi = DB::transaction(function () use ($absensi, $now, $check, $resolved, $validated, $request): ?Absensi {
-            $locked = Absensi::query()
-                ->where('id', $absensi->id)
-                ->lockForUpdate()
-                ->first();
+        $uploadedFotoPath = null;
 
-            if ($locked === null || $locked->jam_keluar !== null) {
-                return null;
+        try {
+            $updatedAbsensi = DB::transaction(function () use ($absensi, $now, $check, $resolved, $validated, $request, $selfieService, &$uploadedFotoPath): ?Absensi {
+                $locked = Absensi::query()
+                    ->where('id', $absensi->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($locked === null || $locked->jam_keluar !== null) {
+                    return null;
+                }
+
+                if ($check['decoded_selfie'] !== null) {
+                    $uploadedFotoPath = $selfieService->storeDecodedSelfie(
+                        $check['decoded_selfie'],
+                        $locked->id,
+                        $locked->tanggal,
+                        'keluar',
+                    );
+                }
+
+                $locked->update([
+                    'lokasi_keluar_id' => $resolved['lokasi']?->id,
+                    'jam_keluar' => $now->format('H:i:s'),
+                    'latitude_keluar' => $check['latitude'],
+                    'longitude_keluar' => $check['longitude'],
+                    'akurasi_keluar' => $check['accuracy'],
+                    'jarak_keluar_meter' => $resolved['jarak'],
+                    'kegiatan_harian' => trim((string) $validated['kegiatan_harian']),
+                    'foto_keluar_path' => $uploadedFotoPath,
+                    'ip_keluar' => $request->ip(),
+                    'user_agent_keluar' => $request->userAgent() ? substr((string) $request->userAgent(), 0, 255) : null,
+                    'device_hash_keluar' => $check['device_hash'],
+                    'is_anomali' => $locked->is_anomali || $check['is_anomali'],
+                    'catatan_anomali' => $this->mergeAnomalyNote($locked->catatan_anomali, $check['catatan_anomali']),
+                ]);
+
+                return $locked;
+            });
+        } catch (Throwable $exception) {
+            if ($uploadedFotoPath !== null) {
+                Storage::disk()->delete($uploadedFotoPath);
             }
 
-            $locked->update([
-                'lokasi_keluar_id' => $resolved['lokasi']?->id,
-                'jam_keluar' => $now->format('H:i:s'),
-                'latitude_keluar' => $check['latitude'],
-                'longitude_keluar' => $check['longitude'],
-                'akurasi_keluar' => $check['accuracy'],
-                'jarak_keluar_meter' => $resolved['jarak'],
-                'kegiatan_harian' => trim((string) $validated['kegiatan_harian']),
-                'foto_keluar_path' => $check['foto_path'],
-                'ip_keluar' => $request->ip(),
-                'user_agent_keluar' => $request->userAgent() ? substr((string) $request->userAgent(), 0, 255) : null,
-                'device_hash_keluar' => $check['device_hash'],
-                'is_anomali' => $locked->is_anomali || $check['is_anomali'],
-                'catatan_anomali' => $this->mergeAnomalyNote($locked->catatan_anomali, $check['catatan_anomali']),
-            ]);
-
-            return $locked;
-        });
+            throw $exception;
+        }
 
         if ($updatedAbsensi === null) {
             return response()->json([
@@ -422,6 +465,7 @@ class AbsensiController extends Controller
         return response()->json([
             'message' => $message,
             'data' => [
+                'id' => $updatedAbsensi->id,
                 'tanggal' => $today,
                 'jam_masuk' => substr((string) $updatedAbsensi->jam_masuk, 0, 5),
                 'jam_keluar' => $jamKeluarFormatted,
@@ -431,6 +475,8 @@ class AbsensiController extends Controller
                 'kegiatan_harian' => $updatedAbsensi->kegiatan_harian,
                 'lokasi_masuk' => $updatedAbsensi->lokasiMasuk?->nama_lokasi,
                 'lokasi_keluar' => $updatedAbsensi->lokasiKeluar?->nama_lokasi,
+                'has_foto_masuk' => $updatedAbsensi->foto_masuk_path !== null,
+                'has_foto_keluar' => $updatedAbsensi->foto_keluar_path !== null,
             ],
         ]);
     }
@@ -448,11 +494,11 @@ class AbsensiController extends Controller
 
         $path = $tipe === 'keluar' ? $absensi->foto_keluar_path : $absensi->foto_masuk_path;
 
-        if ($path === null || ! Storage::disk('local')->exists($path)) {
+        if ($path === null || ! Storage::disk()->exists($path)) {
             abort(404);
         }
 
-        return Storage::disk('local')->response($path);
+        return Storage::disk()->response($path);
     }
 
     /**
@@ -834,7 +880,7 @@ class AbsensiController extends Controller
             'accuracy' => $accuracy,
             'resolved' => ['lokasi' => null, 'jarak' => null, 'valid' => false],
             'device_hash' => $deviceHash,
-            'foto_path' => null,
+            'decoded_selfie' => null,
             'is_anomali' => false,
             'catatan_anomali' => null,
             'multi_account_other' => null,
@@ -980,11 +1026,12 @@ class AbsensiController extends Controller
             $catatanAnomali = "Perangkat yang sama digunakan oleh {$otherName} pada hari yang sama ({$tipe}).";
         }
 
-        // 5. Selfie verification & storage
-        $fotoBase64 = $validated['foto_selfie'] ?? null;
-        $fotoPath = null;
+        // 5. Selfie verification (decoding before storing under foto_selfie/<Y>/<m>/<d>/<id_absensi>/{masuk|keluar})
+        $uploadedSelfie = $request->file('foto_selfie');
+        $fotoBase64 = $uploadedSelfie === null ? ($validated['foto_selfie'] ?? null) : null;
+        $decodedSelfie = null;
 
-        if ($pengaturan->wajib_selfie && ! filled($fotoBase64)) {
+        if ($pengaturan->wajib_selfie && $uploadedSelfie === null && ! filled($fotoBase64)) {
             $msg = 'Foto selfie langsung wajib diambil sebelum melakukan presensi.';
             $securityService->recordAudit(
                 tipeEvent: TipeEventAudit::GagalSelfie,
@@ -1004,9 +1051,11 @@ class AbsensiController extends Controller
             return $emptyFailure($msg);
         }
 
-        if (filled($fotoBase64)) {
+        if ($uploadedSelfie !== null || filled($fotoBase64)) {
             try {
-                $fotoPath = $selfieService->storeBase64Selfie((string) $fotoBase64, $user->id, $today, $tipe);
+                $decodedSelfie = $uploadedSelfie !== null
+                    ? $selfieService->decodeUploadedSelfie($uploadedSelfie)
+                    : $selfieService->decodeBase64Selfie((string) $fotoBase64);
             } catch (InvalidArgumentException $exception) {
                 $msg = $exception->getMessage();
                 $securityService->recordAudit(
@@ -1035,7 +1084,7 @@ class AbsensiController extends Controller
             'accuracy' => $accuracy,
             'resolved' => $resolved,
             'device_hash' => $deviceHash,
-            'foto_path' => $fotoPath,
+            'decoded_selfie' => $decodedSelfie,
             'is_anomali' => $isAnomali,
             'catatan_anomali' => $catatanAnomali,
             'multi_account_other' => $otherRecord,
@@ -1096,7 +1145,7 @@ class AbsensiController extends Controller
 
         try {
             $periodeStart = Carbon::createFromFormat('Y-m', $bulanInput, self::TIMEZONE)->startOfMonth();
-        } catch (\Throwable) {
+        } catch (Throwable) {
             $periodeStart = now(self::TIMEZONE)->startOfMonth();
             $bulanInput = $periodeStart->format('Y-m');
         }
