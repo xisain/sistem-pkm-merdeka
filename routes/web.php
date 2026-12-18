@@ -4,6 +4,7 @@ use App\Http\Controllers\Absensi\AbsensiAuditController;
 use App\Http\Controllers\Absensi\AbsensiController;
 use App\Http\Controllers\Absensi\AbsensiNotifikasiController;
 use App\Http\Controllers\Absensi\AbsensiPengajuanController;
+use App\Http\Controllers\Absensi\AbsensiShiftController;
 use App\Http\Controllers\Audit\ActivityAuditController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
@@ -89,6 +90,11 @@ $registerAbsensiRoutes = static function (): void {
             Route::get('/pengaturan', [AbsensiController::class, 'pengaturan'])->name('pengaturan');
             Route::put('/pengaturan', [AbsensiController::class, 'updatePengaturan'])->name('pengaturan.update');
             Route::put('/pengaturan/shift', [AbsensiController::class, 'updateShiftPegawai'])->name('pengaturan.shift');
+
+            Route::get('/pengaturan/shift-satpam', [AbsensiShiftController::class, 'index'])->name('pengaturan.shift-satpam.index');
+            Route::put('/pengaturan/shift-satpam/master', [AbsensiShiftController::class, 'updateMasterShifts'])->name('pengaturan.shift-satpam.master.update');
+            Route::put('/pengaturan/shift-satpam/jadwal', [AbsensiShiftController::class, 'updateSchedules'])->name('pengaturan.shift-satpam.jadwal.update');
+            Route::post('/pengaturan/shift-satpam/generate', [AbsensiShiftController::class, 'generateRotation'])->name('pengaturan.shift-satpam.generate');
 
             Route::post('/pengajuan/{pengajuan}/setujui', [AbsensiPengajuanController::class, 'approve'])->name('pengajuan.approve');
             Route::post('/pengajuan/{pengajuan}/tolak', [AbsensiPengajuanController::class, 'reject'])->name('pengajuan.reject');

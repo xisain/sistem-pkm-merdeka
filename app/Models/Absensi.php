@@ -15,11 +15,15 @@ use Illuminate\Support\Carbon;
 #[Fillable([
     'user_id',
     'pegawai_id',
+    'shift_id',
     'lokasi_masuk_id',
     'lokasi_keluar_id',
     'tanggal',
+    'shift_date',
     'jam_masuk',
+    'checked_in_at',
     'jam_keluar',
+    'checked_out_at',
     'latitude_masuk',
     'longitude_masuk',
     'akurasi_masuk',
@@ -64,6 +68,9 @@ class Absensi extends Model
     {
         return [
             'tanggal' => 'date',
+            'shift_date' => 'date',
+            'checked_in_at' => 'datetime',
+            'checked_out_at' => 'datetime',
             'latitude_masuk' => 'float',
             'longitude_masuk' => 'float',
             'akurasi_masuk' => 'float',
@@ -86,6 +93,11 @@ class Absensi extends Model
         return $this->belongsTo(Pegawai::class, 'pegawai_id');
     }
 
+    public function shift(): BelongsTo
+    {
+        return $this->belongsTo(Shift::class, 'shift_id');
+    }
+
     public function lokasiMasuk(): BelongsTo
     {
         return $this->belongsTo(Lokasi::class, 'lokasi_masuk_id');
@@ -97,10 +109,22 @@ class Absensi extends Model
     }
 
     /**
-     * Format work duration between check-in and check-out times.
+     * Format work duration between check-in and check-out times, supporting cross-day shifts.
      */
     public function durasiKerja(): ?string
     {
+        if ($this->checked_in_at !== null && $this->checked_out_at !== null) {
+            if ($this->checked_out_at->lessThan($this->checked_in_at)) {
+                return null;
+            }
+
+            $totalMinutes = (int) $this->checked_in_at->diffInMinutes($this->checked_out_at);
+            $hours = intdiv($totalMinutes, 60);
+            $minutes = $totalMinutes % 60;
+
+            return "{$hours}j {$minutes}m";
+        }
+
         if ($this->jam_masuk === null || $this->jam_keluar === null) {
             return null;
         }

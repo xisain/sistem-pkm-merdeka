@@ -13,6 +13,10 @@ class AbsensiRekapService
 {
     private const string TIMEZONE = 'Asia/Jakarta';
 
+    public function __construct(
+        private readonly ShiftScheduleService $shiftScheduleService = new ShiftScheduleService,
+    ) {}
+
     /**
      * Status-to-code mapping for approved non-present attendance statuses.
      *
@@ -110,6 +114,12 @@ class AbsensiRekapService
         /** @var array<string, array<int, Absensi>> $recordsByUserAndDay */
         $recordsByUserAndDay = [];
 
+        $schedulesByPegawaiAndDay = $this->shiftScheduleService->loadMonthlySchedulesForPegawais(
+            $pegawais,
+            $periodeStart,
+            $periodeEnd,
+        );
+
         if ($userIds->isNotEmpty()) {
             $records = Absensi::query()
                 ->whereIn('user_id', $userIds)
@@ -117,9 +127,13 @@ class AbsensiRekapService
                 ->get([
                     'id',
                     'user_id',
+                    'shift_id',
                     'tanggal',
+                    'shift_date',
                     'jam_masuk',
+                    'checked_in_at',
                     'jam_keluar',
+                    'checked_out_at',
                     'status',
                 ]);
 
@@ -153,7 +167,14 @@ class AbsensiRekapService
             foreach ($days as $dayInfo) {
                 $day = $dayInfo['day'];
                 $date = $carbonDays[$day];
-                $schedule = $pengaturan->resolveScheduleForDate($date, $pegawai->shift_tim);
+                $preloadedShift = $schedulesByPegawaiAndDay[$pegawai->id][$day] ?? null;
+                $schedule = $this->shiftScheduleService->resolveScheduleForDate(
+                    pegawai: $pegawai,
+                    date: $date,
+                    pengaturan: $pengaturan,
+                    preloadedSchedule: $preloadedShift,
+                    usePreloadedOnly: true,
+                );
                 $record = $userRecords[$day] ?? null;
 
                 $jamMasukRaw = $record?->jam_masuk ? substr((string) $record->jam_masuk, 0, 8) : null;
@@ -176,9 +197,7 @@ class AbsensiRekapService
                 );
 
                 $isPulangCepat = $kodeStatus === null
-                    && $jamKeluarRaw !== null
-                    && $schedule['jam_pulang'] !== null
-                    && $jamKeluarRaw < $schedule['jam_pulang'];
+                    && $this->shiftScheduleService->isPulangCepat($schedule, $record, $jamKeluarRaw);
 
                 if ($kodeStatus !== null) {
                     match ($record?->status) {
@@ -395,6 +414,14 @@ class AbsensiRekapService
             6 => 'Sabtu',
         ];
 
+        $schedulesByDay = $pegawai !== null
+            ? ($this->shiftScheduleService->loadMonthlySchedulesForPegawais(
+                collect([$pegawai]),
+                $periodeStart,
+                $periodeEnd,
+            )[$pegawai->id] ?? [])
+            : [];
+
         $records = Absensi::query()
             ->with([
                 'lokasiMasuk:id,nama_lokasi',
@@ -405,11 +432,15 @@ class AbsensiRekapService
             ->get([
                 'id',
                 'user_id',
+                'shift_id',
                 'lokasi_masuk_id',
                 'lokasi_keluar_id',
                 'tanggal',
+                'shift_date',
                 'jam_masuk',
+                'checked_in_at',
                 'jam_keluar',
+                'checked_out_at',
                 'status',
                 'keterangan',
                 'kegiatan_harian',
@@ -443,7 +474,14 @@ class AbsensiRekapService
             $date = $periodeStart->copy()->day($day);
             $dateStr = $date->toDateString();
             $isFuture = $dateStr > $todayDate;
-            $schedule = $pengaturan->resolveScheduleForDate($date, $pegawai?->shift_tim);
+            $preloadedShift = $schedulesByDay[$day] ?? null;
+            $schedule = $this->shiftScheduleService->resolveScheduleForDate(
+                pegawai: $pegawai,
+                date: $date,
+                pengaturan: $pengaturan,
+                preloadedSchedule: $preloadedShift,
+                usePreloadedOnly: true,
+            );
             $record = $recordsByDay[$day] ?? null;
 
             $jamMasukRaw = $record?->jam_masuk ? substr((string) $record->jam_masuk, 0, 8) : null;
@@ -466,9 +504,7 @@ class AbsensiRekapService
             );
 
             $isPulangCepat = $kodeStatus === null
-                && $jamKeluarRaw !== null
-                && $schedule['jam_pulang'] !== null
-                && $jamKeluarRaw < $schedule['jam_pulang'];
+                && $this->shiftScheduleService->isPulangCepat($schedule, $record, $jamKeluarRaw);
 
             if (filled($record?->kegiatan_harian)) {
                 $kinerjaTerisi++;
@@ -512,7 +548,7 @@ class AbsensiRekapService
                     $statusTone = 'brand';
                 }
             } elseif (! $schedule['is_working_day']) {
-                $statusLabel = 'Libur';
+                $statusLabel = $schedule['shift_kode'] === 'OFF' ? 'Libur (OFF)' : 'Libur';
                 $statusTone = 'muted';
             } elseif ($isFuture) {
                 $statusLabel = 'Belum Berlangsung';

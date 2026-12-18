@@ -35,9 +35,22 @@
                     Pengaturan Jam &amp; Shift Absensi
                 </h1>
                 <p class="hidden sm:block text-xs sm:text-sm text-ttdk-neutral-600 mt-1">
-                    Atur jam masuk, jam pulang per hari, shift Sabtu Tim A/B, dan jadwal Kader Pustu.
+                    Atur jam masuk, jam pulang per hari, shift Sabtu Tim A/B, jadwal Kader Pustu, dan shift Satpam.
                 </p>
             </div>
+
+            <a
+                href="{{ route("{$routePrefix}.pengaturan.shift-satpam.index") }}"
+                class="w-full md:w-auto min-h-11 inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-ttdk-brand-700 bg-white border border-ttdk-brand-200 rounded-xl hover:bg-ttdk-brand-subtle transition-colors shrink-0"
+            >
+                <i class="fa-solid fa-calendar-week text-xs" aria-hidden="true"></i>
+                <span>Kelola Shift &amp; Jadwal Satpam</span>
+                @if ($satpamCount > 0)
+                    <span class="inline-flex items-center rounded-full bg-ttdk-brand-700 px-2 py-0.5 text-[10px] font-bold text-white tabular-nums">
+                        {{ $satpamCount }}
+                    </span>
+                @endif
+            </a>
         </div>
 
         {{-- Mobile Segmented Tab Bar --}}
@@ -128,6 +141,7 @@
                         <li><span class="font-semibold text-ttdk-black">Tim B</span> masuk pada <span class="font-semibold">Sabtu Genap</span> (Sabtu ke-2 dan ke-4 dalam bulan).</li>
                         <li>Jika besok harinya (Sabtu) tim pegawai masuk, jam pulang hari <span class="font-semibold text-ttdk-black">Jumat</span> mengikuti jadwal <em>Jumat (Sabtu Masuk)</em>; jika besok Sabtu libur, mengikuti <em>Jumat (Sabtu Libur)</em>.</li>
                         <li><span class="font-semibold text-ttdk-black">Kader Pustu</span> masuk setiap <span class="font-semibold">Senin – Sabtu</span> (Minggu libur) dengan jam kerja khusus Kader Pustu di bawah ini.</li>
+                        <li><span class="font-semibold text-ttdk-black">Satpam (Shift)</span> menggunakan jadwal rotasi harian (<span class="font-semibold">PAGI, MALAM, 24JAM, OFF</span>) termasuk shift lintas hari yang dikelola pada halaman <em>Kelola Shift &amp; Jadwal Satpam</em>.</li>
                     </ul>
                 </div>
 
@@ -321,6 +335,56 @@
                         </div>
                     </div>
                 </div>
+
+                <div class="border-t border-ttdk-neutral-100 pt-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                        <div>
+                            <h3 class="text-sm font-bold text-ttdk-black">
+                                Jadwal Shift Satpam (Rotasi Harian &amp; Lintas Hari)
+                            </h3>
+                            <p class="text-xs text-ttdk-neutral-600 mt-0.5">
+                                Berlaku untuk pegawai dengan tim <span class="font-semibold text-ttdk-black">Satpam (Shift)</span>. Shift lintas hari (MALAM &amp; 24JAM) otomatis terikat ke tanggal mulai shift dengan batas check-out pukul 12:00 WIB.
+                            </p>
+                        </div>
+
+                        <a
+                            href="{{ route("{$routePrefix}.pengaturan.shift-satpam.index") }}"
+                            class="min-h-10 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-ttdk-brand-700 bg-ttdk-brand-subtle rounded-xl hover:bg-ttdk-brand-100 transition-colors shrink-0 self-start sm:self-center"
+                        >
+                            <i class="fa-solid fa-sliders text-[11px]" aria-hidden="true"></i>
+                            <span>Atur Master &amp; Jadwal Bulanan</span>
+                        </a>
+                    </div>
+
+                    @if ($masterShifts->isNotEmpty())
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                            @foreach ($masterShifts as $shiftItem)
+                                <div class="rounded-xl border border-ttdk-neutral-200 bg-ttdk-neutral-50/60 p-3 space-y-1">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-bold {{ $shiftItem->is_off ? 'bg-ttdk-neutral-200 text-ttdk-neutral-700' : ($shiftItem->is_cross_day ? 'bg-ttdk-blue-100 text-ttdk-blue-700' : 'bg-ttdk-brand-subtle text-ttdk-brand-700') }}">
+                                            {{ $shiftItem->kode }}
+                                        </span>
+                                        <span class="text-[11px] font-semibold text-ttdk-neutral-600 tabular-nums">
+                                            {{ $shiftItem->durasi_jam }} jam
+                                        </span>
+                                    </div>
+                                    <p class="text-xs font-bold text-ttdk-black">{{ $shiftItem->nama }}</p>
+                                    <p class="text-xs text-ttdk-neutral-600 tabular-nums">
+                                        @if ($shiftItem->is_off)
+                                            Libur (tidak wajib presensi)
+                                        @else
+                                            {{ substr((string) $shiftItem->jam_mulai, 0, 5) }} – {{ substr((string) $shiftItem->jam_selesai, 0, 5) }} WIB{{ $shiftItem->is_cross_day ? ' (+1 hari)' : '' }}
+                                        @endif
+                                    </p>
+                                </div>
+                            @endforeach
+                        </div>
+                    @else
+                        <div class="rounded-xl border border-dashed border-ttdk-neutral-300 bg-ttdk-neutral-50/50 p-3.5 text-xs text-ttdk-neutral-600">
+                            Master shift Satpam belum diinisialisasi. Klik <span class="font-semibold text-ttdk-brand-700">Atur Master &amp; Jadwal Bulanan</span> untuk mengaktifkan otomatis.
+                        </div>
+                    @endif
+                </div>
                 </div>
 
                 <div id="panel-keamanan" role="tabpanel" aria-labelledby="tab-keamanan" x-show="mobileTab === 'keamanan'" class="md:block! md:border-t md:border-ttdk-neutral-100 md:pt-5 space-y-4">
@@ -465,10 +529,10 @@
                 <div class="flex items-start justify-between gap-3">
                     <div>
                         <h2 class="text-sm sm:text-base font-bold text-ttdk-black">
-                            Pembagian Shift Pegawai (Tim A, Tim B &amp; Kader Pustu)
+                            Pembagian Shift Pegawai (Tim A, Tim B, Kader Pustu &amp; Satpam)
                         </h2>
                         <p class="text-xs text-ttdk-neutral-600 mt-0.5">
-                            Tetapkan tiap pegawai ke Tim A (Sabtu Ganjil), Tim B (Sabtu Genap), Kader Pustu (Senin–Sabtu), atau Non-Shift.
+                            Tetapkan tiap pegawai ke Tim A (Sabtu Ganjil), Tim B (Sabtu Genap), Kader Pustu (Senin–Sabtu), Satpam (Shift Harian), atau Non-Shift.
                         </p>
                     </div>
 
@@ -538,6 +602,7 @@
                             <option value="A" {{ request('shift_tim') === 'A' ? 'selected' : '' }}>Tim A (Sabtu Ganjil)</option>
                             <option value="B" {{ request('shift_tim') === 'B' ? 'selected' : '' }}>Tim B (Sabtu Genap)</option>
                             <option value="KADER_PUSTU" {{ request('shift_tim') === 'KADER_PUSTU' ? 'selected' : '' }}>Kader Pustu (Senin–Sabtu)</option>
+                            <option value="SATPAM" {{ request('shift_tim') === 'SATPAM' ? 'selected' : '' }}>Satpam (Shift Harian)</option>
                             <option value="none" {{ request('shift_tim') === 'none' ? 'selected' : '' }}>Non-Shift</option>
                         </select>
                     </div>
@@ -600,6 +665,7 @@
                                     <option value="A" {{ $pegawai->shift_tim === 'A' ? 'selected' : '' }}>Tim A (Sabtu Ganjil)</option>
                                     <option value="B" {{ $pegawai->shift_tim === 'B' ? 'selected' : '' }}>Tim B (Sabtu Genap)</option>
                                     <option value="KADER_PUSTU" {{ $pegawai->shift_tim === 'KADER_PUSTU' ? 'selected' : '' }}>Kader Pustu (Senin–Sabtu)</option>
+                                    <option value="SATPAM" {{ $pegawai->shift_tim === 'SATPAM' ? 'selected' : '' }}>Satpam (Shift Harian)</option>
                                 </select>
                             </div>
                         </div>

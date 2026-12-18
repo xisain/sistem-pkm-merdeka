@@ -17,10 +17,12 @@ use App\Models\AbsensiPengaturan;
 use App\Models\Master\Lokasi;
 use App\Models\Master\Pegawai;
 use App\Models\Master\Unit;
+use App\Models\Shift;
 use App\Models\User;
 use App\Services\Absensi\AbsensiRekapService;
 use App\Services\Absensi\AbsensiSecurityService;
 use App\Services\Absensi\AbsensiSelfieService;
+use App\Services\Absensi\ShiftScheduleService;
 use App\Services\Audit\ActivityAuditService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -79,8 +81,19 @@ class AbsensiController extends Controller
             ->orderBy('nama_lokasi')
             ->get(['id', 'nama_lokasi', 'alamat', 'latitude', 'longitude', 'radius_meter']);
 
+        $now = now(self::TIMEZONE);
+        $shiftScheduleService = app(ShiftScheduleService::class);
+        $openCrossDayAbsensi = $shiftScheduleService->resolveOpenCrossDayAttendance($user, $now);
+
+        if ($absensiHariIni === null && $openCrossDayAbsensi !== null) {
+            $absensiHariIni = $openCrossDayAbsensi->loadMissing([
+                'lokasiMasuk:id,nama_lokasi',
+                'lokasiKeluar:id,nama_lokasi',
+            ]);
+        }
+
         $pengaturan = AbsensiPengaturan::current();
-        $jadwalHariIni = $pengaturan->resolveScheduleForDate(now(self::TIMEZONE), $pegawai?->shift_tim);
+        $jadwalHariIni = $shiftScheduleService->resolveScheduleForDate($pegawai, $now, $pengaturan);
 
         return view('absensi.dashboard', compact(
             'userId',
@@ -183,6 +196,14 @@ class AbsensiController extends Controller
 
         $pegawai = Pegawai::query()->where('user_id', $user->id)->first();
         $pengaturan = AbsensiPengaturan::current();
+        $shiftScheduleService = app(ShiftScheduleService::class);
+        $jadwalHariIni = $shiftScheduleService->resolveScheduleForDate($pegawai, $now, $pengaturan);
+
+        if ($jadwalHariIni['shift_kode'] === 'OFF' && $jadwalHariIni['is_off']) {
+            return response()->json([
+                'message' => 'Jadwal Anda hari ini adalah OFF (Libur) sehingga tidak diwajibkan melakukan presensi.',
+            ], 422);
+        }
 
         $check = $this->runSecurityChecks(
             request: $request,
@@ -201,14 +222,13 @@ class AbsensiController extends Controller
             return $check['error'];
         }
 
-        $jadwalHariIni = $pengaturan->resolveScheduleForDate($now, $pegawai?->shift_tim);
         $isTerlambat = $jadwalHariIni['batas_terlambat'] !== null && $now->format('H:i:s') > $jadwalHariIni['batas_terlambat'];
         $resolved = $check['resolved'];
 
         $uploadedFotoPath = null;
 
         try {
-            $absensi = DB::transaction(function () use ($user, $pegawai, $today, $now, $check, $resolved, $validated, $request, $selfieService, &$uploadedFotoPath): Absensi {
+            $absensi = DB::transaction(function () use ($user, $pegawai, $today, $now, $check, $resolved, $validated, $request, $jadwalHariIni, $selfieService, &$uploadedFotoPath): Absensi {
                 $record = Absensi::query()
                     ->where('user_id', $user->id)
                     ->whereDate('tanggal', $today)
@@ -223,8 +243,11 @@ class AbsensiController extends Controller
 
                 $payload = [
                     'pegawai_id' => $pegawai?->id,
+                    'shift_id' => $jadwalHariIni['shift_id'],
+                    'shift_date' => $today,
                     'lokasi_masuk_id' => $resolved['lokasi']?->id,
                     'jam_masuk' => $now->format('H:i:s'),
+                    'checked_in_at' => $now->copy()->timezone(config('app.timezone')),
                     'latitude_masuk' => $check['latitude'],
                     'longitude_masuk' => $check['longitude'],
                     'akurasi_masuk' => $check['accuracy'],
@@ -333,10 +356,17 @@ class AbsensiController extends Controller
         $now = now(self::TIMEZONE);
         $today = $now->toDateString();
 
-        $absensi = Absensi::query()
-            ->where('user_id', $user->id)
-            ->whereDate('tanggal', $today)
-            ->first();
+        $shiftScheduleService = app(ShiftScheduleService::class);
+        $absensi = $shiftScheduleService->resolveOpenCrossDayAttendance($user, $now);
+        $isCrossDayCheckout = $absensi !== null;
+
+        if ($absensi === null) {
+            $absensi = Absensi::query()
+                ->with('shift')
+                ->where('user_id', $user->id)
+                ->whereDate('tanggal', $today)
+                ->first();
+        }
 
         if ($absensi === null || $absensi->jam_masuk === null) {
             return response()->json([
@@ -397,6 +427,7 @@ class AbsensiController extends Controller
                 $locked->update([
                     'lokasi_keluar_id' => $resolved['lokasi']?->id,
                     'jam_keluar' => $now->format('H:i:s'),
+                    'checked_out_at' => $now->copy()->timezone(config('app.timezone')),
                     'latitude_keluar' => $check['latitude'],
                     'longitude_keluar' => $check['longitude'],
                     'akurasi_keluar' => $check['accuracy'],
@@ -442,10 +473,20 @@ class AbsensiController extends Controller
             );
         }
 
-        $updatedAbsensi->loadMissing(['lokasiMasuk:id,nama_lokasi', 'lokasiKeluar:id,nama_lokasi']);
+        $updatedAbsensi->loadMissing(['lokasiMasuk:id,nama_lokasi', 'lokasiKeluar:id,nama_lokasi', 'shift']);
 
-        $jadwalHariIni = $pengaturan->resolveScheduleForDate($now, $pegawai?->shift_tim);
-        $isPulangCepat = $jadwalHariIni['jam_pulang'] !== null && $now->format('H:i:s') < $jadwalHariIni['jam_pulang'];
+        $effectiveShiftDate = $updatedAbsensi->shift_date instanceof Carbon
+            ? $updatedAbsensi->shift_date->copy()->timezone(self::TIMEZONE)
+            : ($updatedAbsensi->tanggal instanceof Carbon
+                ? $updatedAbsensi->tanggal->copy()->timezone(self::TIMEZONE)
+                : $now->copy());
+
+        $jadwalShift = $updatedAbsensi->shift !== null
+            ? $shiftScheduleService->buildScheduleFromShift($updatedAbsensi->shift, $effectiveShiftDate)
+            : $shiftScheduleService->resolveScheduleForDate($pegawai, $effectiveShiftDate, $pengaturan);
+
+        $isPulangCepat = $shiftScheduleService->isPulangCepat($jadwalShift, $updatedAbsensi, $now->format('H:i:s'));
+        $shiftDateStr = $effectiveShiftDate->toDateString();
 
         $jamKeluarFormatted = substr((string) $updatedAbsensi->jam_keluar, 0, 5);
         $message = $isPulangCepat
@@ -456,9 +497,11 @@ class AbsensiController extends Controller
             modul: ModulAuditAktivitas::Absensi,
             aksi: AksiAuditAktivitas::Update,
             actor: $user,
-            deskripsi: "Mencatat presensi keluar pada {$today} pukul {$jamKeluarFormatted} WIB.",
+            deskripsi: $isCrossDayCheckout
+                ? "Mencatat presensi keluar lintas hari (shift {$shiftDateStr}) pada {$today} pukul {$jamKeluarFormatted} WIB."
+                : "Mencatat presensi keluar pada {$today} pukul {$jamKeluarFormatted} WIB.",
             subject: $updatedAbsensi,
-            subjectLabel: "Presensi Keluar {$today}",
+            subjectLabel: "Presensi Keluar {$shiftDateStr}",
             request: $request,
         );
 
@@ -466,7 +509,8 @@ class AbsensiController extends Controller
             'message' => $message,
             'data' => [
                 'id' => $updatedAbsensi->id,
-                'tanggal' => $today,
+                'tanggal' => $shiftDateStr,
+                'shift_date' => $shiftDateStr,
                 'jam_masuk' => substr((string) $updatedAbsensi->jam_masuk, 0, 5),
                 'jam_keluar' => $jamKeluarFormatted,
                 'durasi' => $updatedAbsensi->durasiKerja(),
@@ -705,8 +749,19 @@ class AbsensiController extends Controller
             ->withQueryString();
 
         $units = Unit::query()->orderBy('nama_unit')->get(['id', 'nama_unit']);
+        $masterShifts = Shift::query()
+            ->get()
+            ->sortBy(fn (Shift $shift): int => match ($shift->kode) {
+                'PAGI' => 1,
+                'MALAM' => 2,
+                '24JAM' => 3,
+                'OFF' => 4,
+                default => 99,
+            })
+            ->values();
+        $satpamCount = Pegawai::query()->where('shift_tim', 'SATPAM')->count();
 
-        return view('absensi.pengaturan', compact('pengaturan', 'pegawais', 'units'));
+        return view('absensi.pengaturan', compact('pengaturan', 'pegawais', 'units', 'masterShifts', 'satpamCount'));
     }
 
     /**

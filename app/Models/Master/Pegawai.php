@@ -3,6 +3,7 @@
 namespace App\Models\Master;
 
 use App\Models\Absensi;
+use App\Models\ShiftSchedule;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -92,6 +93,11 @@ class Pegawai extends Model
         return $this->hasMany(Absensi::class, 'pegawai_id');
     }
 
+    public function shiftSchedules(): HasMany
+    {
+        return $this->hasMany(ShiftSchedule::class, 'pegawai_id');
+    }
+
     /**
      * Format employee shift team into a human-readable label.
      */
@@ -101,6 +107,7 @@ class Pegawai extends Model
             'A' => 'Tim A',
             'B' => 'Tim B',
             'KADER_PUSTU' => 'Kader Pustu',
+            'SATPAM' => 'Satpam (Shift)',
             default => 'Non-Shift',
         };
     }
