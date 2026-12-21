@@ -14,11 +14,12 @@ use Database\Seeders\RoleSeeders;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use PHPUnit\Framework\Attributes\TestWith;
+use Tests\Concerns\ParsesXlsxWorkbook;
 use Tests\TestCase;
 
 class AbsensiAdminRekapTest extends TestCase
 {
-    use RefreshDatabase;
+    use ParsesXlsxWorkbook, RefreshDatabase;
 
     private function createUserWithRole(string $roleSlug): User
     {
@@ -193,7 +194,7 @@ class AbsensiAdminRekapTest extends TestCase
         $this->assertStringContainsString('Pulang Cepat', (string) $keluarResponse->json('message'));
     }
 
-    public function test_rekap_renders_excel_style_matrix_and_exports_utf8_csv(): void
+    public function test_rekap_renders_excel_style_matrix_and_exports_colored_xlsx(): void
     {
         $admin = $this->createUserWithRole('admin');
         $pegawaiRole = Role::query()->where('slug', 'pegawai')->firstOrFail();
@@ -242,43 +243,205 @@ class AbsensiAdminRekapTest extends TestCase
             ->assertSeeText('14:00')
             ->assertSeeText('07:25')
             ->assertSeeText('11:35')
-            ->assertSeeText('Unduh Excel (CSV)');
+            ->assertSeeText('Unduh Excel (.xlsx)');
 
         $exportResponse = $this->actingAs($admin)->get(route('admin.absensi.rekap.export', [
             'bulan' => '2026-12',
         ]));
 
         $exportResponse->assertOk();
-        $this->assertStringContainsString('text/csv', (string) $exportResponse->headers->get('Content-Type'));
+        $this->assertStringContainsString(
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            (string) $exportResponse->headers->get('Content-Type'),
+        );
+        $this->assertStringContainsString(
+            'rekap-absensi-2026-12.xlsx',
+            (string) $exportResponse->headers->get('Content-Disposition'),
+        );
 
-        $content = $exportResponse->getContent();
-        $this->assertNotFalse($content);
-        $this->assertStringStartsWith("\xEF\xBB\xBF", $content);
+        $parsed = $this->parseXlsx((string) $exportResponse->getContent());
+        $this->assertSame('Rekap Absensi', $parsed['sheet_name']);
 
-        $stripped = preg_replace('/^\xEF\xBB\xBF/', '', $content) ?? $content;
-        $lines = preg_split('/\r\n|\n|\r/', trim($stripped));
-        $this->assertIsArray($lines);
-        $this->assertGreaterThanOrEqual(2, count($lines));
+        $row = $this->mapMatrixXlsxRow($parsed['rows'], 7);
+        $this->assertSame('Siti Tim A', $row['Nama Pegawai']['value']);
+        $this->assertSame('199101012020012001', $row['NIP']['value']);
+        $this->assertSame('Tim A', $row['Tim Shift']['value']);
+        $this->assertSame('08:10', $row['03 Masuk']['value']);
+        $this->assertSame('FFFEE2E2', $row['03 Masuk']['fill']); // Red fill for late check-in
+        $this->assertSame('14:00', $row['03 Keluar']['value']);
+        $this->assertSame('FFFEF3C7', $row['03 Keluar']['fill']); // Amber fill for early check-out
+        $this->assertSame('07:25', $row['04 Masuk']['value']);
+        $this->assertSame('FFDCFCE7', $row['04 Masuk']['fill']); // Green fill for on-time
+        $this->assertSame('11:35', $row['04 Keluar']['value']);
+        $this->assertSame('FFDCFCE7', $row['04 Keluar']['fill']);
+        $this->assertSame('2', $row['Total Hadir']['value']);
+        $this->assertSame('1', $row['Terlambat']['value']);
+        $this->assertSame('1', $row['Pulang Cepat']['value']);
+        $this->assertSame('0', $row['Belum Pulang']['value']);
+        $this->assertSame('10j 0m', $row['Total Jam Kerja']['value']);
+        $this->assertSame('12j 30m', $row['Target Jam Kerja']['value']);
+        $this->assertSame('40m', $row['Total Telat']['value']);
+        $this->assertSame('2j 0m', $row['Total Pulang Cepat']['value']);
+        $this->assertSame('-2j 40m', $row['Total Minus Waktu']['value']);
+        $this->assertSame('FFFECACA', $row['Total Minus Waktu']['fill']); // Strong red alert for minus > 0
+        $this->assertSame('160', $row['Total Minus (Menit)']['value']);
+        $this->assertSame('FFFECACA', $row['Total Minus (Menit)']['fill']);
 
-        $header = str_getcsv($lines[0]);
-        $this->assertContains('03 Masuk', $header);
-        $this->assertContains('03 Keluar', $header);
-        $this->assertContains('04 Masuk', $header);
-        $this->assertContains('04 Keluar', $header);
-        $this->assertContains('Pulang Cepat', $header);
+        // Grand total row (row 8) uses live SUM formula with cached value
+        $totalRow = $this->mapMatrixXlsxRow($parsed['rows'], 8);
+        $this->assertNotNull($totalRow['Total Minus (Menit)']['formula']);
+        $this->assertStringStartsWith('SUM(', (string) $totalRow['Total Minus (Menit)']['formula']);
+        $this->assertSame('160', $totalRow['Total Minus (Menit)']['value']);
+    }
 
-        $row = array_combine($header, str_getcsv($lines[1]));
-        $this->assertIsArray($row);
-        $this->assertSame('Siti Tim A', $row['Nama Pegawai']);
-        $this->assertSame('Tim A', $row['Tim Shift']);
-        $this->assertSame('08:10', $row['03 Masuk']);
-        $this->assertSame('14:00', $row['03 Keluar']);
-        $this->assertSame('07:25', $row['04 Masuk']);
-        $this->assertSame('11:35', $row['04 Keluar']);
-        $this->assertSame('2', $row['Total Hadir']);
-        $this->assertSame('1', $row['Terlambat']);
-        $this->assertSame('1', $row['Pulang Cepat']);
-        $this->assertSame('0', $row['Belum Pulang']);
+    public function test_rekap_calculates_work_hours_and_minus_time_without_tolerance_and_separates_alpha(): void
+    {
+        $admin = $this->createUserWithRole('admin');
+        $pegawaiRole = Role::query()->where('slug', 'pegawai')->firstOrFail();
+
+        $user = User::factory()->create(['username' => 'minus.tester', 'role_id' => $pegawaiRole->id]);
+        Pegawai::create([
+            'user_id' => $user->id,
+            'shift_tim' => 'A',
+            'nama' => 'Budi Rekap Minus',
+            'nip' => '199202022020011002',
+        ]);
+
+        // Travel to Dec 10, 2026 so Dec 1-10 working days without records are Alpha
+        $this->travelTo(Carbon::create(2026, 12, 10, 17, 0, 0, 'Asia/Jakarta')->utc());
+
+        // Dec 3 (Thu, 07:30-16:00, target 510m): late 40m + early out 120m = 160m minus; work 350m (5j 50m)
+        Absensi::create([
+            'user_id' => $user->id,
+            'tanggal' => '2026-12-03',
+            'jam_masuk' => '08:10:00',
+            'jam_keluar' => '14:00:00',
+            'status' => 'Hadir',
+        ]);
+
+        // Dec 4 (Fri before odd Sat Dec 5, Tim A 07:30-11:30, target 240m):
+        // Check-in 07:35 (within 15m tolerance, but minus counts 5m without tolerance and highlights red!),
+        // Check-out 12:00 (30m overtime must NOT offset the 5m lateness!). Work = 265m (4j 25m), minus = 5m.
+        Absensi::create([
+            'user_id' => $user->id,
+            'tanggal' => '2026-12-04',
+            'jam_masuk' => '07:35:00',
+            'jam_keluar' => '12:00:00',
+            'status' => 'Hadir',
+        ]);
+
+        // Dec 7 (Mon, 07:30-16:00, target 510m): Belum Pulang -> only late check-in 20m counted in minus
+        Absensi::create([
+            'user_id' => $user->id,
+            'tanggal' => '2026-12-07',
+            'jam_masuk' => '07:50:00',
+            'jam_keluar' => null,
+            'status' => 'Hadir',
+        ]);
+
+        // Dec 8 (Tue, 07:30-16:00): Approved Izin -> 0 minus, not added to target hadir
+        Absensi::create([
+            'user_id' => $user->id,
+            'tanggal' => '2026-12-08',
+            'status' => 'Izin',
+            'keterangan' => 'Keperluan keluarga',
+        ]);
+
+        // Admin matrix view displays total work hours (615m = 10j 15m) and total minus (185m = -3j 5m)
+        $this->actingAs($admin)
+            ->get(route('admin.absensi.rekap', ['bulan' => '2026-12']))
+            ->assertOk()
+            ->assertSeeText('Jam Kerja')
+            ->assertSeeText('Minus Waktu')
+            ->assertSeeText('10j 15m')
+            ->assertSeeText('-3j 5m');
+
+        // Admin Excel export includes color-coded late/minus cells; Alpha days do NOT add to minus minutes
+        $adminXlsxResponse = $this->actingAs($admin)
+            ->get(route('admin.absensi.rekap.export', ['bulan' => '2026-12']))
+            ->assertOk();
+
+        $adminParsed = $this->parseXlsx((string) $adminXlsxResponse->getContent());
+        $adminRow = $this->mapMatrixXlsxRow($adminParsed['rows'], 7);
+
+        $this->assertSame('3', $adminRow['Total Hadir']['value']);
+        $this->assertSame('2', $adminRow['Terlambat']['value']); // Dec 3 & Dec 7 passed 07:45 tolerance; Dec 4 within tolerance
+        $this->assertSame('1', $adminRow['Belum Pulang']['value']);
+        $this->assertSame('1', $adminRow['Izin']['value']);
+        $this->assertSame('07:35', $adminRow['04 Masuk']['value']);
+        $this->assertSame('FFFEE2E2', $adminRow['04 Masuk']['fill']); // Highlighted red even for 5m late!
+        $this->assertSame('I', $adminRow['08 Masuk']['value']);
+        $this->assertSame('FFDBEAFE', $adminRow['08 Masuk']['fill']); // Blue fill for Izin
+        $this->assertSame('10j 15m', $adminRow['Total Jam Kerja']['value']);
+        $this->assertSame('21j 0m', $adminRow['Target Jam Kerja']['value']);
+        $this->assertSame('1j 5m', $adminRow['Total Telat']['value']);
+        $this->assertSame('2j 0m', $adminRow['Total Pulang Cepat']['value']);
+        $this->assertSame('-3j 5m', $adminRow['Total Minus Waktu']['value']);
+        $this->assertSame('FFFECACA', $adminRow['Total Minus Waktu']['fill']);
+        $this->assertSame('185', $adminRow['Total Minus (Menit)']['value']);
+
+        // Personal daily recap view & Excel export show matching work hours and minus breakdown
+        $this->actingAs($user)
+            ->get(route('pegawai.absensi.rekap', ['bulan' => '2026-12']))
+            ->assertOk()
+            ->assertSeeText('Total Jam Kerja')
+            ->assertSeeText('Total Minus Waktu (Harus Diganti)')
+            ->assertSeeText('10j 15m')
+            ->assertSeeText('-3j 5m')
+            ->assertSeeText('Minus -2j 40m')
+            ->assertSeeText('Minus -5m')
+            ->assertSeeText('Minus -20m');
+
+        $personalXlsxResponse = $this->actingAs($user)
+            ->get(route('pegawai.absensi.rekap.export', ['bulan' => '2026-12']))
+            ->assertOk();
+
+        $this->assertStringContainsString(
+            'rekap-absensi-kinerja-2026-12.xlsx',
+            (string) $personalXlsxResponse->headers->get('Content-Disposition'),
+        );
+
+        $personalParsed = $this->parseXlsx((string) $personalXlsxResponse->getContent());
+        $this->assertSame('Rekap Harian', $personalParsed['sheet_name']);
+
+        // Data starts at row 6 (day 1 = row 6, day 3 = row 8, day 4 = row 9, day 7 = row 12, day 8 = row 13, day 9 = row 14)
+        $day3 = $this->mapPersonalXlsxRow($personalParsed['rows'], 8);
+        $day4 = $this->mapPersonalXlsxRow($personalParsed['rows'], 9);
+        $day7 = $this->mapPersonalXlsxRow($personalParsed['rows'], 12);
+        $day8 = $this->mapPersonalXlsxRow($personalParsed['rows'], 13);
+        $day9 = $this->mapPersonalXlsxRow($personalParsed['rows'], 14); // Alpha
+
+        $this->assertSame('8j 30m', $day3['Target Jam Kerja']['value']);
+        $this->assertSame('40m', $day3['Terlambat']['value']);
+        $this->assertSame('FFFEE2E2', $day3['Terlambat']['fill']);
+        $this->assertSame('2j 0m', $day3['Pulang Cepat']['value']);
+        $this->assertSame('FFFEF3C7', $day3['Pulang Cepat']['fill']);
+        $this->assertSame('-2j 40m', $day3['Minus Waktu']['value']);
+        $this->assertSame('FFFECACA', $day3['Minus Waktu']['fill']);
+        $this->assertSame('160', $day3['Minus (Menit)']['value']);
+
+        $this->assertSame('4j 0m', $day4['Target Jam Kerja']['value']);
+        $this->assertSame('5m', $day4['Terlambat']['value']);
+        $this->assertSame('-', $day4['Pulang Cepat']['value']);
+        $this->assertSame('-5m', $day4['Minus Waktu']['value']);
+        $this->assertSame('5', $day4['Minus (Menit)']['value']);
+
+        $this->assertSame('20m', $day7['Terlambat']['value']);
+        $this->assertSame('-', $day7['Pulang Cepat']['value']);
+        $this->assertSame('-20m', $day7['Minus Waktu']['value']);
+        $this->assertSame('20', $day7['Minus (Menit)']['value']);
+
+        $this->assertSame('0m', $day8['Minus Waktu']['value']);
+        $this->assertSame('0', $day8['Minus (Menit)']['value']);
+
+        $this->assertSame('Tidak Hadir', $day9['Status']['value']);
+        $this->assertSame('0m', $day9['Minus Waktu']['value']);
+        $this->assertSame('0', $day9['Minus (Menit)']['value']);
+
+        // Row 37 = bottom total row (5 header rows + 31 days + 1 total row)
+        $personalTotalRow = $this->mapPersonalXlsxRow($personalParsed['rows'], 37);
+        $this->assertSame('SUM(M6:M36)', $personalTotalRow['Minus (Menit)']['formula']);
+        $this->assertSame('185', $personalTotalRow['Minus (Menit)']['value']);
     }
 
     public function test_programmer_cannot_access_absensi_pengaturan_or_audit(): void

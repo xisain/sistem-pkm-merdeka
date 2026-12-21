@@ -48,6 +48,13 @@ class AbsensiRekapService
      *         cells: array<int, array{
      *             masuk: ?string,
      *             keluar: ?string,
+     *             durasi_menit: ?int,
+     *             durasi: ?string,
+     *             target_menit: int,
+     *             menit_terlambat: int,
+     *             menit_pulang_cepat: int,
+     *             minus_menit: int,
+     *             minus_label: ?string,
      *             terlambat: bool,
      *             pulang_cepat: bool,
      *             is_working_day: bool,
@@ -64,7 +71,17 @@ class AbsensiRekapService
      *             izin: int,
      *             sakit: int,
      *             cuti: int,
-     *             dinas_luar: int
+     *             dinas_luar: int,
+     *             total_kerja_menit: int,
+     *             total_kerja_label: string,
+     *             total_target_menit: int,
+     *             total_target_label: string,
+     *             total_terlambat_menit: int,
+     *             total_terlambat_label: string,
+     *             total_pulang_cepat_menit: int,
+     *             total_pulang_cepat_label: string,
+     *             total_minus_menit: int,
+     *             total_minus_label: string
      *         }
      *     }>
      * }
@@ -163,6 +180,11 @@ class AbsensiRekapService
             $sakitCount = 0;
             $cutiCount = 0;
             $dinasLuarCount = 0;
+            $totalKerjaMenit = 0;
+            $totalTargetMenit = 0;
+            $totalTerlambatMenit = 0;
+            $totalPulangCepatMenit = 0;
+            $totalMinusMenit = 0;
 
             foreach ($days as $dayInfo) {
                 $day = $dayInfo['day'];
@@ -199,6 +221,15 @@ class AbsensiRekapService
                 $isPulangCepat = $kodeStatus === null
                     && $this->shiftScheduleService->isPulangCepat($schedule, $record, $jamKeluarRaw);
 
+                $timeMetrics = $this->computeDailyTimeMetrics(
+                    schedule: $schedule,
+                    record: $record,
+                    date: $date,
+                    jamMasukRaw: $jamMasukRaw,
+                    jamKeluarRaw: $jamKeluarRaw,
+                    kodeStatus: $kodeStatus,
+                );
+
                 if ($kodeStatus !== null) {
                     match ($record?->status) {
                         'Izin' => $izinCount++,
@@ -220,6 +251,13 @@ class AbsensiRekapService
                     if ($isPulangCepat) {
                         $pulangCepatCount++;
                     }
+                    if ($timeMetrics['durasi_menit'] !== null) {
+                        $totalKerjaMenit += $timeMetrics['durasi_menit'];
+                    }
+                    $totalTargetMenit += $timeMetrics['target_menit'];
+                    $totalTerlambatMenit += $timeMetrics['menit_terlambat'];
+                    $totalPulangCepatMenit += $timeMetrics['menit_pulang_cepat'];
+                    $totalMinusMenit += $timeMetrics['minus_menit'];
                 } elseif ($schedule['is_working_day'] && $dayInfo['date'] <= $todayDate) {
                     $tidakHadir++;
                 }
@@ -227,6 +265,13 @@ class AbsensiRekapService
                 $cells[$day] = [
                     'masuk' => $masukShort,
                     'keluar' => $keluarShort,
+                    'durasi_menit' => $timeMetrics['durasi_menit'],
+                    'durasi' => $timeMetrics['durasi'],
+                    'target_menit' => $timeMetrics['target_menit'],
+                    'menit_terlambat' => $timeMetrics['menit_terlambat'],
+                    'menit_pulang_cepat' => $timeMetrics['menit_pulang_cepat'],
+                    'minus_menit' => $timeMetrics['minus_menit'],
+                    'minus_label' => $timeMetrics['minus_label'],
                     'terlambat' => $isTerlambat,
                     'pulang_cepat' => $isPulangCepat,
                     'is_working_day' => $schedule['is_working_day'],
@@ -249,6 +294,16 @@ class AbsensiRekapService
                     'sakit' => $sakitCount,
                     'cuti' => $cutiCount,
                     'dinas_luar' => $dinasLuarCount,
+                    'total_kerja_menit' => $totalKerjaMenit,
+                    'total_kerja_label' => $this->formatWorkDuration($totalKerjaMenit),
+                    'total_target_menit' => $totalTargetMenit,
+                    'total_target_label' => $this->formatWorkDuration($totalTargetMenit),
+                    'total_terlambat_menit' => $totalTerlambatMenit,
+                    'total_terlambat_label' => $this->formatMinutes($totalTerlambatMenit),
+                    'total_pulang_cepat_menit' => $totalPulangCepatMenit,
+                    'total_pulang_cepat_label' => $this->formatMinutes($totalPulangCepatMenit),
+                    'total_minus_menit' => $totalMinusMenit,
+                    'total_minus_label' => $this->formatMinutes($totalMinusMenit, asNegative: true),
                 ],
             ];
         }
@@ -293,6 +348,12 @@ class AbsensiRekapService
         $headers[] = 'Sakit';
         $headers[] = 'Cuti';
         $headers[] = 'Dinas Luar';
+        $headers[] = 'Total Jam Kerja';
+        $headers[] = 'Target Jam Kerja';
+        $headers[] = 'Total Telat';
+        $headers[] = 'Total Pulang Cepat';
+        $headers[] = 'Total Minus Waktu';
+        $headers[] = 'Total Minus (Menit)';
 
         $handle = fopen('php://temp', 'r+');
 
@@ -339,6 +400,12 @@ class AbsensiRekapService
             $line[] = (string) $summary['sakit'];
             $line[] = (string) $summary['cuti'];
             $line[] = (string) $summary['dinas_luar'];
+            $line[] = $summary['total_kerja_label'];
+            $line[] = $summary['total_target_label'];
+            $line[] = $summary['total_terlambat_label'];
+            $line[] = $summary['total_pulang_cepat_label'];
+            $line[] = $this->formatMinutes($summary['total_minus_menit']);
+            $line[] = (string) $summary['total_minus_menit'];
 
             fputcsv($handle, $line);
         }
@@ -367,6 +434,13 @@ class AbsensiRekapService
      *         masuk: ?string,
      *         keluar: ?string,
      *         durasi: ?string,
+     *         durasi_menit: ?int,
+     *         target_menit: int,
+     *         target_label: ?string,
+     *         menit_terlambat: int,
+     *         menit_pulang_cepat: int,
+     *         minus_menit: int,
+     *         minus_label: ?string,
      *         terlambat: bool,
      *         pulang_cepat: bool,
      *         status: ?string,
@@ -390,7 +464,17 @@ class AbsensiRekapService
      *         sakit: int,
      *         cuti: int,
      *         dinas_luar: int,
-     *         kinerja_terisi: int
+     *         kinerja_terisi: int,
+     *         total_kerja_menit: int,
+     *         total_kerja_label: string,
+     *         total_target_menit: int,
+     *         total_target_label: string,
+     *         total_terlambat_menit: int,
+     *         total_terlambat_label: string,
+     *         total_pulang_cepat_menit: int,
+     *         total_pulang_cepat_label: string,
+     *         total_minus_menit: int,
+     *         total_minus_label: string
      *     }
      * }
      */
@@ -469,6 +553,11 @@ class AbsensiRekapService
         $cutiCount = 0;
         $dinasLuarCount = 0;
         $kinerjaTerisi = 0;
+        $totalKerjaMenit = 0;
+        $totalTargetMenit = 0;
+        $totalTerlambatMenit = 0;
+        $totalPulangCepatMenit = 0;
+        $totalMinusMenit = 0;
 
         for ($day = 1; $day <= $daysInMonth; $day++) {
             $date = $periodeStart->copy()->day($day);
@@ -506,6 +595,15 @@ class AbsensiRekapService
             $isPulangCepat = $kodeStatus === null
                 && $this->shiftScheduleService->isPulangCepat($schedule, $record, $jamKeluarRaw);
 
+            $timeMetrics = $this->computeDailyTimeMetrics(
+                schedule: $schedule,
+                record: $record,
+                date: $date,
+                jamMasukRaw: $jamMasukRaw,
+                jamKeluarRaw: $jamKeluarRaw,
+                kodeStatus: $kodeStatus,
+            );
+
             if (filled($record?->kegiatan_harian)) {
                 $kinerjaTerisi++;
             }
@@ -533,6 +631,13 @@ class AbsensiRekapService
                 if ($isPulangCepat) {
                     $pulangCepatCount++;
                 }
+                if ($timeMetrics['durasi_menit'] !== null) {
+                    $totalKerjaMenit += $timeMetrics['durasi_menit'];
+                }
+                $totalTargetMenit += $timeMetrics['target_menit'];
+                $totalTerlambatMenit += $timeMetrics['menit_terlambat'];
+                $totalPulangCepatMenit += $timeMetrics['menit_pulang_cepat'];
+                $totalMinusMenit += $timeMetrics['minus_menit'];
 
                 if ($jamKeluarRaw === null) {
                     $statusLabel = $isTerlambat ? 'Terlambat · Belum Pulang' : 'Belum Pulang';
@@ -571,7 +676,16 @@ class AbsensiRekapService
                 'schedule_label' => $schedule['keterangan'],
                 'masuk' => $masukShort,
                 'keluar' => $keluarShort,
-                'durasi' => $record?->durasiKerja(),
+                'durasi' => $timeMetrics['durasi'],
+                'durasi_menit' => $timeMetrics['durasi_menit'],
+                'target_menit' => $timeMetrics['target_menit'],
+                'target_label' => $timeMetrics['target_menit'] > 0
+                    ? $this->formatWorkDuration($timeMetrics['target_menit'])
+                    : null,
+                'menit_terlambat' => $timeMetrics['menit_terlambat'],
+                'menit_pulang_cepat' => $timeMetrics['menit_pulang_cepat'],
+                'minus_menit' => $timeMetrics['minus_menit'],
+                'minus_label' => $timeMetrics['minus_label'],
                 'terlambat' => $isTerlambat,
                 'pulang_cepat' => $isPulangCepat,
                 'status' => $record?->status,
@@ -603,6 +717,16 @@ class AbsensiRekapService
                 'cuti' => $cutiCount,
                 'dinas_luar' => $dinasLuarCount,
                 'kinerja_terisi' => $kinerjaTerisi,
+                'total_kerja_menit' => $totalKerjaMenit,
+                'total_kerja_label' => $this->formatWorkDuration($totalKerjaMenit),
+                'total_target_menit' => $totalTargetMenit,
+                'total_target_label' => $this->formatWorkDuration($totalTargetMenit),
+                'total_terlambat_menit' => $totalTerlambatMenit,
+                'total_terlambat_label' => $this->formatMinutes($totalTerlambatMenit),
+                'total_pulang_cepat_menit' => $totalPulangCepatMenit,
+                'total_pulang_cepat_label' => $this->formatMinutes($totalPulangCepatMenit),
+                'total_minus_menit' => $totalMinusMenit,
+                'total_minus_label' => $this->formatMinutes($totalMinusMenit, asNegative: true),
             ],
         ];
     }
@@ -626,6 +750,11 @@ class AbsensiRekapService
             'Jam Masuk',
             'Jam Keluar',
             'Durasi Kerja',
+            'Target Jam Kerja',
+            'Terlambat',
+            'Pulang Cepat',
+            'Minus Waktu',
+            'Minus (Menit)',
             'Keterangan',
             'Kegiatan / Kinerja Harian',
         ];
@@ -652,6 +781,11 @@ class AbsensiRekapService
                 $day['masuk'] ?? ($day['kode_status'] ?? '-'),
                 $keluarCell,
                 $day['durasi'] ?? '-',
+                $day['target_label'] ?? '-',
+                $day['menit_terlambat'] > 0 ? $this->formatMinutes($day['menit_terlambat']) : '-',
+                $day['menit_pulang_cepat'] > 0 ? $this->formatMinutes($day['menit_pulang_cepat']) : '-',
+                $day['minus_menit'] > 0 ? $this->formatMinutes($day['minus_menit']) : '0m',
+                (string) $day['minus_menit'],
                 $this->neutralizeCsvFormula($day['keterangan'] ?? '-'),
                 $this->neutralizeCsvFormula($day['kegiatan_harian'] ?? '-'),
             ]);
@@ -662,6 +796,138 @@ class AbsensiRekapService
         fclose($handle);
 
         return $contents === false ? '' : $contents;
+    }
+
+    /**
+     * Compute daily actual work duration, target duration, and minus time (late check-in without tolerance + early check-out).
+     *
+     * @param  array{
+     *     is_working_day: bool,
+     *     is_cross_day: bool,
+     *     shift_start_at: ?Carbon,
+     *     shift_end_at: ?Carbon
+     * }  $schedule
+     * @return array{
+     *     durasi_menit: ?int,
+     *     durasi: ?string,
+     *     target_menit: int,
+     *     menit_terlambat: int,
+     *     menit_pulang_cepat: int,
+     *     minus_menit: int,
+     *     minus_label: ?string
+     * }
+     */
+    private function computeDailyTimeMetrics(
+        array $schedule,
+        ?Absensi $record,
+        Carbon $date,
+        ?string $jamMasukRaw,
+        ?string $jamKeluarRaw,
+        ?string $kodeStatus,
+    ): array {
+        $targetMenit = 0;
+
+        if ($schedule['is_working_day'] && $schedule['shift_start_at'] !== null && $schedule['shift_end_at'] !== null) {
+            $targetMenit = max(0, (int) $schedule['shift_start_at']->diffInMinutes($schedule['shift_end_at']));
+        }
+
+        $durasiMenit = $record?->durasiKerjaMenit();
+
+        if ($durasiMenit === null && $schedule['is_cross_day'] && $jamMasukRaw !== null && $jamKeluarRaw !== null) {
+            $start = Carbon::parse("{$date->toDateString()} {$jamMasukRaw}", self::TIMEZONE);
+            $endDate = $jamKeluarRaw < $jamMasukRaw ? $date->copy()->addDay() : $date->copy();
+            $end = Carbon::parse("{$endDate->toDateString()} {$jamKeluarRaw}", self::TIMEZONE);
+
+            if ($end->greaterThanOrEqualTo($start)) {
+                $durasiMenit = (int) $start->diffInMinutes($end);
+            }
+        }
+
+        $durasiLabel = $durasiMenit !== null ? $this->formatWorkDuration($durasiMenit) : null;
+
+        if ($kodeStatus !== null || $record === null || ! $schedule['is_working_day']) {
+            return [
+                'durasi_menit' => $durasiMenit,
+                'durasi' => $durasiLabel,
+                'target_menit' => $targetMenit,
+                'menit_terlambat' => 0,
+                'menit_pulang_cepat' => 0,
+                'minus_menit' => 0,
+                'minus_label' => null,
+            ];
+        }
+
+        $menitTerlambat = 0;
+
+        if ($jamMasukRaw !== null && $schedule['shift_start_at'] !== null) {
+            $shiftStart = $schedule['shift_start_at']->copy()->timezone(self::TIMEZONE)->startOfMinute();
+            $actualIn = $record->checked_in_at !== null
+                ? $record->checked_in_at->copy()->timezone(self::TIMEZONE)->startOfMinute()
+                : Carbon::parse("{$date->toDateString()} {$jamMasukRaw}", self::TIMEZONE)->startOfMinute();
+
+            if ($actualIn->greaterThan($shiftStart)) {
+                $menitTerlambat = (int) $shiftStart->diffInMinutes($actualIn);
+            }
+        }
+
+        $menitPulangCepat = 0;
+
+        if ($jamKeluarRaw !== null && $schedule['shift_end_at'] !== null) {
+            $shiftEnd = $schedule['shift_end_at']->copy()->timezone(self::TIMEZONE)->startOfMinute();
+
+            if ($record->checked_out_at !== null) {
+                $actualOut = $record->checked_out_at->copy()->timezone(self::TIMEZONE)->startOfMinute();
+            } else {
+                $endDate = ($schedule['is_cross_day'] && $jamMasukRaw !== null && $jamKeluarRaw < $jamMasukRaw)
+                    ? $date->copy()->addDay()
+                    : $date->copy();
+                $actualOut = Carbon::parse("{$endDate->toDateString()} {$jamKeluarRaw}", self::TIMEZONE)->startOfMinute();
+            }
+
+            if ($actualOut->lessThan($shiftEnd)) {
+                $menitPulangCepat = (int) $actualOut->diffInMinutes($shiftEnd);
+            }
+        }
+
+        $minusMenit = $menitTerlambat + $menitPulangCepat;
+
+        return [
+            'durasi_menit' => $durasiMenit,
+            'durasi' => $durasiLabel,
+            'target_menit' => $targetMenit,
+            'menit_terlambat' => $menitTerlambat,
+            'menit_pulang_cepat' => $menitPulangCepat,
+            'minus_menit' => $minusMenit,
+            'minus_label' => $minusMenit > 0 ? $this->formatMinutes($minusMenit, asNegative: true) : null,
+        ];
+    }
+
+    private function formatWorkDuration(int $totalMinutes): string
+    {
+        $safeMinutes = max(0, $totalMinutes);
+        $hours = intdiv($safeMinutes, 60);
+        $minutes = $safeMinutes % 60;
+
+        return "{$hours}j {$minutes}m";
+    }
+
+    private function formatMinutes(int $totalMinutes, bool $asNegative = false): string
+    {
+        $safeMinutes = max(0, $totalMinutes);
+
+        if ($safeMinutes === 0) {
+            return '0m';
+        }
+
+        $prefix = $asNegative ? '-' : '';
+        $hours = intdiv($safeMinutes, 60);
+        $minutes = $safeMinutes % 60;
+
+        if ($hours > 0) {
+            return "{$prefix}{$hours}j {$minutes}m";
+        }
+
+        return "{$prefix}{$minutes}m";
     }
 
     private function neutralizeCsvFormula(string $value): string

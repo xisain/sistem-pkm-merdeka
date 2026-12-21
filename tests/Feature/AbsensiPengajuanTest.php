@@ -18,11 +18,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\ParsesXlsxWorkbook;
 use Tests\TestCase;
 
 class AbsensiPengajuanTest extends TestCase
 {
-    use RefreshDatabase;
+    use ParsesXlsxWorkbook, RefreshDatabase;
 
     public function test_pegawai_can_submit_dinas_luar_with_private_attachment_and_other_pegawai_cannot_read_it(): void
     {
@@ -183,17 +184,16 @@ class AbsensiPengajuanTest extends TestCase
             ->assertOk()
             ->assertSeeText('DL');
 
-        $csvResponse = $this->actingAs($admin)
+        $xlsxResponse = $this->actingAs($admin)
             ->get(route('admin.absensi.rekap.export', ['bulan' => '2026-12']))
             ->assertOk();
 
-        $stripped = preg_replace('/^\xEF\xBB\xBF/', '', (string) $csvResponse->getContent()) ?? '';
-        $lines = preg_split('/\r\n|\n|\r/', trim($stripped));
-        $header = str_getcsv($lines[0]);
-        $csvRow = array_combine($header, str_getcsv($lines[1]));
+        $parsed = $this->parseXlsx((string) $xlsxResponse->getContent());
+        $xlsxRow = $this->mapMatrixXlsxRow($parsed['rows'], 7);
 
-        $this->assertSame('DL', $csvRow['03 Masuk']);
-        $this->assertSame('2', $csvRow['Dinas Luar']);
+        $this->assertSame('DL', $xlsxRow['03 Masuk']['value']);
+        $this->assertSame('FFDBEAFE', $xlsxRow['03 Masuk']['fill']);
+        $this->assertSame('2', $xlsxRow['Dinas Luar']['value']);
     }
 
     public function test_privileged_role_can_reject_pengajuan_and_logs_audit(): void
@@ -292,20 +292,19 @@ class AbsensiPengajuanTest extends TestCase
             ->assertSeeText('07:28')
             ->assertSeeText('DL');
 
-        $csvResponse = $this->actingAs($admin)
+        $xlsxResponse = $this->actingAs($admin)
             ->get(route('admin.absensi.rekap.export', ['bulan' => '2026-12']))
             ->assertOk();
 
-        $stripped = preg_replace('/^\xEF\xBB\xBF/', '', (string) $csvResponse->getContent()) ?? '';
-        $lines = preg_split('/\r\n|\n|\r/', trim($stripped));
-        $header = str_getcsv($lines[0]);
-        $csvRow = array_combine($header, str_getcsv($lines[1]));
+        $parsed = $this->parseXlsx((string) $xlsxResponse->getContent());
+        $xlsxRow = $this->mapMatrixXlsxRow($parsed['rows'], 7);
 
-        $this->assertSame('07:28', $csvRow['03 Masuk']);
-        $this->assertSame('DL', $csvRow['03 Keluar']);
-        $this->assertSame('1', $csvRow['Dinas Luar']);
-        $this->assertSame('0', $csvRow['Total Hadir']);
-        $this->assertSame('0', $csvRow['Belum Pulang']);
+        $this->assertSame('07:28', $xlsxRow['03 Masuk']['value']);
+        $this->assertSame('DL', $xlsxRow['03 Keluar']['value']);
+        $this->assertSame('FFDBEAFE', $xlsxRow['03 Keluar']['fill']);
+        $this->assertSame('1', $xlsxRow['Dinas Luar']['value']);
+        $this->assertSame('0', $xlsxRow['Total Hadir']['value']);
+        $this->assertSame('0', $xlsxRow['Belum Pulang']['value']);
     }
 
     public function test_approved_dinas_luar_allows_check_in_proof_without_overwriting_status_while_izin_blocks_check_in(): void

@@ -43,7 +43,7 @@
                     class="w-full sm:w-auto min-h-11 sm:min-h-10 inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-ttdk-brand-700 bg-white border border-ttdk-brand-200 rounded-xl hover:bg-ttdk-brand-subtle transition-colors shrink-0"
                 >
                     <i class="fa-solid fa-file-excel text-sm" aria-hidden="true"></i>
-                    <span>Unduh Excel (CSV)</span>
+                    <span>Unduh Excel (.xlsx)</span>
                 </a>
             </div>
         </div>
@@ -170,6 +170,10 @@
                     <span class="font-mono font-bold text-ttdk-blue-700">I / S / C / DL</span>
                     <span>= Izin / Sakit / Cuti / Dinas Luar</span>
                 </span>
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="font-mono font-bold text-ttdk-error-700">Minus Waktu</span>
+                    <span>= Telat masuk (tanpa toleransi) + Pulang cepat</span>
+                </span>
             </div>
 
             {{-- Tampilan Kartu Mobile --}}
@@ -233,6 +237,29 @@
                             <div class="rounded-lg bg-ttdk-blue-100/60 px-1.5 py-1.5 text-center">
                                 <p class="text-xs font-semibold text-ttdk-blue-700">DL</p>
                                 <p class="text-xs font-bold text-ttdk-blue-700 tabular-nums">{{ $summary['dinas_luar'] }}</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <div class="rounded-lg border border-ttdk-brand-200/70 bg-ttdk-brand-subtle/40 px-2.5 py-2">
+                                <p class="text-[11px] font-semibold text-ttdk-brand-700">Jam Kerja</p>
+                                <p class="text-sm font-bold text-ttdk-brand-800 tabular-nums mt-0.5">{{ $summary['total_kerja_label'] }}</p>
+                                @if ($summary['total_target_menit'] > 0)
+                                    <p class="text-[11px] text-ttdk-neutral-600 tabular-nums">Target {{ $summary['total_target_label'] }}</p>
+                                @endif
+                            </div>
+                            <div class="rounded-lg border px-2.5 py-2 {{ $summary['total_minus_menit'] > 0 ? 'border-ttdk-error-500/30 bg-ttdk-error-100/70' : 'border-ttdk-neutral-200 bg-ttdk-neutral-50' }}">
+                                <p class="text-[11px] font-semibold {{ $summary['total_minus_menit'] > 0 ? 'text-ttdk-error-700' : 'text-ttdk-neutral-600' }}">Minus Waktu</p>
+                                <p class="text-sm font-bold tabular-nums mt-0.5 {{ $summary['total_minus_menit'] > 0 ? 'text-ttdk-error-700' : 'text-ttdk-neutral-700' }}">
+                                    {{ $summary['total_minus_label'] }}
+                                </p>
+                                @if ($summary['total_minus_menit'] > 0)
+                                    <p class="text-[11px] text-ttdk-error-700/90 tabular-nums">
+                                        Telat {{ $summary['total_terlambat_label'] }} &middot; Cepat {{ $summary['total_pulang_cepat_label'] }}
+                                    </p>
+                                @else
+                                    <p class="text-[11px] text-ttdk-neutral-600">Tidak ada minus</p>
+                                @endif
                             </div>
                         </div>
                     </div>
@@ -304,8 +331,14 @@
                             <th rowspan="2" scope="col" class="px-2 py-2 text-center font-bold text-ttdk-blue-700 uppercase border-r border-ttdk-neutral-200 bg-ttdk-blue-100/40" title="Cuti">
                                 C
                             </th>
-                            <th rowspan="2" scope="col" class="px-2 py-2 text-center font-bold text-ttdk-blue-700 uppercase bg-ttdk-blue-100/40" title="Dinas Luar">
+                            <th rowspan="2" scope="col" class="px-2 py-2 text-center font-bold text-ttdk-blue-700 uppercase border-r border-ttdk-neutral-200 bg-ttdk-blue-100/40" title="Dinas Luar">
                                 DL
+                            </th>
+                            <th rowspan="2" scope="col" class="px-2.5 py-2 text-center font-bold text-ttdk-brand-800 uppercase border-r border-ttdk-neutral-200 bg-ttdk-brand-subtle/50 whitespace-nowrap">
+                                Jam Kerja
+                            </th>
+                            <th rowspan="2" scope="col" class="px-2.5 py-2 text-center font-bold text-ttdk-error-700 uppercase bg-ttdk-error-100/50 whitespace-nowrap" title="Akumulasi telat masuk (tanpa toleransi) + pulang cepat yang harus diganti">
+                                Minus Waktu
                             </th>
                         </tr>
 
@@ -375,11 +408,31 @@
                                                 : ($kodeStatus !== null
                                                     ? 'bg-ttdk-blue-100/40 text-ttdk-blue-700'
                                                     : $offBg));
+                                        $tooltipParts = [];
+                                        if ($cell['durasi'] !== null) {
+                                            $tooltipParts[] = 'Durasi: '.$cell['durasi'];
+                                        }
+                                        if ($cell['menit_terlambat'] > 0) {
+                                            $tooltipParts[] = 'Telat: '.$cell['menit_terlambat'].'m';
+                                        }
+                                        if ($cell['menit_pulang_cepat'] > 0) {
+                                            $tooltipParts[] = 'Pulang cepat: '.$cell['menit_pulang_cepat'].'m';
+                                        }
+                                        if ($cell['minus_label'] !== null) {
+                                            $tooltipParts[] = 'Minus: '.$cell['minus_label'];
+                                        }
+                                        $cellTooltip = implode(' | ', $tooltipParts);
                                     @endphp
-                                    <td class="px-1.5 py-2 text-center font-mono tabular-nums border-r border-ttdk-neutral-100 {{ $masukClass }}">
+                                    <td
+                                        class="px-1.5 py-2 text-center font-mono tabular-nums border-r border-ttdk-neutral-100 {{ $masukClass }}"
+                                        @if ($cellTooltip !== '') title="{{ $cellTooltip }}" @endif
+                                    >
                                         {{ $masukDisplay }}
                                     </td>
-                                    <td class="px-1.5 py-2 text-center font-mono tabular-nums border-r border-ttdk-neutral-200 {{ $keluarClass }}">
+                                    <td
+                                        class="px-1.5 py-2 text-center font-mono tabular-nums border-r border-ttdk-neutral-200 {{ $keluarClass }}"
+                                        @if ($cellTooltip !== '') title="{{ $cellTooltip }}" @endif
+                                    >
                                         {{ $keluarDisplay }}
                                     </td>
                                 @endforeach
@@ -405,13 +458,30 @@
                                 <td class="px-2 py-2 text-center font-bold tabular-nums border-r border-ttdk-neutral-200 {{ $summary['cuti'] > 0 ? 'text-ttdk-blue-700 bg-ttdk-blue-100/30' : 'text-ttdk-neutral-400' }}">
                                     {{ $summary['cuti'] }}
                                 </td>
-                                <td class="px-2 py-2 text-center font-bold tabular-nums {{ $summary['dinas_luar'] > 0 ? 'text-ttdk-blue-700 bg-ttdk-blue-100/30' : 'text-ttdk-neutral-400' }}">
+                                <td class="px-2 py-2 text-center font-bold tabular-nums border-r border-ttdk-neutral-200 {{ $summary['dinas_luar'] > 0 ? 'text-ttdk-blue-700 bg-ttdk-blue-100/30' : 'text-ttdk-neutral-400' }}">
                                     {{ $summary['dinas_luar'] }}
+                                </td>
+                                <td
+                                    class="px-2.5 py-2 text-center border-r border-ttdk-neutral-200 bg-ttdk-brand-subtle/20 whitespace-nowrap"
+                                    @if ($summary['total_target_menit'] > 0) title="Target hari hadir: {{ $summary['total_target_label'] }}" @endif
+                                >
+                                    <div class="font-bold tabular-nums text-ttdk-brand-800">{{ $summary['total_kerja_label'] }}</div>
+                                    @if ($summary['total_target_menit'] > 0)
+                                        <div class="text-[10px] font-medium text-ttdk-neutral-600 tabular-nums">Target {{ $summary['total_target_label'] }}</div>
+                                    @endif
+                                </td>
+                                <td class="px-2.5 py-2 text-center whitespace-nowrap {{ $summary['total_minus_menit'] > 0 ? 'text-ttdk-error-700 bg-ttdk-error-100/40' : 'text-ttdk-neutral-400' }}">
+                                    <div class="font-bold tabular-nums">{{ $summary['total_minus_label'] }}</div>
+                                    @if ($summary['total_minus_menit'] > 0)
+                                        <div class="text-[10px] font-medium text-ttdk-error-700/90 tabular-nums">
+                                            T {{ $summary['total_terlambat_label'] }} &middot; C {{ $summary['total_pulang_cepat_label'] }}
+                                        </div>
+                                    @endif
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="{{ 10 + (count($days) * 2) }}" class="px-5 py-16 text-center">
+                                <td colspan="{{ 12 + (count($days) * 2) }}" class="px-5 py-16 text-center">
                                     <div class="flex flex-col items-center gap-3">
                                         <div class="w-14 h-14 rounded-full bg-ttdk-brand-subtle flex items-center justify-center text-ttdk-brand-600">
                                             <i class="fa-solid fa-file-lines text-xl" aria-hidden="true"></i>

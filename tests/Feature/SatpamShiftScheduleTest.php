@@ -309,6 +309,12 @@ class SatpamShiftScheduleTest extends TestCase
 
         $this->assertTrue($matrix['rows'][0]['cells'][2]['terlambat']);
         $this->assertTrue($matrix['rows'][0]['cells'][2]['pulang_cepat']);
+        $this->assertSame(250, $matrix['rows'][0]['cells'][2]['durasi_menit']);
+        $this->assertSame(20, $matrix['rows'][0]['cells'][2]['menit_terlambat']);
+        $this->assertSame(450, $matrix['rows'][0]['cells'][2]['menit_pulang_cepat']);
+        $this->assertSame(470, $matrix['rows'][0]['cells'][2]['minus_menit']);
+        $this->assertSame('-7j 50m', $matrix['rows'][0]['summary']['total_minus_label']);
+        $this->assertSame('4j 10m', $matrix['rows'][0]['summary']['total_kerja_label']);
 
         Carbon::setTestNow();
     }

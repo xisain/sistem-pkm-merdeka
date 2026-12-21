@@ -80,8 +80,42 @@
                     class="flex-1 sm:flex-initial min-h-11 sm:min-h-10 inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-ttdk-brand-700 bg-white border border-ttdk-brand-200 rounded-xl hover:bg-ttdk-brand-subtle transition-colors shrink-0"
                 >
                     <i class="fa-solid fa-file-excel text-sm" aria-hidden="true"></i>
-                    <span>Unduh Excel (CSV)</span>
+                    <span>Unduh Excel (.xlsx)</span>
                 </a>
+            </div>
+        </div>
+
+        {{-- Ringkasan Jam Kerja & Minus Waktu --}}
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+            <div class="rounded-2xl bg-white border border-ttdk-brand-200/80 shadow-ttdk-sm p-4 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="text-[11px] font-semibold text-ttdk-brand-700 uppercase tracking-wide">Total Jam Kerja</p>
+                    <p class="text-2xl font-extrabold text-ttdk-brand-800 tabular-nums mt-1">{{ $summary['total_kerja_label'] }}</p>
+                    <p class="text-xs text-ttdk-neutral-600 tabular-nums mt-0.5">
+                        Target hari hadir: <span class="font-semibold text-ttdk-neutral-800">{{ $summary['total_target_label'] }}</span>
+                    </p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-ttdk-brand-subtle text-ttdk-brand-700 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-clock text-lg" aria-hidden="true"></i>
+                </div>
+            </div>
+
+            <div class="rounded-2xl border shadow-ttdk-sm p-4 flex items-center justify-between gap-3 {{ $summary['total_minus_menit'] > 0 ? 'bg-ttdk-error-100/35 border-ttdk-error-500/30' : 'bg-white border-ttdk-neutral-100' }}">
+                <div class="min-w-0">
+                    <p class="text-[11px] font-semibold uppercase tracking-wide {{ $summary['total_minus_menit'] > 0 ? 'text-ttdk-error-700' : 'text-ttdk-neutral-600' }}">
+                        Total Minus Waktu (Harus Diganti)
+                    </p>
+                    <p class="text-2xl font-extrabold tabular-nums mt-1 {{ $summary['total_minus_menit'] > 0 ? 'text-ttdk-error-700' : 'text-ttdk-neutral-700' }}">
+                        {{ $summary['total_minus_label'] }}
+                    </p>
+                    <p class="text-xs tabular-nums mt-0.5 {{ $summary['total_minus_menit'] > 0 ? 'text-ttdk-error-700/90' : 'text-ttdk-neutral-600' }}">
+                        Telat masuk: <span class="font-semibold">{{ $summary['total_terlambat_label'] }}</span>
+                        &middot; Pulang cepat: <span class="font-semibold">{{ $summary['total_pulang_cepat_label'] }}</span>
+                    </p>
+                </div>
+                <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 {{ $summary['total_minus_menit'] > 0 ? 'bg-ttdk-error-100 text-ttdk-error-700' : 'bg-ttdk-neutral-100 text-ttdk-neutral-600' }}">
+                    <i class="fa-solid fa-hourglass-half text-lg" aria-hidden="true"></i>
+                </div>
             </div>
         </div>
 
@@ -236,6 +270,22 @@
                                     </p>
                                 </div>
                             </div>
+                            @if ($day['minus_menit'] > 0)
+                                <div class="rounded-xl bg-ttdk-error-100/60 border border-ttdk-error-500/30 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-ttdk-error-700 tabular-nums">
+                                    <span class="font-bold">Minus {{ $day['minus_label'] }}</span>
+                                    <span class="text-[11px]">
+                                        @if ($day['menit_terlambat'] > 0)
+                                            Telat {{ $day['menit_terlambat'] }}m
+                                        @endif
+                                        @if ($day['menit_terlambat'] > 0 && $day['menit_pulang_cepat'] > 0)
+                                            &middot;
+                                        @endif
+                                        @if ($day['menit_pulang_cepat'] > 0)
+                                            Pulang cepat {{ $day['menit_pulang_cepat'] }}m
+                                        @endif
+                                    </span>
+                                </div>
+                            @endif
                         @endif
 
                         @if ($hasKinerja)
@@ -347,6 +397,21 @@
                                         @if ($day['durasi'] !== null)
                                             <p class="text-[11px] text-ttdk-neutral-600 mt-1 tabular-nums">
                                                 Durasi: {{ $day['durasi'] }}
+                                            </p>
+                                        @endif
+                                        @if ($day['minus_menit'] > 0)
+                                            @php
+                                                $minusDetailParts = [];
+                                                if ($day['menit_terlambat'] > 0) {
+                                                    $minusDetailParts[] = 'T '.$day['menit_terlambat'].'m';
+                                                }
+                                                if ($day['menit_pulang_cepat'] > 0) {
+                                                    $minusDetailParts[] = 'C '.$day['menit_pulang_cepat'].'m';
+                                                }
+                                            @endphp
+                                            <p class="mt-1 inline-flex items-center gap-1 rounded-md bg-ttdk-error-100/80 border border-ttdk-error-500/30 px-1.5 py-0.5 text-[11px] font-bold text-ttdk-error-700 tabular-nums">
+                                                <span>Minus {{ $day['minus_label'] }}</span>
+                                                <span class="font-medium opacity-90">({{ implode(' / ', $minusDetailParts) }})</span>
                                             </p>
                                         @endif
                                     @else

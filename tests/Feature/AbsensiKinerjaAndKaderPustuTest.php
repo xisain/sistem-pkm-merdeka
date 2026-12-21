@@ -14,11 +14,12 @@ use Database\Seeders\RoleSeeders;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use PHPUnit\Framework\Attributes\TestWith;
+use Tests\Concerns\ParsesXlsxWorkbook;
 use Tests\TestCase;
 
 class AbsensiKinerjaAndKaderPustuTest extends TestCase
 {
-    use RefreshDatabase;
+    use ParsesXlsxWorkbook, RefreshDatabase;
 
     private function createUserWithRole(string $roleSlug): User
     {
@@ -154,18 +155,14 @@ class AbsensiKinerjaAndKaderPustuTest extends TestCase
             ->get(route('admin.absensi.rekap.export', ['bulan' => '2026-12']));
 
         $exportResponse->assertOk();
-        $content = preg_replace('/^\xEF\xBB\xBF/', '', (string) $exportResponse->getContent()) ?? '';
-        $lines = preg_split('/\r\n|\n|\r/', trim($content));
-        $this->assertIsArray($lines);
-        $header = str_getcsv($lines[0]);
-        $row = array_combine($header, str_getcsv($lines[1]));
-        $this->assertIsArray($row);
+        $parsed = $this->parseXlsx((string) $exportResponse->getContent());
+        $row = $this->mapMatrixXlsxRow($parsed['rows'], 7);
 
-        $this->assertSame('Rina Kader Pustu', $row['Nama Pegawai']);
-        $this->assertSame('Kader Pustu', $row['Tim Shift']);
-        $this->assertSame('2', $row['Total Hadir']);
-        $this->assertSame('1', $row['Terlambat']);
-        $this->assertSame('1', $row['Pulang Cepat']);
+        $this->assertSame('Rina Kader Pustu', $row['Nama Pegawai']['value']);
+        $this->assertSame('Kader Pustu', $row['Tim Shift']['value']);
+        $this->assertSame('2', $row['Total Hadir']['value']);
+        $this->assertSame('1', $row['Terlambat']['value']);
+        $this->assertSame('1', $row['Pulang Cepat']['value']);
     }
 
     public function test_check_out_requires_kegiatan_harian_with_minimum_10_chars_and_persists_it(): void
@@ -371,34 +368,32 @@ class AbsensiKinerjaAndKaderPustuTest extends TestCase
             ->assertOk()
             ->assertViewIs('absensi.rekap');
 
-        // Personal CSV export contains per-day attendance + kegiatan_harian + neutralized formula
-        $csvResponse = $this->actingAs($user)
+        // Personal Excel export contains per-day attendance + kegiatan_harian + literal string (never formula)
+        $xlsxResponse = $this->actingAs($user)
             ->get(route('pegawai.absensi.rekap.export', ['bulan' => '2026-12']))
             ->assertOk();
 
         $this->assertStringContainsString(
-            'rekap-absensi-kinerja-2026-12.csv',
-            (string) $csvResponse->headers->get('Content-Disposition'),
+            'rekap-absensi-kinerja-2026-12.xlsx',
+            (string) $xlsxResponse->headers->get('Content-Disposition'),
         );
 
-        $stripped = preg_replace('/^\xEF\xBB\xBF/', '', (string) $csvResponse->getContent()) ?? '';
-        $lines = preg_split('/\r\n|\n|\r/', trim($stripped));
-        $this->assertIsArray($lines);
-        $header = str_getcsv($lines[0]);
+        $parsed = $this->parseXlsx((string) $xlsxResponse->getContent());
+        // Day 3 is row 8 (5 header rows + 3), Day 4 is row 9
+        $day3 = $this->mapPersonalXlsxRow($parsed['rows'], 8);
+        $day4 = $this->mapPersonalXlsxRow($parsed['rows'], 9);
 
-        $day3 = array_combine($header, str_getcsv($lines[3]));
-        $day4 = array_combine($header, str_getcsv($lines[4]));
+        $this->assertSame('2026-12-03', $day3['Tanggal']['value']);
+        $this->assertSame('Hadir', $day3['Status']['value']);
+        $this->assertSame('07:25', $day3['Jam Masuk']['value']);
+        $this->assertSame('16:05', $day3['Jam Keluar']['value']);
+        $this->assertSame('Pemeriksaan ANC 18 ibu hamil dan rekap kohort KIA.', $day3['Kegiatan / Kinerja Harian']['value']);
 
-        $this->assertSame('2026-12-03', $day3['Tanggal']);
-        $this->assertSame('Hadir', $day3['Status']);
-        $this->assertSame('07:25', $day3['Jam Masuk']);
-        $this->assertSame('16:05', $day3['Jam Keluar']);
-        $this->assertSame('Pemeriksaan ANC 18 ibu hamil dan rekap kohort KIA.', $day3['Kegiatan / Kinerja Harian']);
-
-        $this->assertSame('2026-12-04', $day4['Tanggal']);
-        $this->assertSame('Dinas Luar', $day4['Status']);
-        $this->assertSame('07:20', $day4['Jam Masuk']);
-        $this->assertSame('DL', $day4['Jam Keluar']);
-        $this->assertSame("'=Posyandu RW 04", $day4['Keterangan']);
+        $this->assertSame('2026-12-04', $day4['Tanggal']['value']);
+        $this->assertSame('Dinas Luar', $day4['Status']['value']);
+        $this->assertSame('07:20', $day4['Jam Masuk']['value']);
+        $this->assertSame('DL', $day4['Jam Keluar']['value']);
+        $this->assertSame('=Posyandu RW 04', $day4['Keterangan']['value']);
+        $this->assertNull($day4['Keterangan']['formula']);
     }
 }

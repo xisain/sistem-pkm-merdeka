@@ -19,6 +19,7 @@ use App\Models\Master\Pegawai;
 use App\Models\Master\Unit;
 use App\Models\Shift;
 use App\Models\User;
+use App\Services\Absensi\AbsensiRekapExcelService;
 use App\Services\Absensi\AbsensiRekapService;
 use App\Services\Absensi\AbsensiSecurityService;
 use App\Services\Absensi\AbsensiSelfieService;
@@ -659,9 +660,9 @@ class AbsensiController extends Controller
     }
 
     /**
-     * Export monthly attendance matrix as an Excel-compatible UTF-8 BOM CSV file.
+     * Export monthly attendance recap as a color-formatted Excel (.xlsx) workbook.
      */
-    public function exportRekap(Request $request, AbsensiRekapService $rekapService): Response
+    public function exportRekap(Request $request, AbsensiRekapExcelService $excelService): Response
     {
         $user = $request->user()->loadMissing('role');
         $canViewAll = $user->hasRole('admin', 'kapus', 'kepala_tu');
@@ -671,41 +672,45 @@ class AbsensiController extends Controller
 
         if (! $canViewAll) {
             $pegawai = Pegawai::query()
+                ->with([
+                    'jabatan:id,nama_jabatan',
+                    'unit:id,nama_unit',
+                ])
                 ->where('user_id', $user->id)
                 ->first();
 
-            $csv = $rekapService->generatePersonalDailyCsv($user, $pegawai, $periodeStart, $pengaturan);
+            $xlsx = $excelService->generatePersonalDailyXlsx($user, $pegawai, $periodeStart, $pengaturan);
 
             app(ActivityAuditService::class)->record(
                 modul: ModulAuditAktivitas::Absensi,
                 aksi: AksiAuditAktivitas::Export,
                 actor: $user,
-                deskripsi: "Mengekspor rekap absensi pribadi periode {$bulanInput} (CSV).",
+                deskripsi: "Mengekspor rekap absensi pribadi periode {$bulanInput} (Excel .xlsx).",
                 subjectLabel: "Rekap Absensi {$bulanInput}",
                 request: $request,
             );
 
-            return response($csv, 200, [
-                'Content-Type' => 'text/csv; charset=UTF-8',
-                'Content-Disposition' => "attachment; filename=\"rekap-absensi-kinerja-{$bulanInput}.csv\"",
+            return response($xlsx, 200, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'Content-Disposition' => "attachment; filename=\"rekap-absensi-kinerja-{$bulanInput}.xlsx\"",
             ]);
         }
 
         $pegawais = $this->buildRekapPegawaiQuery($request, $user->id, $canViewAll)->get();
-        $csv = $rekapService->generateCsv($pegawais, $periodeStart, $pengaturan);
+        $xlsx = $excelService->generateMonthlyMatrixXlsx($pegawais, $periodeStart, $pengaturan);
 
         app(ActivityAuditService::class)->record(
             modul: ModulAuditAktivitas::Absensi,
             aksi: AksiAuditAktivitas::Export,
             actor: $user,
-            deskripsi: "Mengekspor rekap absensi seluruh pegawai periode {$bulanInput} (CSV).",
+            deskripsi: "Mengekspor rekap absensi seluruh pegawai periode {$bulanInput} (Excel .xlsx).",
             subjectLabel: "Rekap Absensi {$bulanInput}",
             request: $request,
         );
 
-        return response($csv, 200, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => "attachment; filename=\"rekap-absensi-{$bulanInput}.csv\"",
+        return response($xlsx, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => "attachment; filename=\"rekap-absensi-{$bulanInput}.xlsx\"",
         ]);
     }
 

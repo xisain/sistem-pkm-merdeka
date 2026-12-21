@@ -109,20 +109,16 @@ class Absensi extends Model
     }
 
     /**
-     * Format work duration between check-in and check-out times, supporting cross-day shifts.
+     * Compute total work duration in minutes between check-in and check-out times, supporting cross-day shifts.
      */
-    public function durasiKerja(): ?string
+    public function durasiKerjaMenit(): ?int
     {
         if ($this->checked_in_at !== null && $this->checked_out_at !== null) {
             if ($this->checked_out_at->lessThan($this->checked_in_at)) {
                 return null;
             }
 
-            $totalMinutes = (int) $this->checked_in_at->diffInMinutes($this->checked_out_at);
-            $hours = intdiv($totalMinutes, 60);
-            $minutes = $totalMinutes % 60;
-
-            return "{$hours}j {$minutes}m";
+            return (int) $this->checked_in_at->diffInMinutes($this->checked_out_at);
         }
 
         if ($this->jam_masuk === null || $this->jam_keluar === null) {
@@ -140,7 +136,20 @@ class Absensi extends Model
             return null;
         }
 
-        $totalMinutes = (int) $start->diffInMinutes($end);
+        return (int) $start->diffInMinutes($end);
+    }
+
+    /**
+     * Format work duration between check-in and check-out times, supporting cross-day shifts.
+     */
+    public function durasiKerja(): ?string
+    {
+        $totalMinutes = $this->durasiKerjaMenit();
+
+        if ($totalMinutes === null) {
+            return null;
+        }
+
         $hours = intdiv($totalMinutes, 60);
         $minutes = $totalMinutes % 60;
 
