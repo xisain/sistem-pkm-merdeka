@@ -26,6 +26,14 @@
                 ? substr((string) $jadwalHariIni['jam_masuk'], 0, 5).' - '.substr((string) $jadwalHariIni['jam_pulang'], 0, 5).' WIB ('.$jadwalHariIni['keterangan'].')'
                 : $jadwalHariIni['keterangan'])
             : null;
+
+        $isCrossDayActive = (bool) ($isCrossDayActive ?? false);
+        $activeCrossDayDateLabel = $isCrossDayActive && $absensiHariIni?->tanggal
+            ? $absensiHariIni->tanggal->locale('id')->translatedFormat('d M Y')
+            : ($isCrossDayActive && $absensiHariIni?->shift_date
+                ? $absensiHariIni->shift_date->locale('id')->translatedFormat('d M Y')
+                : null);
+        $activeCrossDayShiftKode = $isCrossDayActive ? $absensiHariIni?->shift?->kode : null;
     @endphp
 
     <div class="mx-auto max-w-6xl px-1 sm:px-3 lg:px-4 py-2 sm:py-4 pb-28 md:pb-8 space-y-4 sm:space-y-5">
@@ -56,9 +64,15 @@
                                 <span>Absen Hari Ini Selesai</span>
                             </span>
                         @elseif ($sudahMasuk)
-                            <span id="shift-status-badge" class="inline-flex items-center gap-1.5 rounded-lg bg-ttdk-brand-subtle border border-ttdk-brand-200 px-2.5 py-1 text-xs font-bold text-ttdk-brand-700">
-                                <i class="fa-solid fa-clock text-xs" aria-hidden="true"></i>
-                                <span>Sudah Masuk ({{ $jamMasukFormatted }} WIB)</span>
+                            <span id="shift-status-badge" class="inline-flex items-center gap-1.5 rounded-lg {{ $isCrossDayActive ? 'bg-ttdk-blue-100 border border-ttdk-blue-500/30 text-ttdk-blue-700' : 'bg-ttdk-brand-subtle border border-ttdk-brand-200 text-ttdk-brand-700' }} px-2.5 py-1 text-xs font-bold">
+                                <i class="fa-solid {{ $isCrossDayActive ? 'fa-moon' : 'fa-clock' }} text-xs" aria-hidden="true"></i>
+                                <span>
+                                    @if ($isCrossDayActive)
+                                        Shift Lintas Hari {{ $activeCrossDayShiftKode ? "({$activeCrossDayShiftKode}) · " : '' }}{{ $activeCrossDayDateLabel }} · Masuk {{ $jamMasukFormatted }} WIB
+                                    @else
+                                        Sudah Masuk ({{ $jamMasukFormatted }} WIB)
+                                    @endif
+                                </span>
                             </span>
                         @else
                             <span id="shift-status-badge" class="inline-flex items-center gap-1.5 rounded-lg bg-ttdk-neutral-100 border border-ttdk-neutral-200 px-2.5 py-1 text-xs font-bold text-ttdk-neutral-700">
@@ -78,6 +92,17 @@
                         &middot; {{ $pegawai->unit->nama_unit }}
                     @endif
                 </p>
+
+                @if ($isCrossDayActive && isset($jadwalShiftAktif))
+                    <p class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-ttdk-blue-700 pt-0.5">
+                        <i class="fa-solid fa-moon text-xs shrink-0" aria-hidden="true"></i>
+                        <span>
+                            Sedang menyelesaikan shift lintas hari {{ $activeCrossDayDateLabel }}:
+                            {{ substr((string) $jadwalShiftAktif['jam_masuk'], 0, 5) }} - {{ substr((string) $jadwalShiftAktif['jam_pulang'], 0, 5) }} WIB
+                            ({{ $jadwalShiftAktif['keterangan'] }})
+                        </span>
+                    </p>
+                @endif
 
                 @if ($jadwalText)
                     <p class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-ttdk-brand-700 pt-0.5">

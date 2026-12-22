@@ -85,16 +85,27 @@ class AbsensiController extends Controller
         $now = now(self::TIMEZONE);
         $shiftScheduleService = app(ShiftScheduleService::class);
         $openCrossDayAbsensi = $shiftScheduleService->resolveOpenCrossDayAttendance($user, $now);
+        $isCrossDayActive = false;
 
         if ($absensiHariIni === null && $openCrossDayAbsensi !== null) {
             $absensiHariIni = $openCrossDayAbsensi->loadMissing([
                 'lokasiMasuk:id,nama_lokasi',
                 'lokasiKeluar:id,nama_lokasi',
+                'shift',
             ]);
+            $isCrossDayActive = true;
         }
 
         $pengaturan = AbsensiPengaturan::current();
         $jadwalHariIni = $shiftScheduleService->resolveScheduleForDate($pegawai, $now, $pengaturan);
+        $jadwalShiftAktif = $isCrossDayActive && $absensiHariIni?->shift !== null
+            ? $shiftScheduleService->buildScheduleFromShift(
+                $absensiHariIni->shift,
+                $absensiHariIni->shift_date instanceof Carbon
+                    ? $absensiHariIni->shift_date->copy()->timezone(self::TIMEZONE)
+                    : $now->copy()->subDay(),
+            )
+            : $jadwalHariIni;
 
         return view('absensi.dashboard', compact(
             'userId',
@@ -105,6 +116,8 @@ class AbsensiController extends Controller
             'daftarLokasi',
             'pengaturan',
             'jadwalHariIni',
+            'isCrossDayActive',
+            'jadwalShiftAktif',
         ));
     }
 
@@ -124,11 +137,18 @@ class AbsensiController extends Controller
 
         $lokasiNama = $lokasi?->nama_lokasi ?? 'Area Layanan PKM Merdeka';
         $radius = $lokasi?->radius_meter;
+        $now = now(self::TIMEZONE);
+        $user = $request->user();
         $isDinasLuarHariIni = Absensi::query()
-            ->where('user_id', $request->user()->id)
-            ->whereDate('tanggal', now(self::TIMEZONE)->toDateString())
+            ->where('user_id', $user->id)
+            ->whereDate('tanggal', $now->toDateString())
             ->where('status', 'Dinas Luar')
             ->exists();
+
+        if (! $isDinasLuarHariIni) {
+            $openCrossDay = app(ShiftScheduleService::class)->resolveOpenCrossDayAttendance($user, $now);
+            $isDinasLuarHariIni = $openCrossDay?->status === 'Dinas Luar';
+        }
 
         if ($isDinasLuarHariIni) {
             return response()->json([
@@ -198,7 +218,32 @@ class AbsensiController extends Controller
         $pegawai = Pegawai::query()->where('user_id', $user->id)->first();
         $pengaturan = AbsensiPengaturan::current();
         $shiftScheduleService = app(ShiftScheduleService::class);
+
+        $openCrossDay = $shiftScheduleService->resolveOpenCrossDayAttendance($user, $now);
+        if ($openCrossDay !== null) {
+            $openShiftDate = $openCrossDay->tanggal instanceof Carbon
+                ? $openCrossDay->tanggal->toDateString()
+                : ($openCrossDay->shift_date instanceof Carbon ? $openCrossDay->shift_date->toDateString() : $now->copy()->subDay()->toDateString());
+
+            return response()->json([
+                'message' => "Anda masih memiliki presensi shift lintas hari tanggal {$openShiftDate} yang belum presensi keluar. Silakan lakukan presensi keluar terlebih dahulu.",
+            ], 422);
+        }
+
+        $effectiveShiftDateStr = $today;
         $jadwalHariIni = $shiftScheduleService->resolveScheduleForDate($pegawai, $now, $pengaturan);
+
+        $todayShiftHasStarted = $jadwalHariIni['is_working_day']
+            && $jadwalHariIni['shift_start_at'] instanceof Carbon
+            && $now->greaterThanOrEqualTo($jadwalHariIni['shift_start_at']);
+
+        if (! $todayShiftHasStarted) {
+            $activeYesterdayShift = $shiftScheduleService->resolveActiveYesterdayCrossDayShiftForCheckIn($user, $pegawai, $now);
+            if ($activeYesterdayShift !== null) {
+                $effectiveShiftDateStr = $activeYesterdayShift['shift_date']->toDateString();
+                $jadwalHariIni = $activeYesterdayShift['schedule'];
+            }
+        }
 
         if ($jadwalHariIni['shift_kode'] === 'OFF' && $jadwalHariIni['is_off']) {
             return response()->json([
@@ -217,22 +262,23 @@ class AbsensiController extends Controller
             securityService: $securityService,
             selfieService: $selfieService,
             bypassRadius: $existing?->status === 'Dinas Luar',
+            bypassTimeWindow: $jadwalHariIni['shift_id'] !== null,
         );
 
         if ($check['error'] !== null) {
             return $check['error'];
         }
 
-        $isTerlambat = $jadwalHariIni['batas_terlambat'] !== null && $now->format('H:i:s') > $jadwalHariIni['batas_terlambat'];
+        $isTerlambat = $shiftScheduleService->isTerlambat($jadwalHariIni, $now->format('H:i:s'), $now);
         $resolved = $check['resolved'];
 
         $uploadedFotoPath = null;
 
         try {
-            $absensi = DB::transaction(function () use ($user, $pegawai, $today, $now, $check, $resolved, $validated, $request, $jadwalHariIni, $selfieService, &$uploadedFotoPath): Absensi {
+            $absensi = DB::transaction(function () use ($user, $pegawai, $effectiveShiftDateStr, $now, $check, $resolved, $validated, $request, $jadwalHariIni, $selfieService, &$uploadedFotoPath): Absensi {
                 $record = Absensi::query()
                     ->where('user_id', $user->id)
-                    ->whereDate('tanggal', $today)
+                    ->whereDate('tanggal', $effectiveShiftDateStr)
                     ->lockForUpdate()
                     ->first();
 
@@ -245,7 +291,7 @@ class AbsensiController extends Controller
                 $payload = [
                     'pegawai_id' => $pegawai?->id,
                     'shift_id' => $jadwalHariIni['shift_id'],
-                    'shift_date' => $today,
+                    'shift_date' => $effectiveShiftDateStr,
                     'lokasi_masuk_id' => $resolved['lokasi']?->id,
                     'jam_masuk' => $now->format('H:i:s'),
                     'checked_in_at' => $now->copy()->timezone(config('app.timezone')),
@@ -268,7 +314,7 @@ class AbsensiController extends Controller
                 } else {
                     $absensi = Absensi::create(array_merge([
                         'user_id' => $user->id,
-                        'tanggal' => $today,
+                        'tanggal' => $effectiveShiftDateStr,
                     ], $payload));
                 }
 
@@ -276,7 +322,7 @@ class AbsensiController extends Controller
                     $uploadedFotoPath = $selfieService->storeDecodedSelfie(
                         $check['decoded_selfie'],
                         $absensi->id,
-                        $absensi->tanggal ?? $today,
+                        $absensi->tanggal ?? $effectiveShiftDateStr,
                         'masuk',
                     );
                     $absensi->update(['foto_masuk_path' => $uploadedFotoPath]);
@@ -330,7 +376,8 @@ class AbsensiController extends Controller
             'message' => $message,
             'data' => [
                 'id' => $absensi->id,
-                'tanggal' => $today,
+                'tanggal' => $effectiveShiftDateStr,
+                'shift_date' => $effectiveShiftDateStr,
                 'jam_masuk' => $jamMasukFormatted,
                 'jam_keluar' => $absensi->jam_keluar ? substr((string) $absensi->jam_keluar, 0, 5) : null,
                 'durasi' => $absensi->durasiKerja(),
@@ -395,6 +442,7 @@ class AbsensiController extends Controller
             securityService: $securityService,
             selfieService: $selfieService,
             bypassRadius: $absensi->status === 'Dinas Luar',
+            bypassTimeWindow: $isCrossDayCheckout || $absensi->shift_id !== null,
         );
 
         if ($check['error'] !== null) {
@@ -406,7 +454,7 @@ class AbsensiController extends Controller
         $uploadedFotoPath = null;
 
         try {
-            $updatedAbsensi = DB::transaction(function () use ($absensi, $now, $check, $resolved, $validated, $request, $selfieService, &$uploadedFotoPath): ?Absensi {
+            $updatedAbsensi = DB::transaction(function () use ($absensi, $isCrossDayCheckout, $now, $check, $resolved, $validated, $request, $selfieService, &$uploadedFotoPath): ?Absensi {
                 $locked = Absensi::query()
                     ->where('id', $absensi->id)
                     ->lockForUpdate()
@@ -425,7 +473,7 @@ class AbsensiController extends Controller
                     );
                 }
 
-                $locked->update([
+                $updatePayload = [
                     'lokasi_keluar_id' => $resolved['lokasi']?->id,
                     'jam_keluar' => $now->format('H:i:s'),
                     'checked_out_at' => $now->copy()->timezone(config('app.timezone')),
@@ -440,7 +488,16 @@ class AbsensiController extends Controller
                     'device_hash_keluar' => $check['device_hash'],
                     'is_anomali' => $locked->is_anomali || $check['is_anomali'],
                     'catatan_anomali' => $this->mergeAnomalyNote($locked->catatan_anomali, $check['catatan_anomali']),
-                ]);
+                ];
+
+                if ($isCrossDayCheckout && $absensi->shift !== null) {
+                    $updatePayload['shift_id'] = $locked->shift_id ?? $absensi->shift->id;
+                    if ($locked->tanggal instanceof Carbon) {
+                        $updatePayload['shift_date'] = $locked->tanggal->toDateString();
+                    }
+                }
+
+                $locked->update($updatePayload);
 
                 return $locked;
             });
@@ -926,6 +983,7 @@ class AbsensiController extends Controller
         AbsensiSecurityService $securityService,
         AbsensiSelfieService $selfieService,
         bool $bypassRadius = false,
+        bool $bypassTimeWindow = false,
     ): array {
         $today = $now->toDateString();
         $latitude = (float) $validated['latitude'];
@@ -946,8 +1004,8 @@ class AbsensiController extends Controller
             'multi_account_other' => null,
         ];
 
-        // 1. Time window checks
-        if ($tipe === 'masuk' && $pengaturan->batas_awal_masuk !== null && $now->format('H:i:s') < $pengaturan->batas_awal_masuk) {
+        // 1. Time window checks (regular office schedule only; shift-based/cross-day schedules use shift rules & cutoff)
+        if (! $bypassTimeWindow && $tipe === 'masuk' && $pengaturan->batas_awal_masuk !== null && $now->format('H:i:s') < $pengaturan->batas_awal_masuk) {
             $batasAwal = substr((string) $pengaturan->batas_awal_masuk, 0, 5);
             $msg = "Presensi masuk baru dapat dilakukan mulai pukul {$batasAwal} WIB.";
             $securityService->recordAudit(
@@ -968,7 +1026,7 @@ class AbsensiController extends Controller
             return $emptyFailure($msg);
         }
 
-        if ($tipe === 'keluar' && $pengaturan->batas_akhir_pulang !== null && $now->format('H:i:s') > $pengaturan->batas_akhir_pulang) {
+        if (! $bypassTimeWindow && $tipe === 'keluar' && $pengaturan->batas_akhir_pulang !== null && $now->format('H:i:s') > $pengaturan->batas_akhir_pulang) {
             $batasAkhir = substr((string) $pengaturan->batas_akhir_pulang, 0, 5);
             $msg = "Batas akhir presensi keluar pukul {$batasAkhir} WIB telah terlewati.";
             $securityService->recordAudit(
