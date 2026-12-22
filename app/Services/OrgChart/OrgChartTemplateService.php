@@ -8,7 +8,14 @@ class OrgChartTemplateService
     public const array ORIENTATIONS = ['hybrid-a4', 'vertical', 'horizontal'];
 
     /** @var list<string> */
-    public const array THEMES = ['ttdk-teal', 'instansi-blue', 'monochrome'];
+    public const array THEMES = [
+        'ttdk-teal',
+        'instansi-blue',
+        'kemenkes-hijau',
+        'pameran-klasik',
+        'poster-modern',
+        'monochrome',
+    ];
 
     /** @var list<string> */
     public const array ACCENTS = ['brand', 'blue', 'green', 'orange', 'neutral'];

@@ -132,7 +132,7 @@
                         class="w-full min-h-11 px-3.5 py-2 text-left text-sm font-medium text-ttdk-neutral-800 hover:bg-ttdk-neutral-50 flex items-center gap-2.5 cursor-pointer"
                     >
                         <i class="fa-solid fa-image w-4 text-center text-ttdk-brand-700" aria-hidden="true"></i>
-                        <span>Unduh PNG (2x HD)</span>
+                        <span>Unduh PNG Cetak (3x HD)</span>
                     </button>
                     <button
                         type="button"
@@ -567,19 +567,27 @@
                         </div>
 
                         <div>
-                            <label for="chart-theme" class="block text-xs font-semibold text-ttdk-neutral-700 mb-1">
-                                Tema Warna
-                            </label>
-                            <select
-                                id="chart-theme"
-                                x-model="draft.theme"
-                                @change="markDirty()"
-                                class="w-full rounded-xl border border-ttdk-neutral-200 bg-white px-3 py-2.5 text-sm text-ttdk-black focus:border-ttdk-brand-700 focus:outline-none focus:ring-2 focus:ring-ttdk-brand-700/20 cursor-pointer"
-                            >
-                                <option value="ttdk-teal">Teal Puskesmas (Default)</option>
-                                <option value="instansi-blue">Biru Instansi</option>
-                                <option value="monochrome">Monokrom (Siap Cetak Hitam Putih)</option>
-                            </select>
+                            <span class="block text-xs font-semibold text-ttdk-neutral-700 mb-1.5">Gaya Cetak &amp; Pameran</span>
+                            <div class="space-y-2">
+                                <template x-for="item in themeList" :key="item.key">
+                                    <button
+                                        type="button"
+                                        @click="setTheme(item.key)"
+                                        class="w-full text-left rounded-xl border p-2.5 transition cursor-pointer"
+                                        :class="draft.theme === item.key ? 'border-ttdk-brand-700 bg-ttdk-brand-100/40' : 'border-ttdk-neutral-200 bg-white hover:border-ttdk-neutral-300 hover:bg-ttdk-neutral-50'"
+                                    >
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="text-xs font-bold text-ttdk-black" x-text="item.label"></span>
+                                            <span class="inline-flex items-center gap-1 shrink-0" aria-hidden="true">
+                                                <template x-for="(swatch, sIdx) in item.swatches" :key="item.key + '-sw-' + sIdx">
+                                                    <span class="w-3.5 h-3.5 rounded-full border border-ttdk-neutral-300" :style="'background-color:' + swatch"></span>
+                                                </template>
+                                            </span>
+                                        </div>
+                                        <p class="text-[11px] text-ttdk-neutral-600 mt-1 leading-snug" x-text="item.description"></p>
+                                    </button>
+                                </template>
+                            </div>
                         </div>
 
                         <div class="pt-2 border-t border-ttdk-neutral-100">
@@ -669,6 +677,17 @@
                             Horizontal
                         </button>
                     </div>
+
+                    <select
+                        aria-label="Pilih gaya cetak dan pameran"
+                        :value="draft?.theme || 'ttdk-teal'"
+                        @change="setTheme($event.target.value)"
+                        class="min-h-10 rounded-xl border border-ttdk-neutral-200 bg-white px-2.5 text-xs font-semibold text-ttdk-neutral-800 focus:border-ttdk-brand-700 focus:outline-none cursor-pointer"
+                    >
+                        <template x-for="item in themeList" :key="'tb-' + item.key">
+                            <option :value="item.key" :selected="draft?.theme === item.key" x-text="item.label"></option>
+                        </template>
+                    </select>
 
                     <button
                         type="button"

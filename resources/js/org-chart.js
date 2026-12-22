@@ -1,6 +1,8 @@
 const THEMES = {
     'ttdk-teal': {
         label: 'Teal Puskesmas',
+        description: 'Identitas standar PKM Merdeka, bersih untuk layar dan cetak.',
+        swatches: ['#0f766e', '#1d4ed8', '#f0fdfa'],
         canvasBg: '#ffffff',
         cardBg: '#ffffff',
         cardBorder: '#cbd5e1',
@@ -8,6 +10,9 @@ const THEMES = {
         titleColor: '#0f172a',
         nameColor: '#1e293b',
         subtitleColor: '#475569',
+        frameStyle: 'none',
+        headerStyle: 'clean',
+        solidTiers: [],
         accents: {
             brand: { bar: '#0f766e', badgeBg: '#ccfbf1', badgeText: '#115e59', tintBg: '#f0fdfa' },
             blue: { bar: '#1d4ed8', badgeBg: '#dbeafe', badgeText: '#1e40af', tintBg: '#eff6ff' },
@@ -18,6 +23,8 @@ const THEMES = {
     },
     'instansi-blue': {
         label: 'Biru Instansi',
+        description: 'Palet biru dinas resmi dengan garis struktural tegas.',
+        swatches: ['#1e40af', '#0369a1', '#eff6ff'],
         canvasBg: '#ffffff',
         cardBg: '#ffffff',
         cardBorder: '#cbd5e1',
@@ -25,6 +32,10 @@ const THEMES = {
         titleColor: '#0f172a',
         nameColor: '#1e293b',
         subtitleColor: '#475569',
+        frameStyle: 'single',
+        frameColor: '#cbd5e1',
+        headerStyle: 'clean',
+        solidTiers: [],
         accents: {
             brand: { bar: '#1e40af', badgeBg: '#dbeafe', badgeText: '#1e3a8a', tintBg: '#eff6ff' },
             blue: { bar: '#0369a1', badgeBg: '#e0f2fe', badgeText: '#075985', tintBg: '#f0f9ff' },
@@ -33,18 +44,104 @@ const THEMES = {
             neutral: { bar: '#334155', badgeBg: '#f1f5f9', badgeText: '#1e293b', tintBg: '#ffffff' },
         },
     },
-    monochrome: {
-        label: 'Monokrom Cetak',
+    'kemenkes-hijau': {
+        label: 'Hijau Kemenkes / ILP',
+        description: 'Nuansa hijau zamrud kesehatan dengan aksen emas untuk akreditasi & ILP.',
+        swatches: ['#047857', '#0d9488', '#b45309'],
         canvasBg: '#ffffff',
         cardBg: '#ffffff',
-        cardBorder: '#334155',
+        cardBorder: '#a7f3d0',
+        connector: '#047857',
+        titleColor: '#064e3b',
+        nameColor: '#1e293b',
+        subtitleColor: '#475569',
+        frameStyle: 'double',
+        frameColor: '#047857',
+        frameInnerColor: '#d97706',
+        headerStyle: 'banner',
+        headerBg: '#065f46',
+        headerText: '#ffffff',
+        headerSubtext: '#d1fae5',
+        solidTiers: ['root'],
+        accents: {
+            brand: { bar: '#065f46', badgeBg: '#d1fae5', badgeText: '#065f46', tintBg: '#ecfdf5' },
+            blue: { bar: '#0d9488', badgeBg: '#ccfbf1', badgeText: '#115e59', tintBg: '#f0fdfa' },
+            green: { bar: '#15803d', badgeBg: '#dcfce7', badgeText: '#166534', tintBg: '#f0fdf4' },
+            orange: { bar: '#b45309', badgeBg: '#fef3c7', badgeText: '#92400e', tintBg: '#fffbeb' },
+            neutral: { bar: '#047857', badgeBg: '#ecfdf5', badgeText: '#065f46', tintBg: '#ffffff' },
+        },
+    },
+    'pameran-klasik': {
+        label: 'Pameran Elegan (Bingkai)',
+        description: 'Bingkai ganda emas-navy untuk dipajang di ruang tunggu atau papan akrilik.',
+        swatches: ['#0f2942', '#b45309', '#fdfbf7'],
+        canvasBg: '#fdfbf7',
+        cardBg: '#ffffff',
+        cardBorder: '#cbd5e1',
         connector: '#334155',
+        titleColor: '#0f2942',
+        nameColor: '#1e293b',
+        subtitleColor: '#475569',
+        frameStyle: 'double',
+        frameColor: '#0f2942',
+        frameInnerColor: '#b45309',
+        headerStyle: 'banner',
+        headerBg: '#0f2942',
+        headerText: '#ffffff',
+        headerSubtext: '#fde68a',
+        solidTiers: ['root'],
+        accents: {
+            brand: { bar: '#0f2942', badgeBg: '#fef3c7', badgeText: '#92400e', tintBg: '#f8fafc' },
+            blue: { bar: '#1e3a5f', badgeBg: '#e0f2fe', badgeText: '#0c4a6e', tintBg: '#f0f9ff' },
+            green: { bar: '#0f766e', badgeBg: '#ccfbf1', badgeText: '#115e59', tintBg: '#f0fdfa' },
+            orange: { bar: '#b45309', badgeBg: '#fef3c7', badgeText: '#78350f', tintBg: '#fffbeb' },
+            neutral: { bar: '#64748b', badgeBg: '#f1f5f9', badgeText: '#334155', tintBg: '#ffffff' },
+        },
+    },
+    'poster-modern': {
+        label: 'Poster Pameran (Kontras)',
+        description: 'Kartu pimpinan & klaster berwarna solid penuh agar terbaca jelas dari jauh.',
+        swatches: ['#0f766e', '#1e40af', '#f8fafc'],
+        canvasBg: '#f8fafc',
+        cardBg: '#ffffff',
+        cardBorder: '#cbd5e1',
+        connector: '#475569',
         titleColor: '#0f172a',
         nameColor: '#1e293b',
         subtitleColor: '#475569',
+        frameStyle: 'single',
+        frameColor: '#0f766e',
+        headerStyle: 'banner',
+        headerBg: '#0f766e',
+        headerText: '#ffffff',
+        headerSubtext: '#ccfbf1',
+        solidTiers: ['root', 'cluster'],
         accents: {
-            brand: { bar: '#0f172a', badgeBg: '#e2e8f0', badgeText: '#0f172a', tintBg: '#f8fafc' },
-            blue: { bar: '#334155', badgeBg: '#f1f5f9', badgeText: '#1e293b', tintBg: '#f8fafc' },
+            brand: { bar: '#0f766e', badgeBg: '#ccfbf1', badgeText: '#115e59', tintBg: '#f0fdfa' },
+            blue: { bar: '#1e40af', badgeBg: '#dbeafe', badgeText: '#1e3a8a', tintBg: '#eff6ff' },
+            green: { bar: '#15803d', badgeBg: '#dcfce7', badgeText: '#166534', tintBg: '#f0fdf4' },
+            orange: { bar: '#c2410c', badgeBg: '#ffedd5', badgeText: '#9a3412', tintBg: '#fff7ed' },
+            neutral: { bar: '#334155', badgeBg: '#e2e8f0', badgeText: '#1e293b', tintBg: '#ffffff' },
+        },
+    },
+    monochrome: {
+        label: 'SK Resmi (Monokrom)',
+        description: 'Hitam putih presisi untuk lampiran SK dan cetak laser tanpa boros tinta.',
+        swatches: ['#0f172a', '#475569', '#ffffff'],
+        canvasBg: '#ffffff',
+        cardBg: '#ffffff',
+        cardBorder: '#1e293b',
+        connector: '#1e293b',
+        titleColor: '#0f172a',
+        nameColor: '#1e293b',
+        subtitleColor: '#475569',
+        frameStyle: 'single',
+        frameColor: '#0f172a',
+        headerStyle: 'clean',
+        solidTiers: [],
+        accents: {
+            brand: { bar: '#0f172a', badgeBg: '#e2e8f0', badgeText: '#0f172a', tintBg: '#f1f5f9' },
+            blue: { bar: '#1e293b', badgeBg: '#f1f5f9', badgeText: '#0f172a', tintBg: '#f8fafc' },
             green: { bar: '#334155', badgeBg: '#f1f5f9', badgeText: '#1e293b', tintBg: '#ffffff' },
             orange: { bar: '#475569', badgeBg: '#f1f5f9', badgeText: '#1e293b', tintBg: '#f8fafc' },
             neutral: { bar: '#64748b', badgeBg: '#f8fafc', badgeText: '#334155', tintBg: '#ffffff' },
@@ -619,14 +716,17 @@ function renderCardSvg(item, { theme, orientation, selectedNodeId, interactive }
     const accent = theme.accents[node.accent] || theme.accents.brand;
     const isCompact = tier && tier !== 'standard';
 
-    const cardFill =
-        tier === 'root' || tier === 'cluster' || (tier === 'staff' && node.accent === 'orange')
+    const isSolidCard = Array.isArray(theme.solidTiers) && theme.solidTiers.includes(tier);
+
+    const cardFill = isSolidCard
+        ? accent.bar
+        : tier === 'root' || tier === 'cluster' || (tier === 'staff' && node.accent === 'orange')
             ? accent.tintBg || theme.cardBg
             : theme.cardBg;
 
     const borderColor = isSelected
         ? '#0f766e'
-        : tier === 'root' || tier === 'cluster'
+        : isSolidCard || tier === 'root' || tier === 'cluster'
             ? accent.bar
             : theme.cardBorder;
 
@@ -645,17 +745,19 @@ function renderCardSvg(item, { theme, orientation, selectedNodeId, interactive }
         const centerX = x + w / 2;
         const lineH = tier === 'root' ? 17 : 16;
         const startY = titleLines.length > 1 ? y + 26 : y + 32;
+        const resolvedTitleColor = isSolidCard ? '#ffffff' : theme.titleColor;
+        const resolvedNameColor = isSolidCard ? '#e2e8f0' : accent.badgeText;
 
         const titleSvg = titleLines
             .map(
                 (line, i) =>
-                    `<text x="${centerX}" y="${startY + i * lineH}" text-anchor="middle" font-size="${tier === 'root' ? 15 : 13.5}" font-weight="800" fill="${theme.titleColor}">${escapeXml(line)}</text>`
+                    `<text x="${centerX}" y="${startY + i * lineH}" text-anchor="middle" font-size="${tier === 'root' ? 15 : 13.5}" font-weight="800" fill="${resolvedTitleColor}">${escapeXml(line)}</text>`
             )
             .join('');
 
         const nameY = startY + titleLines.length * lineH + 4;
         const nameSvg = nameText
-            ? `<text x="${centerX}" y="${nameY}" text-anchor="middle" font-size="${tier === 'root' ? 13.5 : 12.5}" font-weight="700" fill="${accent.badgeText}">${escapeXml(nameText)}</text>`
+            ? `<text x="${centerX}" y="${nameY}" text-anchor="middle" font-size="${tier === 'root' ? 13.5 : 12.5}" font-weight="700" fill="${resolvedNameColor}">${escapeXml(nameText)}</text>`
             : '';
 
         textContentSvg = `${titleSvg}${nameSvg}`;
@@ -753,8 +855,9 @@ function renderCardSvg(item, { theme, orientation, selectedNodeId, interactive }
 
     const radius = isCompact ? 8 : 12;
     const barH = isCompact ? 4.5 : 6;
-    const accentBarSvg =
-        tier === 'staff'
+    const accentBarSvg = isSolidCard
+        ? ''
+        : tier === 'staff'
             ? `<rect x="${x}" y="${y + 1}" width="4" height="${h - 2}" rx="2" fill="${accent.bar}" />`
             : `<path d="M ${x + radius} ${y} H ${x + w - radius} Q ${x + w} ${y} ${x + w} ${y + barH} V ${y + barH} H ${x} V ${y + barH} Q ${x} ${y} ${x + radius} ${y} Z" fill="${accent.bar}" />`;
 
@@ -808,10 +911,12 @@ function buildExportSvgData({ title, subtitle, orientation, themeKey, nodes }) {
     const theme = THEMES[themeKey] || THEMES['ttdk-teal'];
     const layout = computeOrgLayout(nodes, orientation);
     const hasHeader = Boolean((title && title.trim()) || (subtitle && subtitle.trim()));
-    const headerHeight = hasHeader ? 72 : 12;
-    const totalWidth = Math.max(layout.width, 640);
-    const totalHeight = layout.height + headerHeight + 16;
-    const contentOffsetX = Math.max(0, Math.floor((totalWidth - layout.width) / 2));
+    const hasFrame = theme.frameStyle && theme.frameStyle !== 'none';
+    const framePad = hasFrame ? 24 : 0;
+    const headerHeight = hasHeader ? (theme.headerStyle === 'banner' ? 88 : 76) : 12;
+    const totalWidth = Math.max(layout.width, 640) + framePad * 2;
+    const totalHeight = layout.height + headerHeight + 20 + framePad * 2;
+    const contentOffsetX = Math.max(framePad, Math.floor((totalWidth - layout.width) / 2));
 
     const edgePaths = layout.edges
         .map(
@@ -831,19 +936,49 @@ function buildExportSvgData({ title, subtitle, orientation, themeKey, nodes }) {
         )
         .join('\n');
 
-    const headerSvg = hasHeader
-        ? `
-            <text x="${totalWidth / 2}" y="34" text-anchor="middle" font-size="22" font-weight="800" fill="${theme.titleColor}">${escapeXml(title || '')}</text>
-            ${subtitle ? `<text x="${totalWidth / 2}" y="56" text-anchor="middle" font-size="14" font-weight="500" fill="${theme.subtitleColor}">${escapeXml(subtitle)}</text>` : ''}
-            <line x1="24" y1="${headerHeight - 6}" x2="${totalWidth - 24}" y2="${headerHeight - 6}" stroke="#cbd5e1" stroke-width="1" />
-        `
-        : '';
+    let frameSvg = '';
+    if (theme.frameStyle === 'double') {
+        const outerColor = theme.frameColor || '#0f2942';
+        const innerColor = theme.frameInnerColor || '#b45309';
+        frameSvg = `
+            <rect x="10" y="10" width="${totalWidth - 20}" height="${totalHeight - 20}" rx="10" fill="none" stroke="${outerColor}" stroke-width="3" />
+            <rect x="17" y="17" width="${totalWidth - 34}" height="${totalHeight - 34}" rx="6" fill="none" stroke="${innerColor}" stroke-width="1.2" />
+        `;
+    } else if (theme.frameStyle === 'single') {
+        const borderCol = theme.frameColor || '#cbd5e1';
+        frameSvg = `
+            <rect x="12" y="12" width="${totalWidth - 24}" height="${totalHeight - 24}" rx="8" fill="none" stroke="${borderCol}" stroke-width="2" />
+        `;
+    }
+
+    let headerSvg = '';
+    if (hasHeader) {
+        if (theme.headerStyle === 'banner') {
+            const bannerX = hasFrame ? 26 : 20;
+            const bannerY = hasFrame ? 26 : 14;
+            const bannerW = totalWidth - bannerX * 2;
+            const bannerH = subtitle ? 68 : 50;
+            headerSvg = `
+                <rect x="${bannerX}" y="${bannerY}" width="${bannerW}" height="${bannerH}" rx="8" fill="${theme.headerBg || '#0f2942'}" />
+                <text x="${totalWidth / 2}" y="${bannerY + (subtitle ? 31 : 32)}" text-anchor="middle" font-size="22" font-weight="800" fill="${theme.headerText || '#ffffff'}">${escapeXml(title || '')}</text>
+                ${subtitle ? `<text x="${totalWidth / 2}" y="${bannerY + 53}" text-anchor="middle" font-size="13.5" font-weight="600" fill="${theme.headerSubtext || '#e2e8f0'}">${escapeXml(subtitle)}</text>` : ''}
+            `;
+        } else {
+            const topY = hasFrame ? 24 : 0;
+            headerSvg = `
+                <text x="${totalWidth / 2}" y="${topY + 34}" text-anchor="middle" font-size="22" font-weight="800" fill="${theme.titleColor}">${escapeXml(title || '')}</text>
+                ${subtitle ? `<text x="${totalWidth / 2}" y="${topY + 56}" text-anchor="middle" font-size="14" font-weight="500" fill="${theme.subtitleColor}">${escapeXml(subtitle)}</text>` : ''}
+                <line x1="${framePad + 24}" y1="${topY + headerHeight - 8}" x2="${totalWidth - framePad - 24}" y2="${topY + headerHeight - 8}" stroke="${theme.frameColor || '#cbd5e1'}" stroke-width="1.2" />
+            `;
+        }
+    }
 
     const svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${totalWidth}" height="${totalHeight}" viewBox="0 0 ${totalWidth} ${totalHeight}" preserveAspectRatio="xMidYMid meet" style="font-family: Manrope, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">
     <rect width="100%" height="100%" fill="${theme.canvasBg}" />
+    ${frameSvg}
     ${headerSvg}
-    <g transform="translate(${contentOffsetX}, ${headerHeight})">
+    <g transform="translate(${contentOffsetX}, ${framePad + headerHeight})">
         ${edgePaths}
         ${cardMarkup}
     </g>
@@ -900,6 +1035,12 @@ window.orgChartApp = function orgChartApp(config) {
 
         accentOptions: ACCENT_OPTIONS,
         themes: THEMES,
+        themeList: Object.entries(THEMES).map(([key, value]) => ({
+            key,
+            label: value.label,
+            description: value.description,
+            swatches: value.swatches || [],
+        })),
 
         init() {
             if (this.charts.length > 0) {
@@ -1256,6 +1397,15 @@ window.orgChartApp = function orgChartApp(config) {
             this.$nextTick(() => this.fitToView());
         },
 
+        setTheme(value) {
+            if (!this.draft || !THEMES[value] || this.draft.theme === value) {
+                return;
+            }
+
+            this.pushHistory();
+            this.draft.theme = value;
+        },
+
         cycleA4Preview() {
             if (this.a4Preview === 'off') {
                 this.a4Preview = 'landscape';
@@ -1543,13 +1693,13 @@ window.orgChartApp = function orgChartApp(config) {
             const img = new Image();
 
             img.onload = () => {
-                const scale = 2;
+                const scale = 3;
                 const canvas = document.createElement('canvas');
                 canvas.width = img.width * scale;
                 canvas.height = img.height * scale;
 
                 const ctx = canvas.getContext('2d');
-                ctx.fillStyle = '#ffffff';
+                ctx.fillStyle = this.activeTheme.canvasBg || '#ffffff';
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
                 ctx.scale(scale, scale);
                 ctx.drawImage(img, 0, 0);
@@ -1562,7 +1712,7 @@ window.orgChartApp = function orgChartApp(config) {
                         return;
                     }
                     this.triggerDownload(pngBlob, `${slugifyFilename(this.draft.title)}.png`);
-                    this.notify('File PNG resolusi tinggi berhasil diunduh.');
+                    this.notify('File PNG kualitas cetak (3x HD) berhasil diunduh.');
                 }, 'image/png');
             };
 

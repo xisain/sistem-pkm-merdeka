@@ -172,6 +172,40 @@ class OrganizationChartTest extends TestCase
         $this->assertGreaterThan(50, count($response->json('chart.nodes')));
     }
 
+    public function test_accepts_all_exhibition_and_print_themes(): void
+    {
+        $admin = $this->createUserWithRole('admin', 'Administrator');
+        $chart = OrganizationChart::factory()->create([
+            'created_by' => $admin->id,
+            'updated_by' => $admin->id,
+        ]);
+
+        foreach (['kemenkes-hijau', 'pameran-klasik', 'poster-modern'] as $theme) {
+            $this->actingAs($admin)
+                ->putJson(route('admin.org-chart.update', $chart), [
+                    'title' => 'Struktur Pameran',
+                    'subtitle' => 'UPTD Puskesmas Merdeka',
+                    'orientation' => 'hybrid-a4',
+                    'theme' => $theme,
+                    'nodes' => [
+                        [
+                            'id' => 'root-1',
+                            'parent_id' => null,
+                            'title' => 'Kepala Puskesmas',
+                            'name' => '[Nama Kepala]',
+                            'subtitle' => '',
+                            'badge' => 'Pimpinan',
+                            'accent' => 'brand',
+                            'collapsed' => false,
+                            'order' => 0,
+                        ],
+                    ],
+                ])
+                ->assertOk()
+                ->assertJsonPath('chart.theme', $theme);
+        }
+    }
+
     public function test_admin_can_create_chart_from_custom_imported_nodes(): void
     {
         $admin = $this->createUserWithRole('admin', 'Administrator');
