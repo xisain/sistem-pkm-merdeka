@@ -6,6 +6,7 @@ use App\Http\Controllers\Absensi\AbsensiGeneratorController;
 use App\Http\Controllers\Absensi\AbsensiNotifikasiController;
 use App\Http\Controllers\Absensi\AbsensiPengajuanController;
 use App\Http\Controllers\Absensi\AbsensiShiftController;
+use App\Http\Controllers\AppDownloadController;
 use App\Http\Controllers\Audit\ActivityAuditController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
@@ -61,7 +62,10 @@ Route::middleware('guest')->group(function () {
 Route::post('logout', [LoginController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
-
+Route::prefix('download-presensi')->name('download-presensi.')->group(function (): void {
+    Route::get('/', [AppDownloadController::class, 'index'])->name('index');
+    Route::get('/file', [AppDownloadController::class, 'download'])->name('file');
+});
 $registerAbsensiRoutes = static function (): void {
     Route::prefix('absensi')->name('absensi.')->group(function (): void {
         Route::get('/', [AbsensiController::class, 'absensiPage'])->name('dashboard');

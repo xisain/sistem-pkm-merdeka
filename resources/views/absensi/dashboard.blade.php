@@ -100,6 +100,59 @@
             </div>
         </section>
 
+        {{-- Banner Info Ketersediaan APK Presensi (Hanya Tampil di Android) --}}
+        @php
+            $detectedPlatform = \App\Http\Controllers\AppDownloadController::detectPlatformFromUserAgent((string) request()->userAgent());
+        @endphp
+        @if ($detectedPlatform === 'android' && Route::has('download-presensi.index'))
+            <section
+                aria-label="Informasi Aplikasi Presensi Android"
+                x-data="{
+                    dismissed: localStorage.getItem('pkm_apk_banner_dismissed') === '1',
+                    dismiss() {
+                        this.dismissed = true;
+                        localStorage.setItem('pkm_apk_banner_dismissed', '1');
+                    }
+                }"
+                x-show="!dismissed"
+                class="rounded-2xl border border-ttdk-brand-200 bg-ttdk-brand-subtle px-4 py-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+                <div class="flex items-start sm:items-center gap-3 min-w-0">
+                    <span class="w-10 h-10 rounded-xl bg-ttdk-brand-700 text-white inline-flex items-center justify-center shrink-0">
+                        <i class="fa-brands fa-android text-lg" aria-hidden="true"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <p class="text-sm font-bold text-ttdk-black">
+                                Aplikasi Presensi (APK) Sudah Tersedia
+                            </p>
+                        </div>
+                        <p class="text-xs sm:text-sm text-ttdk-neutral-700 mt-0.5 leading-snug">
+                            Kini Anda dapat melakukan presensi lebih cepat melalui aplikasi Android PKM Merdeka.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0 sm:pl-2">
+                    <a
+                        href="{{ route('download-presensi.index') }}"
+                        class="min-h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-ttdk-brand-700 px-4 py-2 text-xs sm:text-sm font-bold text-white hover:bg-ttdk-brand-800 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-700"
+                    >
+                        <i class="fa-solid fa-download text-xs" aria-hidden="true"></i>
+                        <span>Unduh APK</span>
+                    </a>
+                    <button
+                        type="button"
+                        @click="dismiss()"
+                        aria-label="Tutup banner aplikasi Android"
+                        class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl text-ttdk-neutral-700 hover:bg-white/70 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-700"
+                    >
+                        <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </section>
+        @endif
+
         {{-- Kotak Umpan Balik / Error --}}
         <div
             id="attendance-feedback"

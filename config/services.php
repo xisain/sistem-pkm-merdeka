@@ -35,4 +35,15 @@ return [
         ],
     ],
 
+    'presensi_app' => [
+        'disk' => env('PRESENSI_APP_DISK', 'public'),
+        'storage_path' => env('PRESENSI_APP_STORAGE_PATH', 'apk/presensi-pkm-merdeka.apk'),
+        'download_name' => env('PRESENSI_APP_DOWNLOAD_NAME', 'presensi-pkm-merdeka.apk'),
+        'download_url' => env('PRESENSI_APP_DOWNLOAD_URL'),
+        'version' => env('PRESENSI_APP_VERSION'),
+        'file_size' => env('PRESENSI_APP_FILE_SIZE'),
+        'updated_at' => env('PRESENSI_APP_UPDATED_AT'),
+        'min_android' => env('PRESENSI_APP_MIN_ANDROID', 'Android 8.0+'),
+    ],
+
 ];

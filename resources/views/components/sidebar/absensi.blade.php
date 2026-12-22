@@ -48,6 +48,12 @@
             'href' => $resolveAbsensiRoute('pengajuan.index'),
             'active' => request()->routeIs('absensi.pengajuan*', '*.absensi.pengajuan*'),
         ],
+        [
+            'label' => 'Unduh Aplikasi',
+            'icon' => 'fa-mobile-screen-button',
+            'href' => Route::has('download-presensi.index') ? route('download-presensi.index') : '#',
+            'active' => request()->routeIs('download-presensi.*'),
+        ],
     ];
 
     if (auth()->user()?->hasRole('admin')) {
