@@ -7,8 +7,11 @@ use App\Models\AbsensiPengaturan;
 use App\Models\Master\Lokasi;
 use App\Models\Master\Pegawai;
 use App\Models\Role;
+use App\Models\Shift;
 use App\Models\User;
+use Database\Seeders\LokasiSeeders;
 use Database\Seeders\RoleSeeders;
+use Database\Seeders\ShiftScheduleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -241,5 +244,48 @@ class AbsensiApiTest extends TestCase
             ->assertJsonPath('data.summary.hadir', 2)
             ->assertJsonPath('data.summary.lengkap', 1)
             ->assertJsonCount(30, 'data.days');
+    }
+
+    public function test_status_returns_open_cross_day_attendance_and_satpam_shift_schedule(): void
+    {
+        $this->seed([LokasiSeeders::class, ShiftScheduleSeeder::class]);
+
+        AbsensiPengaturan::current()->update([
+            'wajib_selfie' => false,
+            'wajib_wifi_kantor' => false,
+            'blokir_multi_akun_perangkat' => false,
+        ]);
+
+        $yadi = Pegawai::query()->with('user')->where('nama', 'Pak Yadi')->firstOrFail();
+        $malamShift = Shift::query()->where('kode', 'MALAM')->firstOrFail();
+
+        // Pak Yadi clocked in for MALAM shift on 2026-12-02 19:05
+        Absensi::query()->create([
+            'user_id' => $yadi->user_id,
+            'pegawai_id' => $yadi->id,
+            'shift_id' => $malamShift->id,
+            'tanggal' => '2026-12-02',
+            'shift_date' => '2026-12-02',
+            'jam_masuk' => '19:05:00',
+            'checked_in_at' => Carbon::parse('2026-12-02 19:05:00', 'Asia/Jakarta')->timezone(config('app.timezone')),
+            'status' => 'Hadir',
+        ]);
+
+        // Next morning 2026-12-03 07:05 (Pak Yadi's Dec 3 schedule is OFF, but Dec 2 MALAM is still open before 12:00 cutoff)
+        Carbon::setTestNow(Carbon::parse('2026-12-03 07:05:00', 'Asia/Jakarta'));
+
+        Sanctum::actingAs($yadi->user);
+
+        $this->getJson(route('api.v1.absensi.status'))
+            ->assertOk()
+            ->assertJsonPath('data.today', '2026-12-03')
+            ->assertJsonPath('data.is_cross_day_active', true)
+            ->assertJsonPath('data.absensi_hari_ini.shift_date', '2026-12-02')
+            ->assertJsonPath('data.absensi_hari_ini.shift_kode', 'MALAM')
+            ->assertJsonPath('data.absensi_hari_ini.is_cross_day', true)
+            ->assertJsonPath('data.absensi_hari_ini.jam_masuk', '19:05')
+            ->assertJsonPath('data.absensi_hari_ini.jam_keluar', null)
+            ->assertJsonPath('data.jadwal_hari_ini.shift_kode', 'OFF')
+            ->assertJsonPath('data.jadwal_hari_ini.is_off', true);
     }
 }

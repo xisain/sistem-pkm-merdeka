@@ -10,6 +10,7 @@ use App\Models\AbsensiPengaturan;
 use App\Models\Master\Lokasi;
 use App\Models\Master\Pegawai;
 use App\Services\Absensi\AbsensiRekapService;
+use App\Services\Absensi\ShiftScheduleService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -42,15 +43,30 @@ class AbsensiApiController extends Controller
             ->with([
                 'lokasiMasuk:id,nama_lokasi',
                 'lokasiKeluar:id,nama_lokasi',
+                'shift',
             ])
             ->where('user_id', $user->id)
             ->whereDate('tanggal', $today)
             ->first();
 
+        $shiftScheduleService = app(ShiftScheduleService::class);
+        $openCrossDayAbsensi = $shiftScheduleService->resolveOpenCrossDayAttendance($user, $now);
+        $isCrossDayActive = false;
+
+        if ($absensiHariIni === null && $openCrossDayAbsensi !== null) {
+            $absensiHariIni = $openCrossDayAbsensi->loadMissing([
+                'lokasiMasuk:id,nama_lokasi',
+                'lokasiKeluar:id,nama_lokasi',
+                'shift',
+            ]);
+            $isCrossDayActive = true;
+        }
+
         $riwayatTerbaru = Absensi::query()
             ->with([
                 'lokasiMasuk:id,nama_lokasi',
                 'lokasiKeluar:id,nama_lokasi',
+                'shift',
             ])
             ->where('user_id', $user->id)
             ->orderByDesc('tanggal')
@@ -62,12 +78,23 @@ class AbsensiApiController extends Controller
             ->get(['id', 'nama_lokasi', 'alamat', 'latitude', 'longitude', 'radius_meter']);
 
         $pengaturan = AbsensiPengaturan::current();
-        $jadwalHariIni = $pengaturan->resolveScheduleForDate($now, $pegawai?->shift_tim);
+        $jadwalResolved = $shiftScheduleService->resolveScheduleForDate($pegawai, $now, $pengaturan);
+        $jadwalHariIni = [
+            'is_working_day' => $jadwalResolved['is_working_day'],
+            'jam_masuk' => $jadwalResolved['jam_masuk'],
+            'jam_pulang' => $jadwalResolved['jam_pulang'],
+            'batas_terlambat' => $jadwalResolved['batas_terlambat'],
+            'keterangan' => $jadwalResolved['keterangan'],
+            'shift_kode' => $jadwalResolved['shift_kode'],
+            'is_cross_day' => $jadwalResolved['is_cross_day'],
+            'is_off' => $jadwalResolved['is_off'],
+        ];
 
         return response()->json([
             'data' => [
                 'today' => $today,
                 'server_time' => $now->toIso8601String(),
+                'is_cross_day_active' => $isCrossDayActive,
                 'absensi_hari_ini' => $absensiHariIni !== null ? new AbsensiResource($absensiHariIni) : null,
                 'jadwal_hari_ini' => $jadwalHariIni,
                 'pengaturan' => [
@@ -102,6 +129,7 @@ class AbsensiApiController extends Controller
             ->with([
                 'lokasiMasuk:id,nama_lokasi',
                 'lokasiKeluar:id,nama_lokasi',
+                'shift',
             ])
             ->where('user_id', $user->id)
             ->when($tanggalDari !== '', function (Builder $query) use ($tanggalDari): void {

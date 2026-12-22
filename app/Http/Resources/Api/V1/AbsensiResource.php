@@ -23,11 +23,20 @@ class AbsensiResource extends JsonResource
             ? $this->tanggal->toDateString()
             : (string) $this->tanggal;
 
+        $shiftDate = $this->shift_date instanceof Carbon
+            ? $this->shift_date->toDateString()
+            : ($this->shift_date !== null ? (string) $this->shift_date : $tanggal);
+
         return [
             'id' => $this->id,
             'tanggal' => $tanggal,
+            'shift_date' => $shiftDate,
+            'shift_kode' => $this->whenLoaded('shift', fn (): ?string => $this->shift?->kode),
+            'is_cross_day' => $this->whenLoaded('shift', fn (): bool => (bool) $this->shift?->is_cross_day),
             'jam_masuk' => $this->jam_masuk ? substr((string) $this->jam_masuk, 0, 5) : null,
             'jam_keluar' => $this->jam_keluar ? substr((string) $this->jam_keluar, 0, 5) : null,
+            'checked_in_at' => $this->checked_in_at?->copy()->timezone('Asia/Jakarta')->toIso8601String(),
+            'checked_out_at' => $this->checked_out_at?->copy()->timezone('Asia/Jakarta')->toIso8601String(),
             'durasi' => $this->durasiKerja(),
             'status' => $this->status,
             'keterangan' => $this->keterangan,
