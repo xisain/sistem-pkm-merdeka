@@ -36,6 +36,15 @@
     }
 
     $secondaryItems = [];
+    if ((auth()->user()?->hasRole('admin') ?? false) && Route::has("{$routePrefix}.generator.index")) {
+        $secondaryItems[] = [
+            'key' => 'generator',
+            'label' => 'Generator Presensi',
+            'icon' => 'fa-wand-magic-sparkles',
+            'href' => route("{$routePrefix}.generator.index"),
+        ];
+    }
+
     if ($canManageSchedule && Route::has("{$routePrefix}.pengaturan")) {
         $secondaryItems[] = [
             'key' => 'pengaturan',
@@ -54,7 +63,7 @@
         ];
     }
 
-    $isSecondaryActive = in_array($active ?? '', ['pengaturan', 'audit'], true);
+    $isSecondaryActive = in_array($active ?? '', ['generator', 'pengaturan', 'audit'], true);
 @endphp
 
 <div

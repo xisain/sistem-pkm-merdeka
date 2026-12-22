@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Absensi\AbsensiAuditController;
 use App\Http\Controllers\Absensi\AbsensiController;
+use App\Http\Controllers\Absensi\AbsensiGeneratorController;
 use App\Http\Controllers\Absensi\AbsensiNotifikasiController;
 use App\Http\Controllers\Absensi\AbsensiPengajuanController;
 use App\Http\Controllers\Absensi\AbsensiShiftController;
@@ -106,6 +107,14 @@ $registerAbsensiRoutes = static function (): void {
             Route::get('/notifikasi', [AbsensiNotifikasiController::class, 'index'])->name('notifikasi.index');
             Route::post('/notifikasi/kirim', [AbsensiNotifikasiController::class, 'send'])->name('notifikasi.send');
         });
+
+        Route::middleware('role:admin')
+            ->prefix('generator')
+            ->name('generator.')
+            ->group(function (): void {
+                Route::get('/', [AbsensiGeneratorController::class, 'index'])->name('index');
+                Route::post('/', [AbsensiGeneratorController::class, 'generate'])->name('store');
+            });
     });
 };
 

@@ -50,6 +50,15 @@
         ],
     ];
 
+    if (auth()->user()?->hasRole('admin')) {
+        $absensiItems[] = [
+            'label' => 'Generator Presensi',
+            'icon' => 'fa-wand-magic-sparkles',
+            'href' => $resolveAbsensiRoute('generator.index'),
+            'active' => request()->routeIs('absensi.generator*', '*.absensi.generator*'),
+        ];
+    }
+
     if (auth()->user()?->hasRole('admin', 'kapus', 'kepala_tu')) {
         $absensiItems[] = [
             'label' => 'Pengaturan Jam',

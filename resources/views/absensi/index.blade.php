@@ -61,6 +61,16 @@
                     <span>Filter</span>
                 </button>
             </div>
+
+            @if ((auth()->user()?->hasRole('admin') ?? false) && Route::has("{$routePrefix}.generator.index"))
+                <a
+                    href="{{ route("{$routePrefix}.generator.index") }}"
+                    class="w-full sm:w-auto min-h-11 sm:min-h-10 inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-ttdk-brand-700 rounded-xl hover:bg-ttdk-brand-800 transition-colors shrink-0"
+                >
+                    <i class="fa-solid fa-wand-magic-sparkles text-xs" aria-hidden="true"></i>
+                    <span>Generator Presensi</span>
+                </a>
+            @endif
         </div>
 
         <div class="bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm overflow-hidden">
