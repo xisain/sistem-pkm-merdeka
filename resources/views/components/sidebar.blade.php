@@ -92,6 +92,7 @@
             @include('components.sidebar.master')
             @include('components.sidebar.absensi')
             @include('components.sidebar.spm')
+            @include('components.sidebar.org-chart')
             @include('components.sidebar.audit')
             {{-- @include('components.sidebar.lab')
             @include('components.sidebar.inventaris') --}}
