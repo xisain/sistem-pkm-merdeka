@@ -9,10 +9,12 @@ use App\Enums\Absensi\TipeEventAudit;
 use App\Models\Absensi;
 use App\Models\AbsensiPengajuan;
 use App\Models\Master\Pegawai;
+use App\Models\ShiftSchedule;
 use App\Models\User;
 use App\Notifications\StatusPengajuanNotification;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -20,6 +22,7 @@ class AbsensiPengajuanService
 {
     public function __construct(
         private readonly AbsensiSecurityService $securityService,
+        private readonly ShiftScheduleService $shiftScheduleService = new ShiftScheduleService,
     ) {}
 
     /**
@@ -148,6 +151,7 @@ class AbsensiPengajuanService
         if ($pengajuan->jenis->isKoreksi()) {
             $tanggal = $pengajuan->tanggal_mulai->toDateString();
             $record = Absensi::query()
+                ->with('shift')
                 ->where('user_id', $pengajuan->user_id)
                 ->whereDate('tanggal', $tanggal)
                 ->lockForUpdate()
@@ -157,16 +161,49 @@ class AbsensiPengajuanService
                 ? substr((string) $pengajuan->jam_koreksi, 0, 5).':00'
                 : null;
 
-            $field = $pengajuan->jenis === JenisPengajuanAbsensi::KoreksiMasuk
-                ? 'jam_masuk'
-                : 'jam_keluar';
+            $isKoreksiMasuk = $pengajuan->jenis === JenisPengajuanAbsensi::KoreksiMasuk;
+            $field = $isKoreksiMasuk ? 'jam_masuk' : 'jam_keluar';
+            $timestampField = $isKoreksiMasuk ? 'checked_in_at' : 'checked_out_at';
+
+            $effectivePegawaiId = $record?->pegawai_id ?? $pegawaiId;
+            $shift = $record?->shift;
+
+            if ($shift === null && $effectivePegawaiId !== null) {
+                $shift = ShiftSchedule::query()
+                    ->with('shift')
+                    ->where('pegawai_id', $effectivePegawaiId)
+                    ->whereDate('shift_date', $tanggal)
+                    ->first()
+                    ?->shift;
+            }
+
+            $shiftDateCarbon = Carbon::createFromFormat('Y-m-d', $tanggal, 'Asia/Jakarta')->startOfDay();
+            $timestampDate = $tanggal;
+
+            if (! $isKoreksiMasuk && $jamKoreksi !== null && $shift !== null && $shift->is_cross_day) {
+                $schedule = $this->shiftScheduleService->buildScheduleFromShift($shift, $shiftDateCarbon);
+                $outDate = $this->shiftScheduleService->resolveCrossDayCheckoutDate(
+                    schedule: $schedule,
+                    shiftDate: $shiftDateCarbon,
+                    jamMasukRaw: $record?->jam_masuk ? substr((string) $record->jam_masuk, 0, 8) : null,
+                    jamKeluarRaw: $jamKoreksi,
+                );
+                $timestampDate = $outDate->toDateString();
+            }
+
+            $checkedAt = $jamKoreksi !== null
+                ? Carbon::parse("{$timestampDate} {$jamKoreksi}", 'Asia/Jakarta')->timezone(config('app.timezone'))
+                : null;
 
             $note = "Koreksi ({$pengajuan->jenis->value}): {$pengajuan->alasan}";
 
             if ($record !== null) {
                 $record->update([
-                    'pegawai_id' => $record->pegawai_id ?? $pegawaiId,
+                    'pegawai_id' => $effectivePegawaiId,
+                    'shift_id' => $record->shift_id ?? $shift?->id,
+                    'shift_date' => $record->shift_date ?? $tanggal,
                     $field => $jamKoreksi,
+                    $timestampField => $checkedAt,
                     'status' => 'Hadir',
                     'keterangan' => filled($record->keterangan) ? "{$record->keterangan} | {$note}" : $note,
                 ]);
@@ -176,9 +213,12 @@ class AbsensiPengajuanService
 
             $created = Absensi::create([
                 'user_id' => $pengajuan->user_id,
-                'pegawai_id' => $pegawaiId,
+                'pegawai_id' => $effectivePegawaiId,
+                'shift_id' => $shift?->id,
+                'shift_date' => $tanggal,
                 'tanggal' => $tanggal,
                 $field => $jamKoreksi,
+                $timestampField => $checkedAt,
                 'status' => 'Hadir',
                 'keterangan' => $note,
             ]);

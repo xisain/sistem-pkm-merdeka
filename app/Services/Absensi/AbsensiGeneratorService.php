@@ -371,10 +371,15 @@ class AbsensiGeneratorService
             return [$checkedIn, null];
         }
 
-        $outDateStr = ($schedule['is_cross_day'] && $jamKeluar < $jamMasuk)
-            ? $date->copy()->addDay()->toDateString()
-            : $dateStr;
-        $checkedOut = Carbon::parse("{$outDateStr} {$jamKeluar}:00", self::TIMEZONE);
+        $outDate = $schedule['is_cross_day']
+            ? $this->shiftScheduleService->resolveCrossDayCheckoutDate(
+                schedule: $schedule,
+                shiftDate: $date,
+                jamMasukRaw: "{$jamMasuk}:00",
+                jamKeluarRaw: "{$jamKeluar}:00",
+            )
+            : $date;
+        $checkedOut = Carbon::parse("{$outDate->toDateString()} {$jamKeluar}:00", self::TIMEZONE);
 
         return [$checkedIn, $checkedOut];
     }

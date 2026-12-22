@@ -211,11 +211,7 @@ class AbsensiRekapService
 
                 $isTerlambat = $kodeStatus === null && $record !== null && (
                     $record->status === 'Terlambat'
-                    || (
-                        $jamMasukRaw !== null
-                        && $schedule['batas_terlambat'] !== null
-                        && $jamMasukRaw > $schedule['batas_terlambat']
-                    )
+                    || $this->shiftScheduleService->isTerlambat($schedule, $jamMasukRaw, $record->checked_in_at)
                 );
 
                 $isPulangCepat = $kodeStatus === null
@@ -585,11 +581,7 @@ class AbsensiRekapService
 
             $isTerlambat = $kodeStatus === null && $record !== null && (
                 $record->status === 'Terlambat'
-                || (
-                    $jamMasukRaw !== null
-                    && $schedule['batas_terlambat'] !== null
-                    && $jamMasukRaw > $schedule['batas_terlambat']
-                )
+                || $this->shiftScheduleService->isTerlambat($schedule, $jamMasukRaw)
             );
 
             $isPulangCepat = $kodeStatus === null
@@ -835,7 +827,12 @@ class AbsensiRekapService
 
         if ($durasiMenit === null && $schedule['is_cross_day'] && $jamMasukRaw !== null && $jamKeluarRaw !== null) {
             $start = Carbon::parse("{$date->toDateString()} {$jamMasukRaw}", self::TIMEZONE);
-            $endDate = $jamKeluarRaw < $jamMasukRaw ? $date->copy()->addDay() : $date->copy();
+            $endDate = $this->shiftScheduleService->resolveCrossDayCheckoutDate(
+                schedule: $schedule,
+                shiftDate: $date,
+                jamMasukRaw: $jamMasukRaw,
+                jamKeluarRaw: $jamKeluarRaw,
+            );
             $end = Carbon::parse("{$endDate->toDateString()} {$jamKeluarRaw}", self::TIMEZONE);
 
             if ($end->greaterThanOrEqualTo($start)) {
@@ -861,8 +858,9 @@ class AbsensiRekapService
 
         if ($jamMasukRaw !== null && $schedule['shift_start_at'] !== null) {
             $shiftStart = $schedule['shift_start_at']->copy()->timezone(self::TIMEZONE)->startOfMinute();
-            $actualIn = $record->checked_in_at !== null
-                ? $record->checked_in_at->copy()->timezone(self::TIMEZONE)->startOfMinute()
+            $checkedInWib = $record->checked_in_at?->copy()->timezone(self::TIMEZONE);
+            $actualIn = $checkedInWib !== null && $checkedInWib->format('H:i') === substr($jamMasukRaw, 0, 5)
+                ? $checkedInWib->startOfMinute()
                 : Carbon::parse("{$date->toDateString()} {$jamMasukRaw}", self::TIMEZONE)->startOfMinute();
 
             if ($actualIn->greaterThan($shiftStart)) {
@@ -874,12 +872,18 @@ class AbsensiRekapService
 
         if ($jamKeluarRaw !== null && $schedule['shift_end_at'] !== null) {
             $shiftEnd = $schedule['shift_end_at']->copy()->timezone(self::TIMEZONE)->startOfMinute();
+            $checkedOutWib = $record->checked_out_at?->copy()->timezone(self::TIMEZONE);
 
-            if ($record->checked_out_at !== null) {
-                $actualOut = $record->checked_out_at->copy()->timezone(self::TIMEZONE)->startOfMinute();
+            if ($checkedOutWib !== null && $checkedOutWib->format('H:i') === substr($jamKeluarRaw, 0, 5)) {
+                $actualOut = $checkedOutWib->startOfMinute();
             } else {
-                $endDate = ($schedule['is_cross_day'] && $jamMasukRaw !== null && $jamKeluarRaw < $jamMasukRaw)
-                    ? $date->copy()->addDay()
+                $endDate = $schedule['is_cross_day']
+                    ? $this->shiftScheduleService->resolveCrossDayCheckoutDate(
+                        schedule: $schedule,
+                        shiftDate: $date,
+                        jamMasukRaw: $jamMasukRaw,
+                        jamKeluarRaw: $jamKeluarRaw,
+                    )
                     : $date->copy();
                 $actualOut = Carbon::parse("{$endDate->toDateString()} {$jamKeluarRaw}", self::TIMEZONE)->startOfMinute();
             }

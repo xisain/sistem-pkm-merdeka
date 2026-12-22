@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\AbsensiPengaturan;
 use App\Models\User;
 use App\Notifications\PengingatPresensiNotification;
+use App\Services\Absensi\ShiftScheduleService;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Notification;
@@ -49,14 +50,20 @@ class SendPresensiRemindersCommand extends Command
 
         $now = now(self::TIMEZONE);
         $today = $now->toDateString();
+        $yesterday = $now->copy()->subDay()->toDateString();
         $pengaturan = AbsensiPengaturan::current();
+        $shiftScheduleService = app(ShiftScheduleService::class);
 
         $sentCount = 0;
 
         $query = User::query()
             ->with([
                 'pegawai:id,user_id,shift_tim',
-                'absensi' => fn ($q) => $q->whereDate('tanggal', $today)->select(['id', 'user_id', 'tanggal', 'jam_masuk', 'jam_keluar', 'status']),
+                'absensi' => fn ($q) => $q->where(function ($dateQuery) use ($today, $yesterday): void {
+                    $dateQuery->whereDate('tanggal', $today)
+                        ->orWhereDate('shift_date', $yesterday)
+                        ->orWhereDate('tanggal', $yesterday);
+                })->select(['id', 'user_id', 'pegawai_id', 'shift_id', 'tanggal', 'shift_date', 'jam_masuk', 'jam_keluar', 'status']),
             ])
             ->whereHas('fcmTokens');
 
@@ -69,16 +76,46 @@ class SendPresensiRemindersCommand extends Command
                     });
             });
         } else {
-            $query->whereHas('absensi', function ($q) use ($today): void {
-                $q->whereDate('tanggal', $today)
+            $query->whereHas('absensi', function ($q) use ($today, $yesterday): void {
+                $q->where(function ($dateQuery) use ($today, $yesterday): void {
+                    $dateQuery->whereDate('tanggal', $today)
+                        ->orWhereDate('shift_date', $yesterday)
+                        ->orWhereDate('tanggal', $yesterday);
+                })
                     ->whereNotNull('jam_masuk')
                     ->whereNull('jam_keluar');
             });
         }
 
-        $query->chunkById(100, function (Collection $users) use ($now, $pengaturan, $tipe, $pulangBeforeNormalized, &$sentCount): void {
-            $eligible = $users->filter(function (User $user) use ($now, $pengaturan, $tipe, $pulangBeforeNormalized): bool {
-                $schedule = $pengaturan->resolveScheduleForDate($now, $user->pegawai?->shift_tim);
+        $query->chunkById(100, function (Collection $users) use ($now, $pengaturan, $shiftScheduleService, $tipe, $pulangBeforeNormalized, &$sentCount): void {
+            $eligible = $users->filter(function (User $user) use ($now, $pengaturan, $shiftScheduleService, $tipe, $pulangBeforeNormalized): bool {
+                if ($tipe === 'presensi_keluar') {
+                    $openCrossDay = $shiftScheduleService->resolveOpenCrossDayAttendance($user, $now);
+
+                    if ($openCrossDay !== null && $openCrossDay->shift !== null) {
+                        $crossDaySchedule = $shiftScheduleService->buildScheduleFromShift(
+                            $openCrossDay->shift,
+                            $now->copy()->subDay(),
+                        );
+
+                        if ($pulangBeforeNormalized !== null) {
+                            return $crossDaySchedule['jam_pulang'] !== null
+                                && $crossDaySchedule['jam_pulang'] <= $pulangBeforeNormalized;
+                        }
+
+                        return true;
+                    }
+
+                    $hasOpenToday = $user->absensi->contains(fn ($record): bool => $record->tanggal?->toDateString() === $now->toDateString()
+                        && $record->jam_masuk !== null
+                        && $record->jam_keluar === null);
+
+                    if (! $hasOpenToday) {
+                        return false;
+                    }
+                }
+
+                $schedule = $shiftScheduleService->resolveScheduleForDate($user->pegawai, $now, $pengaturan);
 
                 if (! $schedule['is_working_day']) {
                     return false;

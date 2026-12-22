@@ -382,4 +382,68 @@ class AbsensiPengajuanTest extends TestCase
             ])
             ->assertStatus(422);
     }
+
+    public function test_approved_koreksi_masuk_syncs_checked_in_at_and_rekap_minus_minutes(): void
+    {
+        $this->seed(RoleSeeders::class);
+        $pegawaiRole = Role::query()->where('slug', 'pegawai')->firstOrFail();
+        $adminRole = Role::query()->where('slug', 'admin')->firstOrFail();
+
+        $pegawaiUser = User::factory()->create(['role_id' => $pegawaiRole->id]);
+        $pegawai = Pegawai::create([
+            'user_id' => $pegawaiUser->id,
+            'nama' => 'dr. Koreksi Sinkron',
+            'shift_tim' => 'A',
+        ]);
+        $admin = User::factory()->create(['role_id' => $adminRole->id]);
+
+        $pengaturan = AbsensiPengaturan::current();
+        $pengaturan->update([
+            'jam_masuk' => '07:30:00',
+            'jam_pulang_senin_kamis' => '16:00:00',
+            'toleransi_terlambat_menit' => 0,
+        ]);
+
+        $absensi = Absensi::create([
+            'user_id' => $pegawaiUser->id,
+            'pegawai_id' => $pegawai->id,
+            'tanggal' => '2026-12-03',
+            'jam_masuk' => '07:30:00',
+            'checked_in_at' => Carbon::create(2026, 12, 3, 7, 30, 0, 'Asia/Jakarta')->utc(),
+            'jam_keluar' => '16:00:00',
+            'checked_out_at' => Carbon::create(2026, 12, 3, 16, 0, 0, 'Asia/Jakarta')->utc(),
+            'status' => 'Hadir',
+        ]);
+
+        $koreksi = AbsensiPengajuan::create([
+            'user_id' => $pegawaiUser->id,
+            'pegawai_id' => $pegawai->id,
+            'jenis' => JenisPengajuanAbsensi::KoreksiMasuk,
+            'tanggal_mulai' => '2026-12-03',
+            'tanggal_selesai' => '2026-12-03',
+            'jam_koreksi' => '07:31:00',
+            'alasan' => 'Penyesuaian jam masuk aktual.',
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.absensi.pengajuan.approve', $koreksi), [
+                'catatan_penyetuju' => 'Disetujui.',
+            ])
+            ->assertRedirect();
+
+        $fresh = $absensi->fresh();
+        $this->assertSame('07:31:00', $fresh->jam_masuk);
+        $this->assertSame('07:31', $fresh->checked_in_at->copy()->timezone('Asia/Jakarta')->format('H:i'));
+
+        $matrix = app(AbsensiRekapService::class)->buildMonthlyMatrix(
+            collect([$pegawai]),
+            Carbon::create(2026, 12, 1, 0, 0, 0, 'Asia/Jakarta'),
+            $pengaturan,
+        );
+
+        $this->assertSame(1, $matrix['rows'][0]['summary']['total_terlambat_menit']);
+        $this->assertSame('1m', $matrix['rows'][0]['summary']['total_terlambat_label']);
+        $this->assertSame('-1m', $matrix['rows'][0]['summary']['total_minus_label']);
+        $this->assertSame('8j 29m', $matrix['rows'][0]['summary']['total_kerja_label']);
+    }
 }

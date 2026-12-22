@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Absensi\JenisPengajuanAbsensi;
+use App\Enums\Absensi\StatusPengajuanAbsensi;
 use App\Models\Absensi;
+use App\Models\AbsensiPengajuan;
 use App\Models\AbsensiPengaturan;
 use App\Models\Master\Lokasi;
 use App\Models\Master\Pegawai;
@@ -10,6 +13,9 @@ use App\Models\Role;
 use App\Models\Shift;
 use App\Models\ShiftSchedule;
 use App\Models\User;
+use App\Models\UserFcmToken;
+use App\Notifications\PengingatPresensiNotification;
+use App\Services\Absensi\AbsensiPengajuanService;
 use App\Services\Absensi\AbsensiRekapService;
 use Database\Seeders\LokasiSeeders;
 use Database\Seeders\RoleSeeders;
@@ -17,6 +23,7 @@ use Database\Seeders\ShiftScheduleSeeder;
 use Database\Seeders\ShiftSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Notification;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
@@ -434,5 +441,354 @@ class SatpamShiftScheduleTest extends TestCase
         $this->actingAs($user)
             ->get(route('absensi.pengaturan.shift-satpam.index'))
             ->assertForbidden();
+    }
+
+    public function test_global_office_time_windows_do_not_block_satpam_shift_or_cross_day_attendance(): void
+    {
+        $this->seed([LokasiSeeders::class, ShiftScheduleSeeder::class]);
+
+        $pengaturan = AbsensiPengaturan::current();
+        $pengaturan->update([
+            'batas_awal_masuk' => '07:00:00',
+            'batas_akhir_pulang' => '18:00:00',
+            'wajib_selfie' => false,
+            'wajib_wifi_kantor' => false,
+            'blokir_multi_akun_perangkat' => false,
+        ]);
+
+        $lokasi = Lokasi::query()->firstOrFail();
+        $yadi = Pegawai::query()->with('user')->where('nama', 'Pak Yadi')->firstOrFail();
+
+        // Pak Yadi has 24JAM on 2026-12-01 (07:00 -> 07:00 +1 day); check in early at 06:45 (before office batas_awal_masuk 07:00)
+        Carbon::setTestNow(Carbon::parse('2026-12-01 06:45:00', self::TIMEZONE));
+
+        $this->actingAs($yadi->user)->postJson(route('absensi.masuk'), [
+            'latitude' => (float) $lokasi->latitude,
+            'longitude' => (float) $lokasi->longitude,
+            'accuracy' => 10,
+        ])->assertOk()
+            ->assertJsonPath('data.jam_masuk', '06:45');
+
+        // Next morning 2026-12-02 07:05 -> check out cross-day 24JAM shift
+        Carbon::setTestNow(Carbon::parse('2026-12-02 07:05:00', self::TIMEZONE));
+
+        $this->actingAs($yadi->user)->postJson(route('absensi.keluar'), [
+            'latitude' => (float) $lokasi->latitude,
+            'longitude' => (float) $lokasi->longitude,
+            'accuracy' => 10,
+            'kegiatan_harian' => 'Jaga 24 jam area Puskesmas Merdeka.',
+        ])->assertOk()
+            ->assertJsonPath('data.shift_date', '2026-12-01')
+            ->assertJsonPath('data.durasi', '24j 20m');
+
+        // Same evening 2026-12-02 19:00 -> check in MALAM shift, then check out at 23:30 (past office batas_akhir_pulang 18:00)
+        Carbon::setTestNow(Carbon::parse('2026-12-02 19:00:00', self::TIMEZONE));
+
+        $this->actingAs($yadi->user)->postJson(route('absensi.masuk'), [
+            'latitude' => (float) $lokasi->latitude,
+            'longitude' => (float) $lokasi->longitude,
+            'accuracy' => 10,
+        ])->assertOk();
+
+        Carbon::setTestNow(Carbon::parse('2026-12-02 23:30:00', self::TIMEZONE));
+
+        $this->actingAs($yadi->user)->postJson(route('absensi.keluar'), [
+            'latitude' => (float) $lokasi->latitude,
+            'longitude' => (float) $lokasi->longitude,
+            'accuracy' => 10,
+            'kegiatan_harian' => 'Jaga malam dan serah terima kunci.',
+        ])->assertOk()
+            ->assertJsonPath('data.shift_date', '2026-12-02')
+            ->assertJsonPath('data.jam_keluar', '23:30');
+
+        Carbon::setTestNow();
+    }
+
+    public function test_open_cross_day_shift_blocks_new_checkin_until_checked_out_then_allows_next_shift(): void
+    {
+        $this->seed([LokasiSeeders::class, ShiftScheduleSeeder::class]);
+
+        AbsensiPengaturan::current()->update([
+            'wajib_selfie' => false,
+            'wajib_wifi_kantor' => false,
+            'blokir_multi_akun_perangkat' => false,
+        ]);
+
+        $lokasi = Lokasi::query()->firstOrFail();
+        $yadi = Pegawai::query()->with('user')->where('nama', 'Pak Yadi')->firstOrFail();
+
+        // Pak Yadi has 24JAM on 2026-12-01 and MALAM on 2026-12-02
+        Carbon::setTestNow(Carbon::parse('2026-12-01 07:00:00', self::TIMEZONE));
+
+        $this->actingAs($yadi->user)->postJson(route('absensi.masuk'), [
+            'latitude' => (float) $lokasi->latitude,
+            'longitude' => (float) $lokasi->longitude,
+            'accuracy' => 10,
+        ])->assertOk();
+
+        // Next morning 2026-12-02 07:05: attempting check-in before closing yesterday's 24JAM shift must be rejected
+        Carbon::setTestNow(Carbon::parse('2026-12-02 07:05:00', self::TIMEZONE));
+
+        $this->actingAs($yadi->user)->postJson(route('absensi.masuk'), [
+            'latitude' => (float) $lokasi->latitude,
+            'longitude' => (float) $lokasi->longitude,
+            'accuracy' => 10,
+        ])->assertStatus(422);
+
+        // Web dashboard clearly shows active cross-day shift context
+        $this->actingAs($yadi->user)
+            ->get(route('absensi.dashboard'))
+            ->assertOk()
+            ->assertSee('Shift Lintas Hari (24JAM)');
+
+        // Check out yesterday's shift first
+        $this->actingAs($yadi->user)->postJson(route('absensi.keluar'), [
+            'latitude' => (float) $lokasi->latitude,
+            'longitude' => (float) $lokasi->longitude,
+            'accuracy' => 10,
+            'kegiatan_harian' => 'Patroli dan jaga pos keamanan 24 jam.',
+        ])->assertOk()
+            ->assertJsonPath('data.shift_date', '2026-12-01');
+
+        // Now check-in for 2026-12-02 MALAM shift succeeds
+        Carbon::setTestNow(Carbon::parse('2026-12-02 19:00:00', self::TIMEZONE));
+
+        $this->actingAs($yadi->user)->postJson(route('absensi.masuk'), [
+            'latitude' => (float) $lokasi->latitude,
+            'longitude' => (float) $lokasi->longitude,
+            'accuracy' => 10,
+        ])->assertOk()
+            ->assertJsonPath('data.tanggal', '2026-12-02')
+            ->assertJsonPath('data.jam_masuk', '19:00');
+
+        Carbon::setTestNow();
+    }
+
+    public function test_koreksi_keluar_on_24jam_shift_resolves_next_day_checkout_and_full_duration(): void
+    {
+        $this->seed([RoleSeeders::class, ShiftScheduleSeeder::class]);
+
+        $adminRole = Role::query()->where('slug', 'admin')->firstOrFail();
+        $admin = User::factory()->create(['role_id' => $adminRole->id]);
+        $yadi = Pegawai::query()->with('user')->where('nama', 'Pak Yadi')->firstOrFail();
+        $shift24 = Shift::query()->where('kode', '24JAM')->firstOrFail();
+
+        // Pak Yadi has 24JAM on 2026-12-01 (07:00 -> 07:00 +1 day), checked in at 07:00, forgot checkout
+        $absensi = Absensi::query()->create([
+            'user_id' => $yadi->user_id,
+            'pegawai_id' => $yadi->id,
+            'shift_id' => $shift24->id,
+            'tanggal' => '2026-12-01',
+            'shift_date' => '2026-12-01',
+            'jam_masuk' => '07:00:00',
+            'checked_in_at' => Carbon::parse('2026-12-01 07:00:00', self::TIMEZONE)->timezone(config('app.timezone')),
+            'status' => 'Hadir',
+        ]);
+
+        $pengajuan = AbsensiPengajuan::query()->create([
+            'user_id' => $yadi->user_id,
+            'pegawai_id' => $yadi->id,
+            'jenis' => JenisPengajuanAbsensi::KoreksiKeluar,
+            'tanggal_mulai' => '2026-12-01',
+            'tanggal_selesai' => '2026-12-01',
+            'jam_koreksi' => '07:10:00',
+            'alasan' => 'Lupa presensi pulang setelah serah terima shift 24 jam.',
+            'status' => StatusPengajuanAbsensi::Menunggu,
+        ]);
+
+        app(AbsensiPengajuanService::class)->approve($pengajuan, $admin);
+
+        $absensi->refresh();
+
+        $this->assertSame('2026-12-02 07:10:00', $absensi->checked_out_at->copy()->timezone(self::TIMEZONE)->format('Y-m-d H:i:s'));
+        $this->assertSame('24j 10m', $absensi->durasiKerja());
+
+        $rekapService = app(AbsensiRekapService::class);
+        $periodeStart = Carbon::create(2026, 12, 1, 0, 0, 0, self::TIMEZONE);
+        $matrix = $rekapService->buildMonthlyMatrix(collect([$yadi]), $periodeStart, AbsensiPengaturan::current());
+
+        $this->assertFalse($matrix['rows'][0]['cells'][1]['pulang_cepat']);
+        $this->assertSame(0, $matrix['rows'][0]['cells'][1]['menit_pulang_cepat']);
+        $this->assertSame(1450, $matrix['rows'][0]['cells'][1]['durasi_menit']);
+    }
+
+    public function test_update_master_shifts_automatically_syncs_is_cross_day_flag(): void
+    {
+        $this->seed([RoleSeeders::class, ShiftSeeder::class]);
+
+        $adminRole = Role::query()->where('slug', 'admin')->firstOrFail();
+        $admin = User::factory()->create(['role_id' => $adminRole->id]);
+        $pagiShift = Shift::query()->where('kode', 'PAGI')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->put(route('admin.absensi.pengaturan.shift-satpam.master.update'), [
+                'shifts' => [
+                    $pagiShift->id => [
+                        'nama' => 'Shift Malam Alternatif',
+                        'jam_mulai' => '22:00',
+                        'jam_selesai' => '06:00',
+                        'durasi_jam' => 8,
+                        'toleransi_terlambat_menit' => 15,
+                        'batas_cutoff_pulang' => '11:00',
+                    ],
+                ],
+            ])
+            ->assertRedirect();
+
+        $pagiShift->refresh();
+        $this->assertTrue($pagiShift->is_cross_day);
+        $this->assertSame('11:00:00', $pagiShift->batas_cutoff_pulang);
+    }
+
+    public function test_presensi_reminder_command_respects_satpam_off_and_cross_day_shifts(): void
+    {
+        Notification::fake();
+        $this->seed(ShiftScheduleSeeder::class);
+
+        $herdi = Pegawai::query()->with('user')->where('nama', 'Pak Herdi')->firstOrFail();
+        $yadi = Pegawai::query()->with('user')->where('nama', 'Pak Yadi')->firstOrFail();
+        $shift24 = Shift::query()->where('kode', '24JAM')->firstOrFail();
+
+        UserFcmToken::query()->create(['user_id' => $herdi->user_id, 'token' => 'token-herdi']);
+        UserFcmToken::query()->create(['user_id' => $yadi->user_id, 'token' => 'token-yadi']);
+
+        // 2026-12-01: Pak Herdi is OFF, Pak Yadi is 24JAM
+        Carbon::setTestNow(Carbon::parse('2026-12-01 06:50:00', self::TIMEZONE));
+
+        $this->artisan('absensi:send-reminders', ['tipe' => 'presensi_masuk'])
+            ->assertSuccessful();
+
+        Notification::assertNotSentTo($herdi->user, PengingatPresensiNotification::class);
+        Notification::assertSentTo($yadi->user, PengingatPresensiNotification::class);
+
+        // Pak Yadi clocks in for 24JAM on 2026-12-01; next morning 2026-12-02 07:00 he should receive presensi_keluar reminder
+        Absensi::query()->create([
+            'user_id' => $yadi->user_id,
+            'pegawai_id' => $yadi->id,
+            'shift_id' => $shift24->id,
+            'tanggal' => '2026-12-01',
+            'shift_date' => '2026-12-01',
+            'jam_masuk' => '07:00:00',
+            'checked_in_at' => Carbon::parse('2026-12-01 07:00:00', self::TIMEZONE)->timezone(config('app.timezone')),
+            'status' => 'Hadir',
+        ]);
+
+        Notification::fake();
+        Carbon::setTestNow(Carbon::parse('2026-12-02 07:00:00', self::TIMEZONE));
+
+        $this->artisan('absensi:send-reminders', [
+            'tipe' => 'presensi_keluar',
+            '--pulang-before' => '07:30',
+        ])->assertSuccessful();
+
+        Notification::assertSentTo($yadi->user, PengingatPresensiNotification::class);
+
+        Carbon::setTestNow();
+    }
+
+    public function test_checkin_after_midnight_binds_to_active_yesterday_malam_shift_and_allows_checkout(): void
+    {
+        $this->seed([LokasiSeeders::class, ShiftScheduleSeeder::class]);
+
+        AbsensiPengaturan::current()->update([
+            'wajib_selfie' => false,
+            'wajib_wifi_kantor' => false,
+            'blokir_multi_akun_perangkat' => false,
+        ]);
+
+        $lokasi = Lokasi::query()->firstOrFail();
+        $yadi = Pegawai::query()->with('user')->where('nama', 'Pak Yadi')->firstOrFail();
+        $malamShift = Shift::query()->where('kode', 'MALAM')->firstOrFail();
+
+        // Pak Yadi has MALAM on 2026-12-02 (19:00 -> 07:00 Dec 3) and OFF on 2026-12-03.
+        // Checking in at 00:05 on 2026-12-03 must bind to 2026-12-02 MALAM shift instead of being blocked by Dec 3 OFF.
+        Carbon::setTestNow(Carbon::parse('2026-12-03 00:05:00', self::TIMEZONE));
+
+        $this->actingAs($yadi->user)->postJson(route('absensi.masuk'), [
+            'latitude' => (float) $lokasi->latitude,
+            'longitude' => (float) $lokasi->longitude,
+            'accuracy' => 10,
+        ])->assertOk()
+            ->assertJsonPath('data.shift_date', '2026-12-02')
+            ->assertJsonPath('data.jam_masuk', '00:05');
+
+        $record = Absensi::query()
+            ->where('user_id', $yadi->user_id)
+            ->whereDate('tanggal', '2026-12-02')
+            ->firstOrFail();
+
+        $this->assertSame($malamShift->id, $record->shift_id);
+
+        // Dashboard immediately enters check-out mode for the active cross-day shift
+        $this->actingAs($yadi->user)
+            ->get(route('absensi.dashboard'))
+            ->assertOk()
+            ->assertSee('Shift Lintas Hari (MALAM)')
+            ->assertSee('Absen Keluar');
+
+        // Morning check-out at 07:05 closes the 2026-12-02 shift
+        Carbon::setTestNow(Carbon::parse('2026-12-03 07:05:00', self::TIMEZONE));
+
+        $this->actingAs($yadi->user)->postJson(route('absensi.keluar'), [
+            'latitude' => (float) $lokasi->latitude,
+            'longitude' => (float) $lokasi->longitude,
+            'accuracy' => 10,
+            'kegiatan_harian' => 'Patroli malam hingga pagi dan serah terima shift.',
+        ])->assertOk()
+            ->assertJsonPath('data.shift_date', '2026-12-02')
+            ->assertJsonPath('data.durasi', '7j 0m');
+
+        Carbon::setTestNow();
+    }
+
+    public function test_open_cross_day_record_with_missing_shift_id_or_mismatched_shift_date_still_resolves_for_checkout(): void
+    {
+        $this->seed([LokasiSeeders::class, ShiftScheduleSeeder::class]);
+
+        AbsensiPengaturan::current()->update([
+            'wajib_selfie' => false,
+            'wajib_wifi_kantor' => false,
+            'blokir_multi_akun_perangkat' => false,
+        ]);
+
+        $lokasi = Lokasi::query()->firstOrFail();
+        $yadi = Pegawai::query()->with('user')->where('nama', 'Pak Yadi')->firstOrFail();
+        $malamShift = Shift::query()->where('kode', 'MALAM')->firstOrFail();
+
+        // Simulate a record with tanggal = 2026-12-02, shift_id = null, and mismatched shift_date = 2026-12-03
+        $record = Absensi::query()->create([
+            'user_id' => $yadi->user_id,
+            'pegawai_id' => $yadi->id,
+            'shift_id' => null,
+            'tanggal' => '2026-12-02',
+            'shift_date' => '2026-12-03',
+            'jam_masuk' => '23:59:00',
+            'checked_in_at' => Carbon::parse('2026-12-02 23:59:00', self::TIMEZONE)->timezone(config('app.timezone')),
+            'status' => 'Hadir',
+        ]);
+
+        Carbon::setTestNow(Carbon::parse('2026-12-03 00:05:00', self::TIMEZONE));
+
+        // Dashboard shows Absen Keluar instead of new Absen Masuk
+        $this->actingAs($yadi->user)
+            ->get(route('absensi.dashboard'))
+            ->assertOk()
+            ->assertSee('Shift Lintas Hari (MALAM)')
+            ->assertSee('Absen Keluar');
+
+        // Check-out succeeds and repairs shift_id & shift_date on the record
+        $this->actingAs($yadi->user)->postJson(route('absensi.keluar'), [
+            'latitude' => (float) $lokasi->latitude,
+            'longitude' => (float) $lokasi->longitude,
+            'accuracy' => 10,
+            'kegiatan_harian' => 'Pengamanan area Puskesmas saat pergantian hari.',
+        ])->assertOk()
+            ->assertJsonPath('data.shift_date', '2026-12-02');
+
+        $record->refresh();
+        $this->assertSame($malamShift->id, $record->shift_id);
+        $this->assertSame('2026-12-02', $record->shift_date->toDateString());
+
+        Carbon::setTestNow();
     }
 }

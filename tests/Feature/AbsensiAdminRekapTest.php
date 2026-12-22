@@ -9,6 +9,7 @@ use App\Models\Master\Pegawai;
 use App\Models\Master\Unit;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Absensi\AbsensiRekapService;
 use Database\Seeders\LokasiSeeders;
 use Database\Seeders\RoleSeeders;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -442,6 +443,117 @@ class AbsensiAdminRekapTest extends TestCase
         $personalTotalRow = $this->mapPersonalXlsxRow($personalParsed['rows'], 37);
         $this->assertSame('SUM(M6:M36)', $personalTotalRow['Minus (Menit)']['formula']);
         $this->assertSame('185', $personalTotalRow['Minus (Menit)']['value']);
+    }
+
+    public function test_check_in_lateness_ignores_seconds(): void
+    {
+        $this->seed([RoleSeeders::class, LokasiSeeders::class]);
+        $pegawaiRole = Role::query()->where('slug', 'pegawai')->firstOrFail();
+        $user = User::factory()->create(['role_id' => $pegawaiRole->id]);
+        $pegawai = Pegawai::create([
+            'user_id' => $user->id,
+            'nama' => 'dr. Uji Telat Tanpa Detik',
+            'shift_tim' => 'A',
+        ]);
+
+        $pengaturan = AbsensiPengaturan::current();
+        $pengaturan->update([
+            'jam_masuk' => '07:30:00',
+            'jam_pulang_senin_kamis' => '16:00:00',
+            'toleransi_terlambat_menit' => 0,
+        ]);
+
+        // 07:30:01 WIB on Thursday 2026-12-03 with 0 tolerance -> on time (seconds ignored)
+        $this->travelTo(Carbon::create(2026, 12, 3, 7, 30, 1, 'Asia/Jakarta')->utc());
+
+        $this->actingAs($user)
+            ->postJson(route('pegawai.absensi.masuk'), [
+                'latitude' => -6.5901240,
+                'longitude' => 106.7889410,
+                'accuracy' => 10.0,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.terlambat', false)
+            ->assertJsonPath('data.jam_masuk', '07:30');
+
+        // 07:30:59 WIB on Monday 2026-12-07 -> still on time; 07:31:00 on Tuesday 2026-12-08 -> late
+        Absensi::create([
+            'user_id' => $user->id,
+            'pegawai_id' => $pegawai->id,
+            'tanggal' => '2026-12-07',
+            'jam_masuk' => '07:30:59',
+            'checked_in_at' => Carbon::create(2026, 12, 7, 7, 30, 59, 'Asia/Jakarta')->utc(),
+            'status' => 'Hadir',
+        ]);
+
+        Absensi::create([
+            'user_id' => $user->id,
+            'pegawai_id' => $pegawai->id,
+            'tanggal' => '2026-12-08',
+            'jam_masuk' => '07:31:00',
+            'checked_in_at' => Carbon::create(2026, 12, 8, 7, 31, 0, 'Asia/Jakarta')->utc(),
+            'status' => 'Hadir',
+        ]);
+
+        $rekapService = app(AbsensiRekapService::class);
+        $periodeStart = Carbon::create(2026, 12, 1, 0, 0, 0, 'Asia/Jakarta');
+        $matrix = $rekapService->buildMonthlyMatrix(collect([$pegawai]), $periodeStart, $pengaturan);
+        $personal = $rekapService->buildPersonalDailyRecap($user, $pegawai, $periodeStart, $pengaturan);
+
+        $this->assertFalse($matrix['rows'][0]['cells'][3]['terlambat']);
+        $this->assertFalse($personal['days'][2]['terlambat']);
+
+        $this->assertFalse($matrix['rows'][0]['cells'][7]['terlambat']);
+        $this->assertFalse($personal['days'][6]['terlambat']);
+
+        $this->assertTrue($matrix['rows'][0]['cells'][8]['terlambat']);
+        $this->assertSame(1, $matrix['rows'][0]['cells'][8]['menit_terlambat']);
+        $this->assertTrue($personal['days'][7]['terlambat']);
+    }
+
+    public function test_rekap_uses_jam_masuk_and_jam_keluar_when_timestamps_are_out_of_sync(): void
+    {
+        $this->seed(RoleSeeders::class);
+        $pegawaiRole = Role::query()->where('slug', 'pegawai')->firstOrFail();
+        $user = User::factory()->create(['role_id' => $pegawaiRole->id]);
+        $pegawai = Pegawai::create([
+            'user_id' => $user->id,
+            'nama' => 'Perawat Sinkronisasi',
+            'shift_tim' => 'A',
+        ]);
+
+        $pengaturan = AbsensiPengaturan::current();
+        $pengaturan->update([
+            'jam_masuk' => '07:30:00',
+            'jam_pulang_senin_kamis' => '16:00:00',
+            'toleransi_terlambat_menit' => 0,
+        ]);
+
+        // jam_masuk = 07:31:00 while stale checked_in_at is still 07:30:00
+        Absensi::create([
+            'user_id' => $user->id,
+            'pegawai_id' => $pegawai->id,
+            'tanggal' => '2026-12-03',
+            'jam_masuk' => '07:31:00',
+            'checked_in_at' => Carbon::create(2026, 12, 3, 7, 30, 0, 'Asia/Jakarta')->utc(),
+            'jam_keluar' => '16:00:00',
+            'checked_out_at' => Carbon::create(2026, 12, 3, 16, 0, 0, 'Asia/Jakarta')->utc(),
+            'status' => 'Hadir',
+        ]);
+
+        $rekapService = app(AbsensiRekapService::class);
+        $periodeStart = Carbon::create(2026, 12, 1, 0, 0, 0, 'Asia/Jakarta');
+        $matrix = $rekapService->buildMonthlyMatrix(collect([$pegawai]), $periodeStart, $pengaturan);
+        $row = $matrix['rows'][0];
+
+        $this->assertTrue($row['cells'][3]['terlambat']);
+        $this->assertSame(1, $row['cells'][3]['menit_terlambat']);
+        $this->assertSame(1, $row['cells'][3]['minus_menit']);
+        $this->assertSame(509, $row['cells'][3]['durasi_menit']);
+        $this->assertSame('8j 29m', $row['summary']['total_kerja_label']);
+        $this->assertSame('1m', $row['summary']['total_terlambat_label']);
+        $this->assertSame('-1m', $row['summary']['total_minus_label']);
+        $this->assertSame(1, $row['summary']['total_minus_menit']);
     }
 
     public function test_programmer_cannot_access_absensi_pengaturan_or_audit(): void
