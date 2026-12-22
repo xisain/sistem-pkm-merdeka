@@ -134,12 +134,19 @@ class AbsensiShiftController extends Controller
                 ];
 
                 if (! $shift->is_off) {
-                    $updateData['jam_mulai'] = filled($data['jam_mulai'] ?? null) ? $data['jam_mulai'].':00' : $shift->jam_mulai;
-                    $updateData['jam_selesai'] = filled($data['jam_selesai'] ?? null) ? $data['jam_selesai'].':00' : $shift->jam_selesai;
+                    $jamMulai = filled($data['jam_mulai'] ?? null) ? $data['jam_mulai'].':00' : (string) $shift->jam_mulai;
+                    $jamSelesai = filled($data['jam_selesai'] ?? null) ? $data['jam_selesai'].':00' : (string) $shift->jam_selesai;
+                    $isCrossDay = $jamSelesai <= $jamMulai;
+
+                    $updateData['jam_mulai'] = $jamMulai;
+                    $updateData['jam_selesai'] = $jamSelesai;
+                    $updateData['is_cross_day'] = $isCrossDay;
                     $updateData['durasi_jam'] = (int) $data['durasi_jam'];
                     $updateData['toleransi_terlambat_menit'] = (int) $data['toleransi_terlambat_menit'];
-                    $updateData['batas_cutoff_pulang'] = $shift->is_cross_day
-                        ? (filled($data['batas_cutoff_pulang'] ?? null) ? $data['batas_cutoff_pulang'].':00' : '12:00:00')
+                    $updateData['batas_cutoff_pulang'] = $isCrossDay
+                        ? (filled($data['batas_cutoff_pulang'] ?? null)
+                            ? $data['batas_cutoff_pulang'].':00'
+                            : ($shift->batas_cutoff_pulang ?? '12:00:00'))
                         : null;
                 }
 

@@ -114,11 +114,18 @@ class Absensi extends Model
     public function durasiKerjaMenit(): ?int
     {
         if ($this->checked_in_at !== null && $this->checked_out_at !== null) {
-            if ($this->checked_out_at->lessThan($this->checked_in_at)) {
-                return null;
-            }
+            $checkedInWib = $this->checked_in_at->copy()->timezone('Asia/Jakarta');
+            $checkedOutWib = $this->checked_out_at->copy()->timezone('Asia/Jakarta');
+            $inMatches = $this->jam_masuk === null || $checkedInWib->format('H:i') === substr((string) $this->jam_masuk, 0, 5);
+            $outMatches = $this->jam_keluar === null || $checkedOutWib->format('H:i') === substr((string) $this->jam_keluar, 0, 5);
 
-            return (int) $this->checked_in_at->diffInMinutes($this->checked_out_at);
+            if ($inMatches && $outMatches) {
+                if ($this->checked_out_at->lessThan($this->checked_in_at)) {
+                    return null;
+                }
+
+                return (int) $this->checked_in_at->diffInMinutes($this->checked_out_at);
+            }
         }
 
         if ($this->jam_masuk === null || $this->jam_keluar === null) {
@@ -131,6 +138,10 @@ class Absensi extends Model
 
         $start = Carbon::parse("{$dateStr} {$this->jam_masuk}");
         $end = Carbon::parse("{$dateStr} {$this->jam_keluar}");
+
+        if ($end->lessThanOrEqualTo($start) && $this->relationLoaded('shift') && $this->shift?->is_cross_day) {
+            $end->addDay();
+        }
 
         if ($end->lessThan($start)) {
             return null;
