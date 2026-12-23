@@ -28,7 +28,7 @@
                         :aria-selected="(activeIndikatorIndex === {{ $index }}).toString()"
                         @click="activeIndikatorIndex = {{ $index }}"
                         :class="activeIndikatorIndex === {{ $index }}
-                            ? 'bg-ttdk-brand-800 text-white border-ttdk-brand-800'
+                            ? 'bg-ttdk-brand-700 text-white border-ttdk-brand-700'
                             : 'bg-white text-ttdk-neutral-800 border-ttdk-neutral-200'"
                         class="min-h-11 px-3.5 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 shrink-0 tabular-nums transition-colors"
                     >
@@ -61,7 +61,7 @@
                         :aria-selected="(activeIndikatorIndex === {{ $index }}).toString()"
                         @click="activeIndikatorIndex = {{ $index }}"
                         :class="activeIndikatorIndex === {{ $index }}
-                            ? 'bg-ttdk-brand-800 text-white border-ttdk-brand-800'
+                            ? 'bg-ttdk-brand-700 text-white border-ttdk-brand-700'
                             : 'bg-white text-ttdk-neutral-800 border-transparent hover:border-ttdk-neutral-200'"
                         class="w-full min-h-12 px-3 py-2.5 rounded-xl border text-left flex items-start gap-2.5 transition-colors"
                     >
@@ -115,7 +115,7 @@
                     <div class="px-5 sm:px-7 py-5 bg-ttdk-neutral-50/80 border-b border-ttdk-neutral-200 space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div class="flex flex-wrap items-center gap-2">
-                                <span class="inline-flex items-center rounded-lg bg-ttdk-brand-800 px-2.5 py-1 font-mono text-xs font-bold text-white tabular-nums">
+                                <span class="inline-flex items-center rounded-lg bg-ttdk-brand-700 px-2.5 py-1 font-mono text-xs font-bold text-white tabular-nums">
                                     {{ $indikator->kode }}
                                 </span>
                                 <span class="text-xs font-bold text-ttdk-neutral-700">
@@ -325,7 +325,7 @@
                                                 <button
                                                     type="button"
                                                     @click="appendPreset({{ $index }}, 'kendala', @js($presetKendala))"
-                                                    class="min-h-9 px-2.5 py-1 rounded-lg border border-ttdk-neutral-200 bg-ttdk-neutral-50 hover:border-ttdk-brand-700 hover:text-ttdk-brand-700 text-[11px] font-semibold text-ttdk-neutral-700 transition-colors"
+                                                    class="min-h-11 px-3 py-2 rounded-xl border border-ttdk-neutral-200 bg-ttdk-neutral-50 hover:border-ttdk-brand-700 hover:text-ttdk-brand-700 text-xs font-semibold text-ttdk-neutral-700 transition-colors"
                                                 >
                                                     + {{ $presetKendala }}
                                                 </button>
@@ -360,7 +360,7 @@
                                                 <button
                                                     type="button"
                                                     @click="appendPreset({{ $index }}, 'rencana_tindak_lanjut', @js($presetRtl))"
-                                                    class="min-h-9 px-2.5 py-1 rounded-lg border border-ttdk-neutral-200 bg-ttdk-neutral-50 hover:border-ttdk-brand-700 hover:text-ttdk-brand-700 text-[11px] font-semibold text-ttdk-neutral-700 transition-colors"
+                                                    class="min-h-11 px-3 py-2 rounded-xl border border-ttdk-neutral-200 bg-ttdk-neutral-50 hover:border-ttdk-brand-700 hover:text-ttdk-brand-700 text-xs font-semibold text-ttdk-neutral-700 transition-colors"
                                                 >
                                                     + {{ $presetRtl }}
                                                 </button>

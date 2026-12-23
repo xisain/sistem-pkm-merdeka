@@ -73,6 +73,9 @@
                 if (q === '') return true;
                 return (item.kode + ' ' + item.nama_indikator + ' ' + item.klaster_nama).toLowerCase().includes(q);
             },
+            visibleInKlaster(klasterNama) {
+                return this.targets.filter((item, idx) => item.klaster_nama === klasterNama && this.matchesFilter(idx)).length;
+            },
             get visibleCount() {
                 return this.targets.filter((_, idx) => this.matchesFilter(idx)).length;
             },
@@ -115,73 +118,47 @@
     >
         @include('spm.partials.nav', ['routePrefix' => $routePrefix, 'active' => 'target'])
 
-        {{-- Executive Hero Band --}}
-        <section class="spm-hero space-y-5" aria-live="polite">
-            <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pb-5 border-b border-white/15">
-                <div class="space-y-1.5">
+        {{-- Header Ringkas --}}
+        <header class="flex flex-col xl:flex-row xl:items-end justify-between gap-4" aria-live="polite">
+            <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                    <h1 class="text-xl sm:text-2xl font-bold text-ttdk-black tracking-tight">
+                        Target Sasaran Tahunan SPM
+                    </h1>
                     @if (! $canEditTarget)
-                        <span class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-0.5 text-xs font-bold text-white">
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-ttdk-brand-subtle px-2.5 py-0.5 text-xs font-bold text-ttdk-brand-800">
                             <i class="fa-solid fa-eye text-[10px]" aria-hidden="true"></i>
                             <span>Mode Baca Saja</span>
                         </span>
                     @endif
-                    <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-                        Target Sasaran Tahunan SPM
-                    </h1>
-                    <p class="text-sm text-ttdk-brand-100 max-w-2xl">
-                        Tetapkan perkiraan jumlah sasaran selama 1 tahun penuh (<strong class="text-white tabular-nums">{{ $tahun }}</strong>). Perkiraan rata-rata per bulan muncul otomatis di setiap baris agar mudah dicek kewajarannya.
-                    </p>
                 </div>
-
-                <div class="flex flex-wrap items-center gap-2.5">
-                    <form method="GET" action="{{ route("{$routePrefix}.target.index") }}" class="flex items-center gap-2">
-                        <label for="filter_tahun" class="sr-only">Tahun Sasaran</label>
-                        <select id="filter_tahun" name="tahun" class="spm-hero-select tabular-nums">
-                            @foreach ($yearOptions as $yearOption)
-                                <option value="{{ $yearOption }}" @selected((int) $yearOption === (int) $tahun)>
-                                    Tahun {{ $yearOption }}
-                                </option>
-                            @endforeach
-                        </select>
-                        <button type="submit" class="spm-hero-control">Tampilkan</button>
-                    </form>
-
-                    @if ($canEditTarget)
-                        <button
-                            type="button"
-                            @click="openCopyModal()"
-                            class="min-h-11 px-4 py-2 rounded-xl bg-white text-ttdk-brand-900 hover:bg-ttdk-brand-100 text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors"
-                        >
-                            <i class="fa-solid fa-copy text-xs shrink-0" aria-hidden="true"></i>
-                            <span>Salin Target dari Tahun Sebelumnya</span>
-                        </button>
+                <p class="text-xs sm:text-sm text-ttdk-neutral-600 tabular-nums">
+                    Tetapkan perkiraan sasaran 1 tahun penuh (<strong class="text-ttdk-black">{{ $tahun }}</strong>).
+                    @if ($indikatorList->isNotEmpty())
+                        Bertarget: <strong class="text-ttdk-brand-700" x-text="targetedCount"></strong>/{{ $indikatorList->count() }} indikator | Total sasaran: <strong class="text-ttdk-black" x-text="totalSasaran.toLocaleString('id-ID')"></strong>.
                     @endif
-                </div>
+                </p>
             </div>
 
-            @if ($indikatorList->isNotEmpty())
-                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
-                    <div class="md:col-span-8 space-y-1.5">
-                        <div class="flex items-center justify-between text-xs font-semibold text-ttdk-brand-100 tabular-nums">
-                            <span>Kelengkapan Target Tahun {{ $tahun }}</span>
-                            <span class="text-white font-bold">
-                                <span x-text="targetedCount"></span> dari {{ $indikatorList->count() }} indikator bertarget (<span x-text="completionPercent"></span>%)
-                            </span>
-                        </div>
-                        <div class="h-2.5 w-full rounded-full bg-white/15 overflow-hidden">
-                            <div class="h-full rounded-full bg-ttdk-brand-300 transition-all" :style="'width: ' + completionPercent + '%'"></div>
-                        </div>
-                    </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <form method="GET" action="{{ route("{$routePrefix}.target.index") }}" class="flex items-center gap-2">
+                    <label for="filter_tahun" class="sr-only">Tahun Sasaran</label>
+                    <select id="filter_tahun" name="tahun" class="spm-select tabular-nums">
+                        @foreach ($yearOptions as $yearOption)
+                            <option value="{{ $yearOption }}" @selected((int) $yearOption === (int) $tahun)>Tahun {{ $yearOption }}</option>
+                        @endforeach
+                    </select>
+                    <button type="submit" class="spm-btn-secondary">Tampilkan</button>
+                </form>
 
-                    <div class="md:col-span-4 flex items-center justify-between md:justify-end gap-4 text-xs tabular-nums">
-                        <div class="text-left md:text-right">
-                            <span class="block text-ttdk-brand-200">Total Sasaran Setahun</span>
-                            <strong class="text-lg font-extrabold text-white" x-text="totalSasaran.toLocaleString('id-ID')"></strong>
-                        </div>
-                    </div>
-                </div>
-            @endif
-        </section>
+                @if ($canEditTarget)
+                    <button type="button" @click="openCopyModal()" class="spm-btn-subtle">
+                        <i class="fa-solid fa-copy text-xs shrink-0" aria-hidden="true"></i>
+                        <span>Salin Target dari Tahun Sebelumnya</span>
+                    </button>
+                @endif
+            </div>
+        </header>
 
         @include('components.flash-alerts')
 
@@ -217,7 +194,7 @@
                         type="button"
                         @click="statusFilter = 'all'"
                         :aria-pressed="(statusFilter === 'all').toString()"
-                        :class="statusFilter === 'all' ? 'bg-ttdk-brand-800 text-white border-ttdk-brand-800' : 'bg-white text-ttdk-neutral-800 border-ttdk-neutral-200 hover:border-ttdk-brand-700'"
+                        :class="statusFilter === 'all' ? 'bg-ttdk-brand-700 text-white border-ttdk-brand-700' : 'bg-white text-ttdk-neutral-800 border-ttdk-neutral-200 hover:border-ttdk-brand-700'"
                         class="min-h-11 px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-colors"
                     >
                         Semua ({{ $indikatorList->count() }})
@@ -226,7 +203,7 @@
                         type="button"
                         @click="statusFilter = 'zero'"
                         :aria-pressed="(statusFilter === 'zero').toString()"
-                        :class="statusFilter === 'zero' ? 'bg-ttdk-brand-800 text-white border-ttdk-brand-800' : 'bg-white text-ttdk-neutral-800 border-ttdk-neutral-200 hover:border-ttdk-brand-700'"
+                        :class="statusFilter === 'zero' ? 'bg-ttdk-brand-700 text-white border-ttdk-brand-700' : 'bg-white text-ttdk-neutral-800 border-ttdk-neutral-200 hover:border-ttdk-brand-700'"
                         class="min-h-11 px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-colors tabular-nums"
                     >
                         Masih Nol (<span x-text="totalIndicators - targetedCount">0</span>)
@@ -235,7 +212,7 @@
                         type="button"
                         @click="statusFilter = 'filled'"
                         :aria-pressed="(statusFilter === 'filled').toString()"
-                        :class="statusFilter === 'filled' ? 'bg-ttdk-brand-800 text-white border-ttdk-brand-800' : 'bg-white text-ttdk-neutral-800 border-ttdk-neutral-200 hover:border-ttdk-brand-700'"
+                        :class="statusFilter === 'filled' ? 'bg-ttdk-brand-700 text-white border-ttdk-brand-700' : 'bg-white text-ttdk-neutral-800 border-ttdk-neutral-200 hover:border-ttdk-brand-700'"
                         class="min-h-11 px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-colors tabular-nums"
                     >
                         Sudah Bertarget (<span x-text="targetedCount">0</span>)
@@ -259,13 +236,16 @@
 
                 {{-- Kelompok Target per Klaster ILP --}}
                 @foreach ($groupedTargetRows as $klasterNama => $entries)
-                    <section x-show="visibleCount > 0" class="spm-surface overflow-hidden">
+                    <section x-show="visibleInKlaster(@js($klasterNama)) > 0" class="spm-surface overflow-hidden">
                         <div class="px-5 py-3.5 bg-ttdk-brand-subtle/40 border-b border-ttdk-neutral-200 flex items-center justify-between gap-2">
                             <div class="flex items-center gap-2">
                                 <i class="fa-solid fa-sitemap text-xs text-ttdk-brand-700" aria-hidden="true"></i>
                                 <h2 class="text-sm font-bold text-ttdk-brand-900">{{ $klasterNama }}</h2>
                             </div>
-                            <span class="text-xs font-bold text-ttdk-brand-800 tabular-nums">{{ $entries->count() }} indikator</span>
+                            <span
+                                class="text-xs font-bold text-ttdk-brand-800 tabular-nums"
+                                x-text="visibleInKlaster(@js($klasterNama)) + ' indikator'"
+                            >{{ $entries->count() }} indikator</span>
                         </div>
 
                         <div class="divide-y divide-ttdk-neutral-100">
@@ -383,7 +363,8 @@
                         </p>
                         <button
                             type="submit"
-                            class="w-full sm:w-auto min-h-11 px-5 py-2.5 rounded-xl bg-ttdk-brand-800 hover:bg-ttdk-brand-900 text-sm font-bold text-white inline-flex items-center justify-center gap-2 transition-colors shrink-0"
+                            x-show="!hasUnsavedChanges"
+                            class="w-full sm:w-auto spm-btn-primary shrink-0"
                         >
                             <i class="fa-solid fa-floppy-disk text-xs shrink-0" aria-hidden="true"></i>
                             <span>Simpan Target Tahunan {{ $tahun }}</span>
@@ -405,7 +386,7 @@
                 x-show="hasUnsavedChanges"
                 x-cloak
                 role="status"
-                class="fixed bottom-4 left-3 right-3 sm:left-auto sm:right-6 sm:max-w-lg z-30 rounded-2xl border-2 border-ttdk-brand-800 bg-white shadow-ttdk-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                class="fixed bottom-4 left-3 right-3 sm:left-auto sm:right-6 sm:max-w-lg z-30 rounded-2xl border-2 border-ttdk-brand-700 bg-white shadow-ttdk-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
             >
                 <div class="flex items-center gap-2.5">
                     <span class="w-2.5 h-2.5 rounded-full bg-ttdk-warning-500 shrink-0" aria-hidden="true"></span>
@@ -414,10 +395,10 @@
                 <button
                     type="button"
                     @click="submitTargetForm()"
-                    class="min-h-11 px-4 py-2 rounded-xl bg-ttdk-brand-800 hover:bg-ttdk-brand-900 text-xs sm:text-sm font-bold text-white inline-flex items-center justify-center gap-2 shrink-0 transition-colors"
+                    class="spm-btn-primary text-xs sm:text-sm shrink-0"
                 >
                     <i class="fa-solid fa-floppy-disk text-xs" aria-hidden="true"></i>
-                    <span>Simpan Sekarang</span>
+                    <span>Simpan Target Tahunan {{ $tahun }}</span>
                 </button>
             </div>
         @endif
@@ -478,8 +459,8 @@
                         </div>
 
                         <div class="pt-3 border-t border-ttdk-neutral-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
-                            <button type="button" @click="closeCopyModal()" class="min-h-11 px-4 py-2.5 rounded-xl border border-ttdk-neutral-200 bg-white text-sm font-semibold text-ttdk-neutral-800 hover:bg-ttdk-neutral-50">Batal</button>
-                            <button type="submit" class="min-h-11 px-5 py-2.5 rounded-xl bg-ttdk-brand-800 hover:bg-ttdk-brand-900 text-sm font-bold text-white inline-flex items-center justify-center gap-2">
+                            <button type="button" @click="closeCopyModal()" class="spm-btn-secondary">Batal</button>
+                            <button type="submit" class="spm-btn-primary">
                                 <i class="fa-solid fa-copy text-xs shrink-0" aria-hidden="true"></i>
                                 <span>Salin Target</span>
                             </button>

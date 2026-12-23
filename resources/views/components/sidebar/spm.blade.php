@@ -35,7 +35,7 @@
 
     $spmItems = [
         [
-            'label' => 'Dashboard SPM',
+            'label' => 'Dashboard',
             'icon' => 'fa-gauge-high',
             'href' => $resolveSpmRoute('dashboard'),
             'active' => request()->routeIs('spm.dashboard', '*.spm.dashboard'),
@@ -53,7 +53,7 @@
 
     if ($canOperateSpm) {
         $spmItems[] = [
-            'label' => 'Target Sasaran',
+            'label' => 'Target Tahunan',
             'icon' => 'fa-bullseye',
             'href' => $resolveSpmRoute('target.index'),
             'active' => request()->routeIs('spm.target.*', '*.spm.target.*'),
@@ -92,7 +92,7 @@
 
     if ($user?->hasRole('admin', 'kapus', 'kepala_tu')) {
         $spmItems[] = [
-            'label' => 'Audit Log SPM',
+            'label' => 'Audit Log',
             'icon' => 'fa-clock-rotate-left',
             'href' => $resolveSpmRoute('audit.index'),
             'active' => request()->routeIs('spm.audit.*', '*.spm.audit.*'),

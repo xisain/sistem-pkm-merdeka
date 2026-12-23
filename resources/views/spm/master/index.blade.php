@@ -13,6 +13,12 @@
         $missingPjCount = $indikatorList->whereNull('pj_user_id')->count();
         $totalCount = $indikatorList->count();
         $groupedMaster = $indikatorList->groupBy(fn ($item): string => $item->unit?->nama_unit ?? 'Belum Dipetakan ke Klaster ILP');
+        $itemsMeta = $indikatorList->map(fn ($item): array => [
+            'klaster' => $item->unit?->nama_unit ?? 'Belum Dipetakan ke Klaster ILP',
+            'is_active' => (bool) $item->is_active,
+            'has_pj' => $item->pj_user_id !== null,
+            'search' => mb_strtolower($item->kode . ' ' . $item->nama_indikator . ' ' . ($item->unit?->nama_unit ?? '') . ' ' . ($item->pjUser?->name ?? '')),
+        ])->values()->all();
 
         $oldIndikatorId = old('indikator_id');
         $reopenIndikator = $errors->any() && $oldIndikatorId
@@ -49,6 +55,7 @@
             form: @js($initialForm),
             searchQuery: '',
             quickFilter: 'all',
+            itemsMeta: @js($itemsMeta),
             matchesItem(isActive, hasPj, text) {
                 if (this.quickFilter === 'active' && !isActive) return false;
                 if (this.quickFilter === 'inactive' && isActive) return false;
@@ -56,6 +63,16 @@
                 const q = this.searchQuery.trim().toLowerCase();
                 if (q === '') return true;
                 return text.toLowerCase().includes(q);
+            },
+            visibleInKlaster(klasterNama) {
+                return this.itemsMeta.filter((item) => item.klaster === klasterNama && this.matchesItem(item.is_active, item.has_pj, item.search)).length;
+            },
+            get totalVisibleCount() {
+                return this.itemsMeta.filter((item) => this.matchesItem(item.is_active, item.has_pj, item.search)).length;
+            },
+            resetFilters() {
+                this.searchQuery = '';
+                this.quickFilter = 'all';
             },
             openEdit(indikator) {
                 this.form = {
@@ -80,48 +97,48 @@
     >
         @include('spm.partials.nav', ['routePrefix' => $routePrefix, 'active' => 'master'])
 
-        {{-- Executive Hero Band --}}
-        <section class="spm-hero space-y-4">
+        {{-- Header Master Indikator --}}
+        <header class="spm-surface p-5 sm:p-6">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div class="space-y-1.5">
                     <div class="flex flex-wrap items-center gap-2">
-                        <span class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-0.5 text-xs font-bold text-white">
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-ttdk-brand-subtle px-3 py-0.5 text-xs font-bold text-ttdk-brand-800">
                             <i class="fa-solid fa-lock text-[10px]" aria-hidden="true"></i>
                             <span>Kode Baku Permenkes Terkunci</span>
                         </span>
                         @if (! $canEditMaster)
-                            <span class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-0.5 text-xs font-bold text-white">
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-ttdk-neutral-100 px-3 py-0.5 text-xs font-bold text-ttdk-neutral-700">
                                 <i class="fa-solid fa-eye text-[10px]" aria-hidden="true"></i>
                                 <span>Mode Baca Saja</span>
                             </span>
                         @endif
                     </div>
-                    <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+                    <h1 class="text-xl sm:text-2xl font-extrabold text-ttdk-black tracking-tight">
                         Master 12 Indikator SPM
                     </h1>
-                    <p class="text-sm text-ttdk-brand-100 max-w-2xl">
+                    <p class="text-sm text-ttdk-neutral-600 max-w-2xl">
                         Atur Klaster ILP pengampu, Penanggung Jawab (PJ), satuan sasaran, dan panduan operasional tiap indikator Puskesmas Merdeka.
                     </p>
                 </div>
 
                 @if ($totalCount > 0)
-                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 tabular-nums shrink-0">
-                        <div class="rounded-2xl bg-white/10 border border-white/15 px-4 py-3">
-                            <p class="text-[11px] font-bold uppercase tracking-wider text-ttdk-brand-200">Aktif</p>
-                            <p class="text-2xl font-extrabold text-white mt-0.5">{{ $activeCount }}/{{ $totalCount }}</p>
+                    <div class="grid grid-cols-3 gap-2.5 tabular-nums shrink-0">
+                        <div class="rounded-xl bg-ttdk-neutral-50 border border-ttdk-neutral-200 px-3.5 py-2.5">
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-ttdk-neutral-600">Aktif</p>
+                            <p class="text-xl font-extrabold text-ttdk-black mt-0.5">{{ $activeCount }}/{{ $totalCount }}</p>
                         </div>
-                        <div class="rounded-2xl bg-white/10 border border-white/15 px-4 py-3">
-                            <p class="text-[11px] font-bold uppercase tracking-wider text-ttdk-brand-200">Sudah Ada PJ</p>
-                            <p class="text-2xl font-extrabold text-white mt-0.5">{{ $totalCount - $missingPjCount }}</p>
+                        <div class="rounded-xl bg-ttdk-neutral-50 border border-ttdk-neutral-200 px-3.5 py-2.5">
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-ttdk-neutral-600">Ada PJ</p>
+                            <p class="text-xl font-extrabold text-ttdk-success-700 mt-0.5">{{ $totalCount - $missingPjCount }}</p>
                         </div>
-                        <div class="col-span-2 sm:col-span-1 rounded-2xl {{ $missingPjCount > 0 ? 'bg-ttdk-warning-100 text-ttdk-warning-700' : 'bg-white/10 border border-white/15 text-white' }} px-4 py-3">
-                            <p class="text-[11px] font-bold uppercase tracking-wider {{ $missingPjCount > 0 ? 'text-ttdk-warning-700' : 'text-ttdk-brand-200' }}">Belum Ada PJ</p>
-                            <p class="text-2xl font-extrabold mt-0.5">{{ $missingPjCount }}</p>
+                        <div class="rounded-xl {{ $missingPjCount > 0 ? 'bg-ttdk-warning-50 border border-ttdk-warning-200 text-ttdk-warning-700' : 'bg-ttdk-neutral-50 border border-ttdk-neutral-200 text-ttdk-black' }} px-3.5 py-2.5">
+                            <p class="text-[11px] font-bold uppercase tracking-wider {{ $missingPjCount > 0 ? 'text-ttdk-warning-700' : 'text-ttdk-neutral-600' }}">Tanpa PJ</p>
+                            <p class="text-xl font-extrabold mt-0.5">{{ $missingPjCount }}</p>
                         </div>
                     </div>
                 @endif
             </div>
-        </section>
+        </header>
 
         @include('components.flash-alerts')
 
@@ -157,7 +174,7 @@
                             type="button"
                             @click="quickFilter = @js($pill['key'])"
                             :aria-pressed="(quickFilter === @js($pill['key'])).toString()"
-                            :class="quickFilter === @js($pill['key']) ? 'bg-ttdk-brand-800 text-white border-ttdk-brand-800' : 'bg-white text-ttdk-neutral-800 border-ttdk-neutral-200 hover:border-ttdk-brand-700'"
+                            :class="quickFilter === @js($pill['key']) ? 'bg-ttdk-brand-700 text-white border-ttdk-brand-700' : 'bg-white text-ttdk-neutral-800 border-ttdk-neutral-200 hover:border-ttdk-brand-700'"
                             class="min-h-11 px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-colors tabular-nums"
                         >
                             {{ $pill['label'] }}
@@ -169,7 +186,7 @@
             {{-- Daftar Kartu Master Dikelompokkan per Klaster ILP --}}
             <div class="space-y-5">
                 @foreach ($groupedMaster as $klasterNama => $itemsInKlaster)
-                    <section class="space-y-3">
+                    <section x-show="visibleInKlaster(@js($klasterNama)) > 0" class="space-y-3">
                         <div class="flex items-center justify-between gap-2 px-1">
                             <div class="flex items-center gap-2">
                                 <span class="w-8 h-8 rounded-xl bg-ttdk-brand-subtle text-ttdk-brand-800 inline-flex items-center justify-center shrink-0">
@@ -177,7 +194,7 @@
                                 </span>
                                 <h2 class="text-base font-bold text-ttdk-black">{{ $klasterNama }}</h2>
                             </div>
-                            <span class="text-xs font-bold text-ttdk-brand-700 tabular-nums">{{ $itemsInKlaster->count() }} indikator</span>
+                            <span class="text-xs font-bold text-ttdk-brand-700 tabular-nums" x-text="visibleInKlaster(@js($klasterNama)) + ' indikator'">{{ $itemsInKlaster->count() }} indikator</span>
                         </div>
 
                         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -204,7 +221,7 @@
                                     <div class="space-y-3">
                                         <div class="flex items-start justify-between gap-2">
                                             <div class="flex flex-wrap items-center gap-2">
-                                                <span class="inline-flex items-center rounded-lg bg-ttdk-brand-800 px-2.5 py-0.5 font-mono text-xs font-bold text-white tabular-nums">
+                                                <span class="inline-flex items-center rounded-lg bg-ttdk-brand-700 px-2.5 py-0.5 font-mono text-xs font-bold text-white tabular-nums">
                                                     {{ $indikator->kode }}
                                                 </span>
                                                 <span class="text-xs font-semibold text-ttdk-neutral-600">
@@ -256,7 +273,7 @@
                                                 type="button"
                                                 @click="openEdit(@js($payload))"
                                                 aria-label="Ubah indikator {{ $indikator->kode }}"
-                                                class="min-h-11 px-4 py-2 inline-flex items-center justify-center gap-1.5 rounded-xl border border-ttdk-brand-700 bg-ttdk-brand-subtle text-xs font-bold text-ttdk-brand-800 hover:bg-ttdk-brand-100 transition-colors"
+                                                class="spm-btn-subtle text-xs"
                                             >
                                                 <i class="fa-solid fa-pen-to-square text-xs" aria-hidden="true"></i>
                                                 <span>Ubah Indikator</span>
@@ -268,6 +285,17 @@
                         </div>
                     </section>
                 @endforeach
+
+                <section x-show="totalVisibleCount === 0" x-cloak class="spm-surface px-6 py-12 text-center space-y-3">
+                    <div class="w-12 h-12 rounded-2xl bg-ttdk-neutral-100 text-ttdk-neutral-700 flex items-center justify-center mx-auto">
+                        <i class="fa-solid fa-magnifying-glass text-base" aria-hidden="true"></i>
+                    </div>
+                    <h2 class="text-base font-bold text-ttdk-black">Tidak ada indikator yang cocok</h2>
+                    <p class="text-sm text-ttdk-neutral-600 max-w-md mx-auto">Coba ubah kata kunci pencarian atau pilih filter status lainnya.</p>
+                    <button type="button" @click="resetFilters()" class="spm-btn-secondary text-sm">
+                        Tampilkan Semua Indikator
+                    </button>
+                </section>
             </div>
         @endif
 
@@ -366,8 +394,8 @@
                         </div>
 
                         <div class="pt-4 border-t border-ttdk-neutral-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
-                            <button type="button" @click="closeEdit()" class="min-h-11 px-4 py-2.5 rounded-xl border border-ttdk-neutral-200 bg-white text-sm font-semibold text-ttdk-neutral-800 hover:bg-ttdk-neutral-50">Batal</button>
-                            <button type="submit" class="min-h-11 px-5 py-2.5 rounded-xl bg-ttdk-brand-800 hover:bg-ttdk-brand-900 text-sm font-bold text-white">Simpan Perubahan</button>
+                            <button type="button" @click="closeEdit()" class="spm-btn-secondary text-sm">Batal</button>
+                            <button type="submit" class="spm-btn-primary text-sm">Simpan Perubahan</button>
                         </div>
                     </form>
                 </div>

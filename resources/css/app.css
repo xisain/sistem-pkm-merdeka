@@ -520,8 +520,20 @@
         @apply bg-white border border-ttdk-neutral-200/90 rounded-2xl;
     }
 
+    .spm-btn-primary {
+        @apply min-h-11 px-5 py-2.5 rounded-xl bg-ttdk-brand-700 hover:bg-ttdk-brand-800 text-sm font-bold text-white inline-flex items-center justify-center gap-2 transition-colors;
+    }
+
+    .spm-btn-secondary {
+        @apply min-h-11 px-4 py-2.5 rounded-xl border border-ttdk-neutral-200 bg-white hover:border-ttdk-brand-700 hover:text-ttdk-brand-700 text-sm font-semibold text-ttdk-neutral-800 inline-flex items-center justify-center gap-2 transition-colors;
+    }
+
+    .spm-btn-subtle {
+        @apply min-h-11 px-4 py-2.5 rounded-xl border border-ttdk-brand-700 bg-ttdk-brand-subtle hover:bg-ttdk-brand-100 text-sm font-bold text-ttdk-brand-800 inline-flex items-center justify-center gap-2 transition-colors;
+    }
+
     .spm-step-connector {
-        @apply hidden lg:block h-0.5 flex-1 rounded-full bg-ttdk-neutral-200 transition-colors;
+        @apply hidden lg:block h-0.5 w-8 shrink-0 rounded-full bg-ttdk-neutral-200 transition-colors;
     }
 
     .btn-primary {
@@ -582,5 +594,20 @@
 
     .fa-spin {
         animation-duration: 2.5s !important;
+    }
+}
+
+@media print {
+    .spm-hero {
+        background-color: #ffffff !important;
+        color: #141313 !important;
+        border: 1px solid #cacccf !important;
+        border-radius: 12px !important;
+        padding: 16px !important;
+    }
+
+    .spm-hero * {
+        color: #141313 !important;
+        border-color: #cacccf !important;
     }
 }

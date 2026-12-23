@@ -10,8 +10,6 @@
             : 'spm';
 
         $namaBulan = $monthOptions[$bulan] ?? (string) $bulan;
-        $prevMonthDate = \Illuminate\Support\Carbon::create((int) $tahun, (int) $bulan, 1)->subMonth();
-        $nextMonthDate = \Illuminate\Support\Carbon::create((int) $tahun, (int) $bulan, 1)->addMonth();
 
         $rowsPrepared = $indikatorList->values()->map(function ($indikator, int $index) use ($targetsByIndikator, $ytdSebelumnyaByIndikator, $capaianByIndikator, $errors, $routePrefix): array {
             $targetTahunan = max(0, (int) ($targetsByIndikator->get($indikator->id) ?? 0));
@@ -308,105 +306,48 @@
         {{-- Navigasi Modul SPM --}}
         @include('spm.partials.nav', ['routePrefix' => $routePrefix, 'active' => 'capaian'])
 
-        {{-- Hero Workspace Band (SATUSEHAT Deep Teal) --}}
-        <section class="spm-hero space-y-5" aria-label="Ringkasan Pengisian Capaian SPM" aria-live="polite">
-            <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-                <div class="space-y-2">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold {{ $isLocked ? 'bg-ttdk-warning-100 text-ttdk-warning-700' : 'bg-ttdk-success-100 text-ttdk-success-700' }}">
-                            <i class="fa-solid {{ $isLocked ? 'fa-lock' : 'fa-lock-open' }} text-[10px]" aria-hidden="true"></i>
-                            <span>{{ $isLocked ? 'Periode Terkunci' : 'Periode Terbuka' }}</span>
-                        </span>
-                        <span class="text-xs font-semibold text-ttdk-brand-100 tabular-nums">
-                            Patokan bulan {{ $namaBulan }}: <strong class="text-white">{{ number_format($targetProporsionalPersen, 1, ',', '.') }}%</strong>
-                        </span>
-                    </div>
-
-                    <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+        {{-- Header Ringkas (Tanpa Hero Gelap agar Form Langsung di Atas Layar) --}}
+        <header class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                    <h1 class="text-xl sm:text-2xl font-bold text-ttdk-black tracking-tight">
                         Input Capaian Bulanan SPM
                     </h1>
-
-                    @if ($isLocked)
-                        <p class="text-sm text-ttdk-brand-100">
-                            Dikunci oleh <strong class="text-white">{{ $periode?->pengunci?->name ?? 'Pengguna' }}</strong> pada <strong class="text-white">{{ $dikunciPadaWib }} WIB</strong>.
-                            @if ($periode?->catatan_kunci)
-                                Catatan: {{ $periode->catatan_kunci }}.
-                            @endif
-                        </p>
-                    @else
-                        <p class="text-sm text-ttdk-brand-100">
-                            Isi angka layanan bulan <strong class="text-white">{{ $namaBulan }} {{ $tahun }}</strong>. Semua persentase dan akumulasi tahunan dihitung otomatis oleh sistem.
-                        </p>
-                    @endif
+                    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold {{ $isLocked ? 'bg-ttdk-warning-100 text-ttdk-warning-700' : 'bg-ttdk-success-100 text-ttdk-success-700' }}">
+                        <i class="fa-solid {{ $isLocked ? 'fa-lock' : 'fa-lock-open' }} text-[10px]" aria-hidden="true"></i>
+                        <span>{{ $isLocked ? 'Periode Terkunci' : 'Periode Terbuka' }}</span>
+                    </span>
                 </div>
 
-                {{-- Kontrol Cepat Periode & Kunci --}}
-                <div class="flex flex-wrap items-center gap-2">
-                    <a
-                        href="{{ route("{$routePrefix}.capaian.index", ['tahun' => $prevMonthDate->year, 'bulan' => $prevMonthDate->month, 'step' => 2]) }}"
-                        aria-label="Bulan sebelumnya"
-                        class="spm-hero-control min-w-11 inline-flex items-center justify-center px-3"
-                    >
-                        <i class="fa-solid fa-chevron-left text-xs" aria-hidden="true"></i>
-                    </a>
-
-                    <button
-                        type="button"
-                        @click="setStep(1)"
-                        class="spm-hero-control inline-flex items-center gap-2"
-                    >
-                        <i class="fa-regular fa-calendar text-xs" aria-hidden="true"></i>
-                        <span>{{ $namaBulan }} {{ $tahun }}</span>
-                    </button>
-
-                    <a
-                        href="{{ route("{$routePrefix}.capaian.index", ['tahun' => $nextMonthDate->year, 'bulan' => $nextMonthDate->month, 'step' => 2]) }}"
-                        aria-label="Bulan berikutnya"
-                        class="spm-hero-control min-w-11 inline-flex items-center justify-center px-3"
-                    >
-                        <i class="fa-solid fa-chevron-right text-xs" aria-hidden="true"></i>
-                    </a>
-
-                    @if ($canLockPeriode)
-                        <button
-                            type="button"
-                            @click="openPeriodeModal()"
-                            class="min-h-11 px-4 py-2 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors {{ $isLocked ? 'bg-ttdk-warning-100 text-ttdk-warning-700 hover:bg-ttdk-warning-200' : 'bg-white text-ttdk-brand-900 hover:bg-ttdk-brand-100' }}"
-                        >
-                            <i class="fa-solid {{ $isLocked ? 'fa-lock-open' : 'fa-lock' }} text-xs" aria-hidden="true"></i>
-                            <span>{{ $isLocked ? 'Buka Kunci Periode' : 'Kunci Periode' }}</span>
-                        </button>
-                    @endif
-                </div>
+                @if ($isLocked)
+                    <p class="text-xs sm:text-sm text-ttdk-warning-700 font-medium">
+                        Dikunci oleh <strong>{{ $periode?->pengunci?->name ?? 'Pengguna' }}</strong> pada {{ $dikunciPadaWib }} WIB.
+                        @if ($periode?->catatan_kunci)
+                            Catatan: {{ $periode->catatan_kunci }}.
+                        @endif
+                    </p>
+                @else
+                    <p class="text-xs sm:text-sm text-ttdk-neutral-600 tabular-nums">
+                        Periode <strong class="text-ttdk-black">{{ $namaBulan }} {{ $tahun }}</strong> (patokan {{ number_format($targetProporsionalPersen, 1, ',', '.') }}%)
+                        @if ($indikatorList->isNotEmpty())
+                            | Terisi <strong class="text-ttdk-brand-700" x-text="filledCount">{{ $rowsPrepared->filter(fn (array $row): bool => $row['jumlah_dilayani'] > 0)->count() }}</strong>/{{ $indikatorList->count() }} indikator
+                            | Total bulan ini: <strong class="text-ttdk-black" x-text="totalBulanIni.toLocaleString('id-ID')">{{ number_format($rowsPrepared->sum('jumlah_dilayani'), 0, ',', '.') }}</strong>
+                        @endif
+                    </p>
+                @endif
             </div>
 
-            @if ($indikatorList->isNotEmpty())
-                <div class="pt-4 border-t border-white/15 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
-                    <div class="md:col-span-8 space-y-1.5">
-                        <div class="flex items-center justify-between text-xs font-semibold text-ttdk-brand-100 tabular-nums">
-                            <span>Kemajuan Pengisian {{ $namaBulan }} {{ $tahun }}</span>
-                            <span class="text-white font-bold">
-                                <span x-text="filledCount">{{ $rowsPrepared->filter(fn (array $row): bool => $row['jumlah_dilayani'] > 0)->count() }}</span> dari {{ $indikatorList->count() }} indikator terisi (<span x-text="completionPercent">0</span>%)
-                            </span>
-                        </div>
-                        <div class="h-2.5 w-full rounded-full bg-white/15 overflow-hidden">
-                            <div class="h-full rounded-full bg-ttdk-brand-300 transition-all" :style="'width: ' + completionPercent + '%'"></div>
-                        </div>
-                    </div>
-
-                    <div class="md:col-span-4 flex items-center justify-between md:justify-end gap-4 text-xs tabular-nums">
-                        <div class="text-left md:text-right">
-                            <span class="block text-ttdk-brand-200">Total Bulan Ini</span>
-                            <strong class="text-lg font-extrabold text-white" x-text="totalBulanIni.toLocaleString('id-ID')">{{ number_format($rowsPrepared->sum('jumlah_dilayani'), 0, ',', '.') }}</strong>
-                        </div>
-                        <div class="text-left md:text-right pl-4 border-l border-white/15">
-                            <span class="block text-ttdk-brand-200">Bukti Terlampir</span>
-                            <strong class="text-lg font-extrabold text-white"><span x-text="buktiReadyCount">0</span>/{{ $indikatorList->count() }}</strong>
-                        </div>
-                    </div>
-                </div>
+            @if ($canLockPeriode)
+                <button
+                    type="button"
+                    @click="openPeriodeModal()"
+                    class="{{ $isLocked ? 'min-h-11 px-4 py-2 rounded-xl border border-ttdk-stroke-warning bg-ttdk-warning-100 text-ttdk-warning-700 hover:bg-ttdk-warning-200 text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors' : 'spm-btn-secondary' }} shrink-0"
+                >
+                    <i class="fa-solid {{ $isLocked ? 'fa-lock-open' : 'fa-lock' }} text-xs" aria-hidden="true"></i>
+                    <span>{{ $isLocked ? 'Buka Kunci Periode' : 'Kunci Periode' }}</span>
+                </button>
             @endif
-        </section>
+        </header>
 
         {{-- Stepper 4 Langkah --}}
         @if ($indikatorList->isNotEmpty())
@@ -445,7 +386,7 @@
                             type="button"
                             @click="setViewMode('guided')"
                             :aria-pressed="(viewMode === 'guided').toString()"
-                            :class="viewMode === 'guided' ? 'bg-ttdk-brand-800 text-white' : 'text-ttdk-neutral-800 hover:bg-ttdk-neutral-50'"
+                            :class="viewMode === 'guided' ? 'bg-ttdk-brand-700 text-white' : 'text-ttdk-neutral-800 hover:bg-ttdk-neutral-50'"
                             class="min-h-11 px-3.5 py-2 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
                         >
                             <i class="fa-solid fa-list-check text-xs" aria-hidden="true"></i>
@@ -455,7 +396,7 @@
                             type="button"
                             @click="setViewMode('table')"
                             :aria-pressed="(viewMode === 'table').toString()"
-                            :class="viewMode === 'table' ? 'bg-ttdk-brand-800 text-white' : 'text-ttdk-neutral-800 hover:bg-ttdk-neutral-50'"
+                            :class="viewMode === 'table' ? 'bg-ttdk-brand-700 text-white' : 'text-ttdk-neutral-800 hover:bg-ttdk-neutral-50'"
                             class="min-h-11 px-3.5 py-2 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
                         >
                             <i class="fa-solid fa-table-cells text-xs" aria-hidden="true"></i>
@@ -516,7 +457,7 @@
                                     type="button"
                                     @click="tableFilter = 'all'"
                                     :aria-pressed="(tableFilter === 'all').toString()"
-                                    :class="tableFilter === 'all' ? 'bg-ttdk-brand-800 text-white border-ttdk-brand-800' : 'bg-white text-ttdk-neutral-800 border-ttdk-neutral-200 hover:border-ttdk-brand-700'"
+                                    :class="tableFilter === 'all' ? 'bg-ttdk-brand-700 text-white border-ttdk-brand-700' : 'bg-white text-ttdk-neutral-800 border-ttdk-neutral-200 hover:border-ttdk-brand-700'"
                                     class="min-h-11 px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-colors"
                                 >
                                     Semua ({{ $rowsPrepared->count() }})
@@ -525,7 +466,7 @@
                                     type="button"
                                     @click="tableFilter = 'empty'"
                                     :aria-pressed="(tableFilter === 'empty').toString()"
-                                    :class="tableFilter === 'empty' ? 'bg-ttdk-brand-800 text-white border-ttdk-brand-800' : 'bg-white text-ttdk-neutral-800 border-ttdk-neutral-200 hover:border-ttdk-brand-700'"
+                                    :class="tableFilter === 'empty' ? 'bg-ttdk-brand-700 text-white border-ttdk-brand-700' : 'bg-white text-ttdk-neutral-800 border-ttdk-neutral-200 hover:border-ttdk-brand-700'"
                                     class="min-h-11 px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-colors tabular-nums"
                                 >
                                     Belum Diisi (<span x-text="rows.length - filledCount">0</span>)
@@ -534,7 +475,7 @@
                                     type="button"
                                     @click="tableFilter = 'filled'"
                                     :aria-pressed="(tableFilter === 'filled').toString()"
-                                    :class="tableFilter === 'filled' ? 'bg-ttdk-brand-800 text-white border-ttdk-brand-800' : 'bg-white text-ttdk-neutral-800 border-ttdk-neutral-200 hover:border-ttdk-brand-700'"
+                                    :class="tableFilter === 'filled' ? 'bg-ttdk-brand-700 text-white border-ttdk-brand-700' : 'bg-white text-ttdk-neutral-800 border-ttdk-neutral-200 hover:border-ttdk-brand-700'"
                                     class="min-h-11 px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-colors tabular-nums"
                                 >
                                     Sudah Diisi (<span x-text="filledCount">0</span>)
@@ -753,18 +694,11 @@
                                 Klik <strong>Simpan Capaian Bulan Ini</strong> agar data langsung tercatat di Dashboard dan Laporan.
                             </p>
                             <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto justify-end">
-                                <button
-                                    type="button"
-                                    @click="setStep(3)"
-                                    class="min-h-11 px-4 py-2.5 rounded-xl border border-ttdk-neutral-200 bg-white hover:border-ttdk-brand-700 hover:text-ttdk-brand-700 text-sm font-semibold text-ttdk-neutral-800 inline-flex items-center justify-center gap-2 shrink-0 transition-colors"
-                                >
+                                <button type="button" @click="setStep(3)" class="spm-btn-secondary shrink-0">
                                     <span>Lanjut ke Bukti</span>
                                     <i class="fa-solid fa-arrow-right text-xs shrink-0" aria-hidden="true"></i>
                                 </button>
-                                <button
-                                    type="submit"
-                                    class="min-h-11 px-5 py-2.5 rounded-xl bg-ttdk-brand-800 hover:bg-ttdk-brand-900 text-sm font-bold text-white inline-flex items-center justify-center gap-2 shrink-0 transition-colors"
-                                >
+                                <button type="submit" x-show="!hasUnsavedChanges" class="spm-btn-primary shrink-0">
                                     <i class="fa-solid fa-floppy-disk text-xs shrink-0" aria-hidden="true"></i>
                                     <span>Simpan Capaian Bulan Ini</span>
                                 </button>
@@ -781,27 +715,27 @@
             @include('spm.capaian.partials.step-review')
         @endif
 
-        {{-- Bilah Simpan Mengambang --}}
+        {{-- Satu-satunya Bilah Simpan Saat Ada Perubahan Belum Disimpan --}}
         @if (! $isLocked && $indikatorList->isNotEmpty())
             <div
-                x-show="hasUnsavedChanges && activeStep === 2"
+                x-show="hasUnsavedChanges"
                 x-cloak
                 role="status"
-                class="fixed bottom-4 left-3 right-3 sm:left-auto sm:right-6 sm:max-w-lg z-30 rounded-2xl border-2 border-ttdk-brand-800 bg-white shadow-ttdk-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                class="fixed bottom-4 left-3 right-3 sm:left-auto sm:right-6 sm:max-w-lg z-30 rounded-2xl border-2 border-ttdk-brand-700 bg-white shadow-ttdk-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
             >
                 <div class="flex items-center gap-2.5">
                     <span class="w-2.5 h-2.5 rounded-full bg-ttdk-warning-500 shrink-0" aria-hidden="true"></span>
                     <p class="text-xs sm:text-sm font-bold text-ttdk-black">
-                        Ada perubahan angka yang belum disimpan.
+                        Ada perubahan angka atau catatan yang belum disimpan.
                     </p>
                 </div>
                 <button
                     type="button"
                     @click="submitCapaianForm()"
-                    class="min-h-11 px-4 py-2 rounded-xl bg-ttdk-brand-800 hover:bg-ttdk-brand-900 text-xs sm:text-sm font-bold text-white inline-flex items-center justify-center gap-2 shrink-0 transition-colors"
+                    class="spm-btn-primary text-xs sm:text-sm shrink-0"
                 >
                     <i class="fa-solid fa-floppy-disk text-xs" aria-hidden="true"></i>
-                    <span>Simpan Sekarang</span>
+                    <span>Simpan Capaian Bulan Ini</span>
                 </button>
             </div>
         @endif
@@ -874,12 +808,12 @@
                                     <div class="flex flex-wrap items-center gap-2 shrink-0">
                                         @if ($canDownloadBukti)
                                             <template x-if="bukti.is_previewable">
-                                                <a :href="bukti.preview_url" target="_blank" rel="noopener noreferrer" class="min-h-11 sm:min-h-10 px-3 py-1.5 rounded-lg border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-neutral-800 hover:border-ttdk-brand-700 hover:text-ttdk-brand-700 inline-flex items-center gap-1.5">
+                                                <a :href="bukti.preview_url" target="_blank" rel="noopener noreferrer" class="min-h-11 px-3 py-1.5 rounded-lg border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-neutral-800 hover:border-ttdk-brand-700 hover:text-ttdk-brand-700 inline-flex items-center gap-1.5">
                                                     <i class="fa-solid fa-eye text-[11px]" aria-hidden="true"></i>
                                                     <span>Pratinjau</span>
                                                 </a>
                                             </template>
-                                            <a :href="bukti.download_url" class="min-h-11 sm:min-h-10 px-3 py-1.5 rounded-lg border border-ttdk-brand-700 bg-ttdk-brand-subtle text-xs font-semibold text-ttdk-brand-700 hover:bg-ttdk-brand-100 inline-flex items-center gap-1.5">
+                                            <a :href="bukti.download_url" class="min-h-11 px-3 py-1.5 rounded-lg border border-ttdk-brand-700 bg-ttdk-brand-subtle text-xs font-semibold text-ttdk-brand-700 hover:bg-ttdk-brand-100 inline-flex items-center gap-1.5">
                                                 <i class="fa-solid fa-download text-[11px]" aria-hidden="true"></i>
                                                 <span>Unduh</span>
                                             </a>
@@ -889,17 +823,17 @@
                                             <form method="POST" :action="bukti.destroy_url" class="inline-flex items-center gap-1.5" x-data="{ confirmingDelete: false }" @click.outside="confirmingDelete = false">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="button" x-show="!confirmingDelete" @click="confirmingDelete = true" class="min-h-11 sm:min-h-10 px-3 py-1.5 rounded-lg border border-ttdk-error-200 bg-ttdk-error-50 text-xs font-semibold text-ttdk-error-700 hover:bg-ttdk-error-100 inline-flex items-center gap-1.5">
+                                                <button type="button" x-show="!confirmingDelete" @click="confirmingDelete = true" class="min-h-11 px-3 py-1.5 rounded-lg border border-ttdk-error-200 bg-ttdk-error-50 text-xs font-semibold text-ttdk-error-700 hover:bg-ttdk-error-100 inline-flex items-center gap-1.5">
                                                     <i class="fa-solid fa-trash-can text-[11px]" aria-hidden="true"></i>
                                                     <span>Hapus</span>
                                                 </button>
                                                 <template x-if="confirmingDelete">
                                                     <span class="inline-flex items-center gap-1.5">
-                                                        <button type="submit" class="min-h-11 sm:min-h-10 px-3 py-1.5 rounded-lg bg-ttdk-error-600 text-white text-xs font-semibold hover:bg-ttdk-error-700 inline-flex items-center gap-1.5">
+                                                        <button type="submit" class="min-h-11 px-3 py-1.5 rounded-lg bg-ttdk-error-600 text-white text-xs font-semibold hover:bg-ttdk-error-700 inline-flex items-center gap-1.5">
                                                             <i class="fa-solid fa-check text-[11px]" aria-hidden="true"></i>
                                                             <span>Ya, Hapus</span>
                                                         </button>
-                                                        <button type="button" @click="confirmingDelete = false" class="min-h-11 sm:min-h-10 px-2.5 py-1.5 rounded-lg border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-neutral-700 hover:bg-ttdk-neutral-50 inline-flex items-center">
+                                                        <button type="button" @click="confirmingDelete = false" class="min-h-11 px-2.5 py-1.5 rounded-lg border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-neutral-700 hover:bg-ttdk-neutral-50 inline-flex items-center">
                                                             Batal
                                                         </button>
                                                     </span>
@@ -957,8 +891,8 @@
                             </div>
 
                             <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2">
-                                <button type="button" @click="closeBuktiModal()" class="min-h-11 px-4 py-2.5 rounded-xl border border-ttdk-neutral-200 bg-white text-sm font-semibold text-ttdk-neutral-800 hover:bg-ttdk-neutral-50">Tutup</button>
-                                <button type="submit" class="min-h-11 px-5 py-2.5 rounded-xl bg-ttdk-brand-800 hover:bg-ttdk-brand-900 text-sm font-bold text-white inline-flex items-center justify-center gap-2">
+                                <button type="button" @click="closeBuktiModal()" class="spm-btn-secondary">Tutup</button>
+                                <button type="submit" class="spm-btn-primary">
                                     <i class="fa-solid fa-cloud-arrow-up text-xs" aria-hidden="true"></i>
                                     <span>Unggah Bukti</span>
                                 </button>
@@ -1029,8 +963,8 @@
                         </div>
 
                         <div class="pt-3 border-t border-ttdk-neutral-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
-                            <button type="button" @click="closePeriodeModal()" class="min-h-11 px-4 py-2.5 rounded-xl border border-ttdk-neutral-200 bg-white text-sm font-semibold text-ttdk-neutral-800 hover:bg-ttdk-neutral-50">Batal</button>
-                            <button type="submit" class="min-h-11 px-5 py-2.5 rounded-xl bg-ttdk-brand-800 hover:bg-ttdk-brand-900 text-sm font-bold text-white inline-flex items-center justify-center gap-2">
+                            <button type="button" @click="closePeriodeModal()" class="spm-btn-secondary">Batal</button>
+                            <button type="submit" class="spm-btn-primary">
                                 <i class="fa-solid {{ $isLocked ? 'fa-lock-open' : 'fa-lock' }} text-xs shrink-0" aria-hidden="true"></i>
                                 <span>{{ $isLocked ? 'Buka Kunci Periode' : 'Kunci Periode' }}</span>
                             </button>

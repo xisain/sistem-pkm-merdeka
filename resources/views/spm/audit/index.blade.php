@@ -41,14 +41,14 @@
     >
         @include('spm.partials.nav', ['routePrefix' => $routePrefix, 'active' => 'audit'])
 
-        {{-- Executive Hero Band --}}
-        <section class="spm-hero space-y-5">
+        {{-- Header Audit Log --}}
+        <header class="spm-surface p-5 sm:p-6 space-y-4">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div class="space-y-1.5">
-                    <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+                <div class="space-y-1">
+                    <h1 class="text-xl sm:text-2xl font-extrabold text-ttdk-black tracking-tight">
                         Audit Log SPM
                     </h1>
-                    <p class="text-sm text-ttdk-brand-100 max-w-2xl">
+                    <p class="text-sm text-ttdk-neutral-600 max-w-2xl">
                         Riwayat otomatis seluruh perubahan angka capaian, target tahunan, kunci periode, berkas bukti, dan pengaturan master indikator.
                     </p>
                 </div>
@@ -57,32 +57,32 @@
                     type="button"
                     @click="filterOpen = !filterOpen"
                     :aria-expanded="filterOpen.toString()"
-                    class="md:hidden spm-hero-control inline-flex items-center justify-center gap-2 self-start"
+                    class="md:hidden spm-btn-secondary text-sm self-start"
                 >
                     <i class="fa-solid fa-sliders text-xs" aria-hidden="true"></i>
                     <span>Saring Riwayat</span>
                 </button>
             </div>
 
-            <div class="pt-4 border-t border-white/15 grid grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums">
-                <div class="rounded-2xl bg-white/10 border border-white/15 p-3.5">
-                    <p class="text-[11px] font-bold uppercase tracking-wider text-ttdk-brand-200">Total Catatan</p>
-                    <p class="text-2xl font-extrabold text-white mt-0.5">{{ number_format($summary['total_event'], 0, ',', '.') }}</p>
+            <div class="pt-4 border-t border-ttdk-neutral-100 grid grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums">
+                <div class="rounded-xl bg-ttdk-neutral-50 border border-ttdk-neutral-200 p-3.5">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-ttdk-neutral-600">Total Catatan</p>
+                    <p class="text-xl sm:text-2xl font-extrabold text-ttdk-black mt-0.5">{{ number_format($summary['total_event'], 0, ',', '.') }}</p>
                 </div>
-                <div class="rounded-2xl bg-white/10 border border-white/15 p-3.5">
-                    <p class="text-[11px] font-bold uppercase tracking-wider text-ttdk-brand-200">Aktivitas Hari Ini</p>
-                    <p class="text-2xl font-extrabold text-white mt-0.5">{{ number_format($summary['hari_ini'], 0, ',', '.') }}</p>
+                <div class="rounded-xl bg-ttdk-neutral-50 border border-ttdk-neutral-200 p-3.5">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-ttdk-neutral-600">Aktivitas Hari Ini</p>
+                    <p class="text-xl sm:text-2xl font-extrabold text-ttdk-brand-700 mt-0.5">{{ number_format($summary['hari_ini'], 0, ',', '.') }}</p>
                 </div>
-                <div class="rounded-2xl bg-white/10 border border-white/15 p-3.5">
-                    <p class="text-[11px] font-bold uppercase tracking-wider text-ttdk-brand-200">Input Capaian</p>
-                    <p class="text-2xl font-extrabold text-white mt-0.5">{{ number_format($summary['perubahan_capaian'], 0, ',', '.') }}</p>
+                <div class="rounded-xl bg-ttdk-neutral-50 border border-ttdk-neutral-200 p-3.5">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-ttdk-neutral-600">Input Capaian</p>
+                    <p class="text-xl sm:text-2xl font-extrabold text-ttdk-black mt-0.5">{{ number_format($summary['perubahan_capaian'], 0, ',', '.') }}</p>
                 </div>
-                <div class="rounded-2xl bg-white/10 border border-white/15 p-3.5">
-                    <p class="text-[11px] font-bold uppercase tracking-wider text-ttdk-brand-200">Ubah Master</p>
-                    <p class="text-2xl font-extrabold text-white mt-0.5">{{ number_format($summary['perubahan_master'], 0, ',', '.') }}</p>
+                <div class="rounded-xl bg-ttdk-neutral-50 border border-ttdk-neutral-200 p-3.5">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-ttdk-neutral-600">Ubah Master</p>
+                    <p class="text-xl sm:text-2xl font-extrabold text-ttdk-black mt-0.5">{{ number_format($summary['perubahan_master'], 0, ',', '.') }}</p>
                 </div>
             </div>
-        </section>
+        </header>
 
         @include('components.flash-alerts')
 
@@ -126,9 +126,9 @@
                     </div>
 
                     <div class="flex items-center gap-2">
-                        <button type="submit" class="min-h-11 px-4 py-2 rounded-xl bg-ttdk-brand-800 hover:bg-ttdk-brand-900 text-white text-sm font-bold transition-colors">Tampilkan</button>
+                        <button type="submit" class="spm-btn-primary text-sm">Tampilkan</button>
                         @if ($hasActiveFilter)
-                            <a href="{{ route("{$routePrefix}.audit.index") }}" class="min-h-11 px-3.5 py-2 rounded-xl bg-ttdk-neutral-100 hover:bg-ttdk-neutral-200 text-ttdk-neutral-800 text-sm font-semibold inline-flex items-center transition-colors">Reset</a>
+                            <a href="{{ route("{$routePrefix}.audit.index") }}" class="spm-btn-secondary text-sm">Reset</a>
                         @endif
                     </div>
                 </form>
@@ -233,7 +233,7 @@
                                 <button
                                     type="button"
                                     @click="openDetail(@js($detailPayload))"
-                                    class="w-full lg:w-auto min-h-11 px-4 py-2 inline-flex items-center justify-center gap-1.5 rounded-xl border border-ttdk-neutral-200 bg-white text-xs font-bold text-ttdk-neutral-800 hover:border-ttdk-brand-700 hover:text-ttdk-brand-700 transition-colors"
+                                    class="w-full lg:w-auto spm-btn-secondary text-xs"
                                 >
                                     <i class="fa-solid fa-eye text-[11px]" aria-hidden="true"></i>
                                     <span>Lihat Detail</span>
@@ -355,7 +355,7 @@
                 </div>
 
                 <div class="px-5 py-3.5 border-t border-ttdk-neutral-100 bg-ttdk-neutral-50 flex justify-end">
-                    <button type="button" @click="closeDetail()" class="min-h-11 px-4 py-2 rounded-xl bg-ttdk-brand-800 hover:bg-ttdk-brand-900 text-xs font-bold text-white transition-colors">Tutup</button>
+                    <button type="button" @click="closeDetail()" class="spm-btn-primary text-xs">Tutup</button>
                 </div>
             </div>
         </div>

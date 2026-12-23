@@ -38,7 +38,7 @@
                         Langsung buka pengisian capaian bulan ini
                     </p>
                 </div>
-                <span class="w-11 h-11 rounded-xl bg-ttdk-brand-800 text-white flex items-center justify-center shrink-0" aria-hidden="true">
+                <span class="w-11 h-11 rounded-xl bg-ttdk-brand-700 text-white flex items-center justify-center shrink-0" aria-hidden="true">
                     <i class="fa-solid fa-arrow-right text-sm"></i>
                 </span>
             </a>
@@ -98,10 +98,7 @@
                 </select>
             </div>
 
-            <button
-                type="submit"
-                class="min-h-11 px-5 py-2.5 rounded-xl bg-ttdk-brand-700 hover:bg-ttdk-brand-800 text-sm font-semibold text-white inline-flex items-center justify-center gap-2 transition-colors"
-            >
+            <button type="submit" class="spm-btn-primary">
                 <span>Muat Periode &amp; Lanjut</span>
                 <i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
             </button>
@@ -112,11 +109,7 @@
         <p class="text-xs sm:text-sm text-ttdk-neutral-700">
             Saat ini terbuka: <strong class="text-ttdk-black">{{ $namaBulan }} {{ $tahun }}</strong> (patokan bulan ke-{{ $bulan }} = <strong class="text-ttdk-brand-700 tabular-nums">{{ number_format($targetProporsionalPersen, 1, ',', '.') }}%</strong>).
         </p>
-        <button
-            type="button"
-            @click="setStep(2)"
-            class="w-full sm:w-auto min-h-11 px-5 py-2.5 rounded-xl bg-ttdk-brand-800 hover:bg-ttdk-brand-900 text-sm font-semibold text-white inline-flex items-center justify-center gap-2 transition-colors"
-        >
+        <button type="button" @click="setStep(2)" class="w-full sm:w-auto spm-btn-secondary">
             <span>Lanjut ke Isi Capaian</span>
             <i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
         </button>

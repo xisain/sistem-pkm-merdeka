@@ -23,19 +23,40 @@
 
         $grandTotalYtd = array_sum($bulanTotals);
         $klasterNames = collect($rows)->pluck('klaster_nama')->unique()->filter()->values()->all();
+        $rowsMeta = collect($rows)->map(fn (array $row): array => [
+            'klaster' => $row['klaster_nama'],
+            'search' => strtolower($row['kode'] . ' ' . $row['nama_indikator'] . ' ' . $row['klaster_nama']),
+        ])->values()->all();
     @endphp
 
     <div
-        class="px-0 sm:px-2 lg:px-4 py-2 sm:py-4 space-y-6"
+        class="px-0 sm:px-2 lg:px-4 py-2 sm:py-4 space-y-5"
         x-data="{
+            rowsMeta: @js($rowsMeta),
             searchQuery: '',
             selectedKlaster: 'all',
             focusQuarter: 'all',
+            matchesMeta(item) {
+                if (this.selectedKlaster !== 'all' && this.selectedKlaster !== item.klaster) return false;
+                const q = this.searchQuery.trim().toLowerCase();
+                if (q === '') return true;
+                return item.search.includes(q);
+            },
             matchesRow(klaster, text) {
                 if (this.selectedKlaster !== 'all' && this.selectedKlaster !== klaster) return false;
                 const q = this.searchQuery.trim().toLowerCase();
                 if (q === '') return true;
                 return text.toLowerCase().includes(q);
+            },
+            get visibleCount() {
+                return this.rowsMeta.filter((item) => this.matchesMeta(item)).length;
+            },
+            get isFiltered() {
+                return this.selectedKlaster !== 'all' || this.searchQuery.trim() !== '';
+            },
+            resetFilters() {
+                this.searchQuery = '';
+                this.selectedKlaster = 'all';
             },
             isQuarterVisible(quarterNum) {
                 return this.focusQuarter === 'all' || Number(this.focusQuarter) === Number(quarterNum);
@@ -44,95 +65,79 @@
     >
         @include('spm.partials.nav', ['routePrefix' => $routePrefix, 'active' => 'rekap'])
 
-        {{-- Executive Hero Band --}}
-        <section class="spm-hero space-y-5">
-            <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-                <div class="space-y-1.5">
-                    <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-                        Rekap Matriks Tahunan SPM
-                    </h1>
-                    <p class="text-sm text-ttdk-brand-100 max-w-2xl">
-                        Pantau angka layanan Januari sampai Desember tahun <strong class="text-white tabular-nums">{{ $tahun }}</strong>. Pilih tab Triwulan I sampai IV di bawah jika ingin tampilan lebih ringkas tanpa menggeser tabel ke samping.
-                    </p>
-                </div>
+        {{-- Header Ringkas --}}
+        <header class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+            <div class="space-y-1">
+                <h1 class="text-xl sm:text-2xl font-bold text-ttdk-black tracking-tight">
+                    Rekap Matriks Tahunan SPM
+                </h1>
+                <p class="text-xs sm:text-sm text-ttdk-neutral-600 tabular-nums">
+                    Matriks layanan Januari sampai Desember <strong class="text-ttdk-black">{{ $tahun }}</strong>.
+                    @if (! empty($rows))
+                        Total seluruh layanan tahun {{ $tahun }}: <strong class="text-ttdk-brand-700">{{ number_format($grandTotalYtd, 0, ',', '.') }}</strong>.
+                    @endif
+                </p>
+            </div>
 
-                <div class="flex flex-wrap items-center gap-2.5">
-                    <form method="GET" action="{{ route("{$routePrefix}.rekap.index") }}" class="flex items-center gap-2">
-                        <label for="rekap_tahun" class="sr-only">Tahun</label>
-                        <select id="rekap_tahun" name="tahun" class="spm-hero-select tabular-nums">
-                            @foreach ($yearOptions as $yearOption)
-                                <option value="{{ $yearOption }}" @selected((int) $yearOption === (int) $tahun)>
-                                    Tahun {{ $yearOption }}
-                                </option>
-                            @endforeach
-                        </select>
-                        <button type="submit" class="spm-hero-control">Tampilkan</button>
-                    </form>
+            <div class="flex flex-wrap items-center gap-2">
+                <form method="GET" action="{{ route("{$routePrefix}.rekap.index") }}" class="flex items-center gap-2">
+                    <label for="rekap_tahun" class="sr-only">Tahun</label>
+                    <select id="rekap_tahun" name="tahun" class="spm-select tabular-nums">
+                        @foreach ($yearOptions as $yearOption)
+                            <option value="{{ $yearOption }}" @selected((int) $yearOption === (int) $tahun)>Tahun {{ $yearOption }}</option>
+                        @endforeach
+                    </select>
+                    <button type="submit" class="spm-btn-secondary">Tampilkan</button>
+                </form>
 
-                    <div x-data="{ exportOpen: false }" @keydown.escape.window="exportOpen = false" class="relative">
-                        <button
-                            type="button"
-                            @click="exportOpen = !exportOpen"
-                            aria-haspopup="menu"
-                            :aria-expanded="exportOpen.toString()"
-                            class="min-h-11 px-4 py-2 rounded-xl bg-white text-ttdk-brand-900 hover:bg-ttdk-brand-100 text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors"
+                <div x-data="{ exportOpen: false }" @keydown.escape.window="exportOpen = false" class="relative">
+                    <button
+                        type="button"
+                        @click="exportOpen = !exportOpen"
+                        aria-haspopup="menu"
+                        :aria-expanded="exportOpen.toString()"
+                        class="spm-btn-primary"
+                    >
+                        <i class="fa-solid fa-file-csv text-sm shrink-0" aria-hidden="true"></i>
+                        <span>Unduh CSV</span>
+                        <i class="fa-solid fa-chevron-down text-xs shrink-0 transition-transform" :class="{ 'rotate-180': exportOpen }" aria-hidden="true"></i>
+                    </button>
+
+                    <div
+                        x-show="exportOpen"
+                        x-cloak
+                        @click.outside="exportOpen = false"
+                        role="menu"
+                        aria-label="Pilihan Export CSV SPM"
+                        class="absolute right-0 mt-2 w-64 rounded-2xl bg-white border border-ttdk-neutral-200 shadow-ttdk-lg py-1.5 z-30 text-left"
+                    >
+                        <a
+                            href="{{ route("{$routePrefix}.rekap.export", ['tahun' => $tahun]) }}"
+                            role="menuitem"
+                            @click="exportOpen = false"
+                            class="flex flex-col px-4 py-2.5 text-sm text-ttdk-black hover:bg-ttdk-brand-subtle/40 transition-colors"
                         >
-                            <i class="fa-solid fa-file-csv text-sm shrink-0" aria-hidden="true"></i>
-                            <span>Unduh CSV</span>
-                            <i class="fa-solid fa-chevron-down text-xs shrink-0 transition-transform" :class="{ 'rotate-180': exportOpen }" aria-hidden="true"></i>
-                        </button>
+                            <span class="font-bold">Semua (Jan–Des)</span>
+                            <span class="text-xs text-ttdk-neutral-600">12 bulan &amp; subtotal TW I–IV</span>
+                        </a>
 
-                        <div
-                            x-show="exportOpen"
-                            x-cloak
-                            @click.outside="exportOpen = false"
-                            role="menu"
-                            aria-label="Pilihan Export CSV SPM"
-                            class="absolute right-0 mt-2 w-64 rounded-2xl bg-white border border-ttdk-neutral-200 shadow-ttdk-lg py-1.5 z-30 text-left"
-                        >
+                        <div class="my-1 border-t border-ttdk-neutral-100" role="separator"></div>
+
+                        @foreach ($triwulanGroups as $quarterNumber => $group)
                             <a
-                                href="{{ route("{$routePrefix}.rekap.export", ['tahun' => $tahun]) }}"
+                                href="{{ route("{$routePrefix}.rekap.export", ['tahun' => $tahun, 'triwulan' => $quarterNumber]) }}"
                                 role="menuitem"
                                 @click="exportOpen = false"
-                                class="flex flex-col px-4 py-2.5 text-sm text-ttdk-black hover:bg-ttdk-brand-subtle/40 transition-colors"
+                                class="flex items-center justify-between gap-2 px-4 py-2.5 text-sm font-semibold text-ttdk-neutral-800 hover:bg-ttdk-brand-subtle/40 hover:text-ttdk-black transition-colors"
                             >
-                                <span class="font-bold">Semua (Jan–Des)</span>
-                                <span class="text-xs text-ttdk-neutral-600">12 bulan &amp; subtotal TW I–IV</span>
+                                <span>{{ $group['full_label'] }} ({{ $group['range_label'] }})</span>
+                                <span class="text-xs font-bold text-ttdk-brand-700">{{ $group['short_label'] }}</span>
                             </a>
-
-                            <div class="my-1 border-t border-ttdk-neutral-100" role="separator"></div>
-
-                            @foreach ($triwulanGroups as $quarterNumber => $group)
-                                <a
-                                    href="{{ route("{$routePrefix}.rekap.export", ['tahun' => $tahun, 'triwulan' => $quarterNumber]) }}"
-                                    role="menuitem"
-                                    @click="exportOpen = false"
-                                    class="flex items-center justify-between gap-2 px-4 py-2.5 text-sm font-semibold text-ttdk-neutral-800 hover:bg-ttdk-brand-subtle/40 hover:text-ttdk-black transition-colors"
-                                >
-                                    <span>{{ $group['full_label'] }} ({{ $group['range_label'] }})</span>
-                                    <span class="text-xs font-bold text-ttdk-brand-700">{{ $group['short_label'] }}</span>
-                                </a>
-                            @endforeach
-                        </div>
+                        @endforeach
                     </div>
                 </div>
             </div>
-
-            @if (! empty($rows))
-                <div class="pt-4 border-t border-white/15 grid grid-cols-2 sm:grid-cols-5 gap-2.5 tabular-nums">
-                    @foreach ($triwulanGroups as $quarterNumber => $group)
-                        <div class="rounded-2xl bg-white/10 border border-white/15 p-3">
-                            <p class="text-[11px] font-bold text-ttdk-brand-200">{{ $group['short_label'] }} ({{ $group['range_label'] }})</p>
-                            <p class="text-lg font-extrabold text-white mt-0.5">{{ number_format($triwulanTotals[$quarterNumber] ?? 0, 0, ',', '.') }}</p>
-                        </div>
-                    @endforeach
-                    <div class="col-span-2 sm:col-span-1 rounded-2xl bg-ttdk-brand-900/60 border border-white/20 p-3">
-                        <p class="text-[11px] font-bold text-ttdk-brand-200">Total Tahun {{ $tahun }}</p>
-                        <p class="text-lg font-extrabold text-white mt-0.5">{{ number_format($grandTotalYtd, 0, ',', '.') }}</p>
-                    </div>
-                </div>
-            @endif
-        </section>
+        </header>
 
         @include('components.flash-alerts')
 
@@ -177,7 +182,7 @@
                             type="button"
                             @click="focusQuarter = 'all'"
                             :aria-pressed="(focusQuarter === 'all').toString()"
-                            :class="focusQuarter === 'all' ? 'bg-ttdk-brand-800 text-white border-ttdk-brand-800' : 'bg-white text-ttdk-neutral-800 border-ttdk-neutral-200 hover:border-ttdk-brand-700'"
+                            :class="focusQuarter === 'all' ? 'bg-ttdk-brand-700 text-white border-ttdk-brand-700' : 'bg-white text-ttdk-neutral-800 border-ttdk-neutral-200 hover:border-ttdk-brand-700'"
                             class="min-h-11 px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors"
                         >
                             Semua 12 Bulan
@@ -187,7 +192,7 @@
                                 type="button"
                                 @click="focusQuarter = @js($quarterNumber)"
                                 :aria-pressed="(focusQuarter === @js($quarterNumber)).toString()"
-                                :class="focusQuarter === @js($quarterNumber) ? 'bg-ttdk-brand-800 text-white border-ttdk-brand-800' : 'bg-white text-ttdk-neutral-800 border-ttdk-neutral-200 hover:border-ttdk-brand-700'"
+                                :class="focusQuarter === @js($quarterNumber) ? 'bg-ttdk-brand-700 text-white border-ttdk-brand-700' : 'bg-white text-ttdk-neutral-800 border-ttdk-neutral-200 hover:border-ttdk-brand-700'"
                                 class="min-h-11 px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors"
                             >
                                 {{ $group['short_label'] }}
@@ -197,8 +202,17 @@
                 </div>
             </section>
 
+            {{-- Empty State Pencarian / Filter --}}
+            <section x-show="visibleCount === 0" x-cloak class="spm-surface px-6 py-12 text-center space-y-3">
+                <p class="text-sm font-bold text-ttdk-black">Tidak ada indikator yang cocok dengan filter Anda</p>
+                <p class="text-xs text-ttdk-neutral-600">Ubah kata kunci pencarian atau pilih Klaster ILP lain.</p>
+                <button type="button" @click="resetFilters()" class="spm-btn-secondary text-xs">
+                    Tampilkan Semua Indikator
+                </button>
+            </section>
+
             {{-- Matriks Desktop --}}
-            <section class="hidden md:block spm-surface overflow-hidden">
+            <section x-show="visibleCount > 0" class="hidden md:block spm-surface overflow-hidden">
                 <div class="px-5 py-4 border-b border-ttdk-neutral-100 bg-ttdk-neutral-50 flex items-center justify-between gap-3">
                     <div>
                         <h2 class="text-base font-bold text-ttdk-black">
@@ -287,7 +301,7 @@
                                 </tr>
                             @endforeach
                         </tbody>
-                        <tfoot>
+                        <tfoot x-show="!isFiltered">
                             <tr class="border-t-2 border-ttdk-neutral-200 bg-ttdk-neutral-50 font-bold text-ttdk-black">
                                 <td class="sticky left-0 bg-ttdk-neutral-50 z-10 px-4 py-3 border-r border-ttdk-neutral-200">Total Layanan per Bulan</td>
                                 @foreach ($triwulanGroups as $quarterNumber => $group)
@@ -307,7 +321,7 @@
             </section>
 
             {{-- Kartu Mobile Ringkas (< md) --}}
-            <section aria-label="Rekap Matriks SPM Mobile" class="md:hidden space-y-3">
+            <section x-show="visibleCount > 0" aria-label="Rekap Matriks SPM Mobile" class="md:hidden space-y-3">
                 @foreach ($rows as $row)
                     @php
                         $kategori = $row['kategori'];

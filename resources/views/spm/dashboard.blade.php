@@ -43,20 +43,43 @@
         $avgBarWidth = $kpi['rata_rata_persen_ytd'] === null
             ? 0
             : min(100, max(0, (float) $kpi['rata_rata_persen_ytd']));
-        $ringCircumference = 2 * pi() * 52;
-        $ringDashOffset = $ringCircumference * (1 - ($avgBarWidth / 100));
+
+        $filterRowsMeta = $groupedIndikators->flatMap(function ($rowsInKlaster, string $klasterNama) {
+            return $rowsInKlaster->map(fn (array $row): array => [
+                'klaster' => $klasterNama,
+                'kategori' => $row['kategori']->value,
+                'search' => strtolower($row['kode'] . ' ' . $row['nama_indikator'] . ' ' . ($row['pj_nama'] ?? '') . ' ' . $klasterNama),
+            ]);
+        })->values()->all();
     @endphp
 
     <div
         class="px-0 sm:px-2 lg:px-4 py-2 sm:py-4 space-y-6"
         x-data="{
+            rowsMeta: @js($filterRowsMeta),
             kategoriFilter: 'all',
             searchQuery: '',
+            matchesMeta(item) {
+                if (this.kategoriFilter !== 'all' && this.kategoriFilter !== item.kategori) return false;
+                const q = this.searchQuery.trim().toLowerCase();
+                if (q === '') return true;
+                return item.search.includes(q);
+            },
             matchesRow(kategori, text) {
                 if (this.kategoriFilter !== 'all' && this.kategoriFilter !== kategori) return false;
                 const q = this.searchQuery.trim().toLowerCase();
                 if (q === '') return true;
                 return text.toLowerCase().includes(q);
+            },
+            visibleInKlaster(klasterNama) {
+                return this.rowsMeta.filter((item) => item.klaster === klasterNama && this.matchesMeta(item)).length;
+            },
+            get totalVisibleRows() {
+                return this.rowsMeta.filter((item) => this.matchesMeta(item)).length;
+            },
+            resetFilters() {
+                this.kategoriFilter = 'all';
+                this.searchQuery = '';
             }
         }"
     >
@@ -203,56 +226,59 @@
                     </div>
                 </div>
 
-                {{-- Fokus Utama: Panel Skor Cincin Rata-rata YTD --}}
-                <div class="lg:col-span-5 rounded-2xl bg-ttdk-brand-900/55 border border-white/15 p-5 sm:p-6 flex flex-col sm:flex-row items-center gap-5">
-                    <div class="relative w-32 h-32 shrink-0 flex items-center justify-center">
-                        <svg viewBox="0 0 120 120" class="w-32 h-32 -rotate-90" aria-hidden="true">
-                            <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="10" />
-                            <circle
-                                cx="60"
-                                cy="60"
-                                r="52"
-                                fill="none"
-                                stroke="#80dcd8"
-                                stroke-width="10"
-                                stroke-linecap="round"
-                                stroke-dasharray="{{ number_format($ringCircumference, 2, '.', '') }}"
-                                stroke-dashoffset="{{ number_format($ringDashOffset, 2, '.', '') }}"
-                            />
-                        </svg>
-                        <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-                            <span class="text-2xl font-extrabold text-white tabular-nums leading-none">
-                                {{ $formatPersen($kpi['rata_rata_persen_ytd']) }}
-                            </span>
-                            <span class="text-[11px] font-semibold text-ttdk-brand-200 mt-1">Rata-rata YTD</span>
-                        </div>
-                    </div>
-
-                    <div class="space-y-3 text-center sm:text-left min-w-0 flex-1">
+                {{-- Fokus Utama: Panel Skor Rata-rata YTD + Patokan Proporsional --}}
+                <div class="lg:col-span-5 rounded-2xl bg-ttdk-brand-900/55 border border-white/15 p-5 sm:p-6 space-y-4">
+                    <div class="flex items-start justify-between gap-3">
                         <div>
-                            <p class="text-xs font-bold uppercase tracking-wider text-ttdk-brand-200">
+                            <p class="text-xs font-bold uppercase tracking-wider text-ttdk-brand-100">
                                 Capaian Rata-rata SPM YTD
                             </p>
-                            <p class="text-xs text-ttdk-brand-100 mt-0.5 tabular-nums">
+                            <p class="text-xs text-ttdk-brand-100/90 mt-0.5 tabular-nums">
                                 {{ $kpi['indikator_bertarget'] }} dari {{ $kpi['total_indikator'] }} indikator sudah bertarget
                             </p>
                         </div>
-
-                        <dl class="grid grid-cols-2 gap-2.5 pt-2 border-t border-white/15 tabular-nums">
-                            <div>
-                                <dt class="text-[11px] text-ttdk-brand-200">Dilayani s.d. {{ $namaBulan }}</dt>
-                                <dd class="text-base font-extrabold text-white mt-0.5">
-                                    {{ number_format($kpi['total_capaian_ytd'], 0, ',', '.') }}
-                                </dd>
-                            </div>
-                            <div>
-                                <dt class="text-[11px] text-ttdk-brand-200">Target Setahun</dt>
-                                <dd class="text-base font-extrabold text-white mt-0.5">
-                                    {{ number_format($kpi['total_sasaran'], 0, ',', '.') }}
-                                </dd>
-                            </div>
-                        </dl>
+                        <span class="inline-flex items-center rounded-lg bg-white/15 px-2.5 py-1 text-xs font-bold text-white tabular-nums shrink-0">
+                            Patokan {{ $proporsionalFormatted }}
+                        </span>
                     </div>
+
+                    <div class="flex items-baseline justify-between gap-3">
+                        <p class="text-4xl font-extrabold text-white tracking-tight tabular-nums leading-none">
+                            {{ $formatPersen($kpi['rata_rata_persen_ytd']) }}
+                        </p>
+                        <span class="text-xs font-semibold text-ttdk-brand-100">
+                            Jan s.d. {{ $namaBulan }} {{ $tahun }}
+                        </span>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <div class="relative h-3 w-full rounded-full bg-white/20">
+                            <div class="h-full rounded-full bg-ttdk-brand-300" style="width: {{ $avgBarWidth }}%"></div>
+                            <div
+                                class="absolute -top-1 w-0.5 h-5 bg-white rounded-full"
+                                style="left: {{ $markerPosition }}%"
+                                aria-hidden="true"
+                            ></div>
+                        </div>
+                        <p class="text-[11px] text-ttdk-brand-100 tabular-nums">
+                            Garis putih tegak menandai patokan wajar bulan {{ $namaBulan }} ({{ $proporsionalFormatted }}).
+                        </p>
+                    </div>
+
+                    <dl class="grid grid-cols-2 gap-3 pt-3 border-t border-white/15 tabular-nums">
+                        <div>
+                            <dt class="text-[11px] text-ttdk-brand-100">Dilayani s.d. {{ $namaBulan }}</dt>
+                            <dd class="text-base font-extrabold text-white mt-0.5">
+                                {{ number_format($kpi['total_capaian_ytd'], 0, ',', '.') }}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="text-[11px] text-ttdk-brand-100">Target Setahun</dt>
+                            <dd class="text-base font-extrabold text-white mt-0.5">
+                                {{ number_format($kpi['total_sasaran'], 0, ',', '.') }}
+                            </dd>
+                        </div>
+                    </dl>
                 </div>
             </div>
         </section>
@@ -513,7 +539,7 @@
                                     type="button"
                                     @click="kategoriFilter = @js($chip['key'])"
                                     :aria-pressed="(kategoriFilter === @js($chip['key'])).toString()"
-                                    :class="kategoriFilter === @js($chip['key']) ? 'bg-ttdk-brand-800 text-white border-ttdk-brand-800' : 'bg-white text-ttdk-neutral-800 border-ttdk-neutral-200 hover:border-ttdk-brand-700'"
+                                    :class="kategoriFilter === @js($chip['key']) ? 'bg-ttdk-brand-700 text-white border-ttdk-brand-700' : 'bg-white text-ttdk-neutral-800 border-ttdk-neutral-200 hover:border-ttdk-brand-700'"
                                     class="min-h-11 px-3.5 py-2 rounded-xl border text-xs font-bold transition-colors tabular-nums"
                                 >
                                     {{ $chip['label'] }}
@@ -523,9 +549,17 @@
                     </div>
                 </div>
 
-                <div class="divide-y divide-ttdk-neutral-200">
+                <div x-show="totalVisibleRows === 0" x-cloak class="px-6 py-12 text-center space-y-3">
+                    <p class="text-sm font-bold text-ttdk-black">Tidak ada indikator yang cocok dengan filter Anda</p>
+                    <p class="text-xs text-ttdk-neutral-600">Coba ubah kata kunci pencarian atau pilih kategori status lain.</p>
+                    <button type="button" @click="resetFilters()" class="spm-btn-secondary text-xs">
+                        Tampilkan Semua Indikator
+                    </button>
+                </div>
+
+                <div x-show="totalVisibleRows > 0" class="divide-y divide-ttdk-neutral-200">
                     @foreach ($groupedIndikators as $klasterNama => $rowsInKlaster)
-                        <div>
+                        <div x-show="visibleInKlaster(@js($klasterNama)) > 0">
                             <div class="px-5 py-3 bg-ttdk-brand-subtle/40 border-b border-ttdk-neutral-100 flex items-center justify-between gap-3">
                                 <div class="flex items-center gap-2">
                                     <i class="fa-solid fa-sitemap text-xs text-ttdk-brand-700" aria-hidden="true"></i>
@@ -533,7 +567,10 @@
                                         {{ $klasterNama }}
                                     </h3>
                                 </div>
-                                <span class="text-xs font-bold text-ttdk-brand-800 tabular-nums">
+                                <span
+                                    class="text-xs font-bold text-ttdk-brand-800 tabular-nums"
+                                    x-text="visibleInKlaster(@js($klasterNama)) + ' indikator'"
+                                >
                                     {{ $rowsInKlaster->count() }} indikator
                                 </span>
                             </div>
