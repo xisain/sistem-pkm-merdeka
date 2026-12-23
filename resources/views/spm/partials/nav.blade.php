@@ -116,14 +116,16 @@
 
 <nav
     aria-label="Navigasi Modul SPM"
-    class="lg:hidden bg-white border border-ttdk-neutral-100 rounded-2xl shadow-ttdk-sm p-1.5 overflow-x-auto"
+    x-data
+    x-init="$nextTick(() => $el.querySelector('[aria-current=\'page\']')?.scrollIntoView({ inline: 'center', block: 'nearest' }))"
+    class="bg-white border border-ttdk-neutral-200/90 rounded-2xl p-1.5 overflow-x-auto"
 >
     <div class="flex items-center gap-1 min-w-max">
         @foreach ($tabs as $tab)
             <a
                 href="{{ $tab['href'] }}"
                 @if ($tab['active']) aria-current="page" @endif
-                class="min-h-11 sm:min-h-10 px-3.5 py-2 rounded-xl text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ttdk-brand-strong {{ $tab['active'] ? 'bg-ttdk-brand-700 text-white' : 'text-ttdk-neutral-700 hover:bg-ttdk-neutral-50 hover:text-ttdk-brand-700' }}"
+                class="min-h-11 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors {{ $tab['active'] ? 'bg-ttdk-brand-800 text-white' : 'text-ttdk-neutral-800 hover:bg-ttdk-brand-subtle/50 hover:text-ttdk-brand-800' }}"
             >
                 <i class="fa-solid {{ $tab['icon'] }} text-xs shrink-0" aria-hidden="true"></i>
                 <span>{{ $tab['label'] }}</span>

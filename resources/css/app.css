@@ -440,13 +440,45 @@
     input,
     textarea {
         caret-color: var(--ttdk-brand-700);
+        scroll-margin-bottom: 6rem;
+    }
+
+    a[href],
+    button,
+    summary,
+    select,
+    label[for],
+    label:has(> input[type='checkbox'], > input[type='radio']),
+    [role='button'],
+    [role='link'],
+    [role='tab'],
+    [role='menuitem'],
+    [role='option'],
+    [role='switch'],
+    input[type='checkbox'],
+    input[type='radio'],
+    input[type='file'],
+    input[type='submit'],
+    input[type='button'],
+    input[type='reset'],
+    input[type='range'],
+    input[type='color'] {
+        cursor: pointer;
+    }
+
+    :disabled,
+    [aria-disabled='true'] {
+        cursor: not-allowed;
     }
 
     a:focus-visible,
     button:focus-visible,
     summary:focus-visible,
-    [role="tab"]:focus-visible,
-    [role="menuitem"]:focus-visible,
+    select:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible,
+    [role='tab']:focus-visible,
+    [role='menuitem']:focus-visible,
     [tabindex]:focus-visible {
         outline: 2px solid var(--ttdk-brand-700);
         outline-offset: 2px;
@@ -459,7 +491,37 @@
     }
 
     .form-input {
-        @apply w-full rounded-xl border border-ttdk-neutral-200 bg-white px-4 py-3 text-base sm:text-sm text-ttdk-black placeholder:text-ttdk-neutral-600 focus:border-ttdk-brand-strong focus:outline-none focus:ring-2 focus:ring-ttdk-brand-default/20 transition;
+        @apply w-full rounded-xl border border-ttdk-stroke-strong bg-white px-4 py-3 text-base sm:text-sm text-ttdk-black placeholder:text-ttdk-neutral-600 focus:border-ttdk-brand-700 focus:outline-none focus:ring-2 focus:ring-ttdk-brand-700/25 transition;
+    }
+
+    .spm-input {
+        @apply w-full min-h-11 rounded-xl border border-ttdk-stroke-strong bg-white px-3.5 py-2.5 text-base sm:text-sm text-ttdk-black placeholder:text-ttdk-neutral-600 focus:border-ttdk-brand-700 focus:outline-none focus:ring-2 focus:ring-ttdk-brand-700/25 disabled:bg-ttdk-neutral-50 disabled:border-ttdk-neutral-200 disabled:text-ttdk-neutral-700 transition-colors;
+    }
+
+    .spm-select {
+        @apply min-h-11 rounded-xl border border-ttdk-stroke-strong bg-white px-3.5 py-2 text-sm font-semibold text-ttdk-black focus:border-ttdk-brand-700 focus:outline-none focus:ring-2 focus:ring-ttdk-brand-700/25 transition-colors;
+    }
+
+    .spm-hero {
+        background-color: var(--ttdk-brand-800);
+        color: var(--ttdk-color-neutral-white);
+        @apply rounded-3xl border border-ttdk-brand-900/20 px-5 py-6 sm:px-7 sm:py-7;
+    }
+
+    .spm-hero-control {
+        @apply min-h-11 rounded-xl border border-white/25 bg-white/10 px-3.5 py-2 text-sm font-semibold text-white hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white transition-colors;
+    }
+
+    .spm-hero-select {
+        @apply min-h-11 rounded-xl border border-white/30 bg-white px-3.5 py-2 text-sm font-semibold text-ttdk-black focus:border-ttdk-brand-200 focus:outline-none focus:ring-2 focus:ring-white/40 transition-colors;
+    }
+
+    .spm-surface {
+        @apply bg-white border border-ttdk-neutral-200/90 rounded-2xl;
+    }
+
+    .spm-step-connector {
+        @apply hidden lg:block h-0.5 flex-1 rounded-full bg-ttdk-neutral-200 transition-colors;
     }
 
     .btn-primary {
