@@ -94,6 +94,7 @@
             @include('components.sidebar.spm')
             @include('components.sidebar.org-chart')
             @include('components.sidebar.audit')
+            @include('components.sidebar.backup')
             {{-- @include('components.sidebar.lab')
             @include('components.sidebar.inventaris') --}}
         </nav>

@@ -28,3 +28,12 @@ Schedule::command('absensi:send-reminders presensi_keluar')
     ->at('15:55')
     ->timezone('Asia/Jakarta')
     ->withoutOverlapping();
+
+// Backup harian otomatis database SQL & storage + pembersihan sesuai retensi
+if (config('backup.schedule_enabled', true)) {
+    Schedule::command('backup:run --type=full --prune')
+        ->dailyAt((string) config('backup.schedule_time', '02:00'))
+        ->timezone('Asia/Jakarta')
+        ->withoutOverlapping(60)
+        ->runInBackground();
+}
