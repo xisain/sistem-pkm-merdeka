@@ -8,6 +8,7 @@ enum ModulAuditAktivitas: string
     case Master = 'master';
     case Absensi = 'absensi';
     case Spm = 'spm';
+    case Sistem = 'sistem';
 
     public function label(): string
     {
@@ -16,6 +17,7 @@ enum ModulAuditAktivitas: string
             self::Master => 'Master Data',
             self::Absensi => 'Absensi',
             self::Spm => 'SPM Kesehatan',
+            self::Sistem => 'Sistem',
         };
     }
 
@@ -26,6 +28,7 @@ enum ModulAuditAktivitas: string
             self::Master => 'bg-ttdk-info-100 text-ttdk-info-700',
             self::Absensi => 'bg-ttdk-warning-100 text-ttdk-warning-700',
             self::Spm => 'bg-ttdk-brand-subtle text-ttdk-brand-700',
+            self::Sistem => 'bg-ttdk-success-100 text-ttdk-success-700',
         };
     }
 }

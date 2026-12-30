@@ -45,5 +45,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('spm-write', fn (Request $request): Limit => Limit::perMinute(30)->by($request->user()?->id ?: $request->ip()));
+
+        RateLimiter::for('backup-write', fn (Request $request): Limit => Limit::perMinute(5)->by($request->user()?->id ?: $request->ip()));
     }
 }

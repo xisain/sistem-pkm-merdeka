@@ -11,6 +11,7 @@ use App\Http\Controllers\AppDownloadController;
 use App\Http\Controllers\Audit\ActivityAuditController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\Backup\BackupController;
 use App\Http\Controllers\Dashboard\RoleDashboardController;
 use App\Http\Controllers\Master\JabatanController;
 use App\Http\Controllers\Master\LokasiController;
@@ -252,6 +253,22 @@ Route::middleware(['auth'])->group(function () use ($registerAbsensiRoutes, $reg
             $registerSpmRoutes();
             $registerOrgChartRoutes();
             $registerAuditRoutes();
+
+            Route::prefix('backup')->name('backup.')->group(function (): void {
+                Route::get('/', [BackupController::class, 'index'])->name('index');
+                Route::post('/', [BackupController::class, 'store'])
+                    ->middleware('throttle:backup-write')
+                    ->name('store');
+                Route::post('/prune', [BackupController::class, 'prune'])
+                    ->middleware('throttle:backup-write')
+                    ->name('prune');
+                Route::get('/{filename}/download', [BackupController::class, 'download'])
+                    ->where('filename', '[A-Za-z0-9._-]+')
+                    ->name('download');
+                Route::delete('/{filename}', [BackupController::class, 'destroy'])
+                    ->where('filename', '[A-Za-z0-9._-]+')
+                    ->name('destroy');
+            });
         });
 
     Route::prefix('programmer')
