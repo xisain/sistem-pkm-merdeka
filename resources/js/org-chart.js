@@ -5,11 +5,11 @@ const THEMES = {
         swatches: ['#0f766e', '#1d4ed8', '#f0fdfa'],
         canvasBg: '#ffffff',
         cardBg: '#ffffff',
-        cardBorder: '#cbd5e1',
-        connector: '#64748b',
+        cardBorder: '#94a3b8',
+        connector: '#475569',
         titleColor: '#0f172a',
         nameColor: '#1e293b',
-        subtitleColor: '#475569',
+        subtitleColor: '#334155',
         frameStyle: 'none',
         headerStyle: 'clean',
         solidTiers: [],
@@ -27,11 +27,11 @@ const THEMES = {
         swatches: ['#1e40af', '#0369a1', '#eff6ff'],
         canvasBg: '#ffffff',
         cardBg: '#ffffff',
-        cardBorder: '#cbd5e1',
-        connector: '#64748b',
+        cardBorder: '#94a3b8',
+        connector: '#475569',
         titleColor: '#0f172a',
         nameColor: '#1e293b',
-        subtitleColor: '#475569',
+        subtitleColor: '#334155',
         frameStyle: 'single',
         frameColor: '#cbd5e1',
         headerStyle: 'clean',
@@ -50,11 +50,11 @@ const THEMES = {
         swatches: ['#047857', '#0d9488', '#b45309'],
         canvasBg: '#ffffff',
         cardBg: '#ffffff',
-        cardBorder: '#a7f3d0',
+        cardBorder: '#059669',
         connector: '#047857',
         titleColor: '#064e3b',
         nameColor: '#1e293b',
-        subtitleColor: '#475569',
+        subtitleColor: '#334155',
         frameStyle: 'double',
         frameColor: '#047857',
         frameInnerColor: '#d97706',
@@ -77,11 +77,11 @@ const THEMES = {
         swatches: ['#0f2942', '#b45309', '#fdfbf7'],
         canvasBg: '#fdfbf7',
         cardBg: '#ffffff',
-        cardBorder: '#cbd5e1',
+        cardBorder: '#94a3b8',
         connector: '#334155',
         titleColor: '#0f2942',
         nameColor: '#1e293b',
-        subtitleColor: '#475569',
+        subtitleColor: '#334155',
         frameStyle: 'double',
         frameColor: '#0f2942',
         frameInnerColor: '#b45309',
@@ -104,11 +104,11 @@ const THEMES = {
         swatches: ['#0f766e', '#1e40af', '#f8fafc'],
         canvasBg: '#f8fafc',
         cardBg: '#ffffff',
-        cardBorder: '#cbd5e1',
+        cardBorder: '#94a3b8',
         connector: '#475569',
         titleColor: '#0f172a',
         nameColor: '#1e293b',
-        subtitleColor: '#475569',
+        subtitleColor: '#334155',
         frameStyle: 'single',
         frameColor: '#0f766e',
         headerStyle: 'banner',
@@ -134,7 +134,7 @@ const THEMES = {
         connector: '#1e293b',
         titleColor: '#0f172a',
         nameColor: '#1e293b',
-        subtitleColor: '#475569',
+        subtitleColor: '#334155',
         frameStyle: 'single',
         frameColor: '#0f172a',
         headerStyle: 'clean',
@@ -290,33 +290,142 @@ function buildTreeIndex(nodes) {
     return { byId, childrenMap, roots, descendantCount };
 }
 
+function measureHeroCard(node, tier, cardW) {
+    const isRoot = tier === 'root';
+    const padX = isRoot ? 16 : 14;
+    const availW = Math.max(200, cardW - padX * 2);
+
+    const titleFont = isRoot ? 30 : 25;
+    const nameFont = isRoot ? 28 : 23;
+    const subtitleFont = isRoot ? 17 : 16;
+
+    const titleLineH = isRoot ? 35 : 29;
+    const nameLineH = isRoot ? 33 : 27;
+    const subtitleLineH = isRoot ? 21 : 20;
+
+    const maxTitleChars = Math.max(12, Math.floor(availW / (titleFont * 0.58)));
+    const maxNameChars = Math.max(14, Math.floor(availW / (nameFont * 0.54)));
+    const maxSubChars = Math.max(18, Math.floor(availW / (subtitleFont * 0.52)));
+
+    const titleLines = wrapLines(node.title || 'Tanpa Jabatan', maxTitleChars, 2);
+    const nameLines = wrapLines(node.name || '', maxNameChars, 2);
+    const subtitleLines = wrapLines(node.subtitle || '', maxSubChars, 2);
+
+    const padTop = isRoot ? 14 : 13;
+    const padBottom = isRoot ? 14 : 12;
+    const gapTitleName = nameLines.length > 0 ? 5 : 0;
+    const gapNameSub = subtitleLines.length > 0 ? 3 : 0;
+
+    const contentH =
+        titleLines.length * titleLineH +
+        gapTitleName +
+        nameLines.length * nameLineH +
+        gapNameSub +
+        subtitleLines.length * subtitleLineH;
+
+    const minH = isRoot ? 108 : 102;
+    const h = Math.max(minH, Math.ceil(padTop + contentH + padBottom));
+
+    return {
+        titleFont,
+        nameFont,
+        subtitleFont,
+        titleLineH,
+        nameLineH,
+        subtitleLineH,
+        gapTitleName,
+        gapNameSub,
+        titleLines,
+        nameLines,
+        subtitleLines,
+        contentH,
+        padTop,
+        h,
+    };
+}
+
+function measureSubordinateCard(node, tier, cardW, hasChildren) {
+    const isStaff = tier === 'staff';
+    const padLeft = isStaff ? 11 : 10;
+    const padRight = !isStaff && hasChildren ? 18 : 8;
+    const availW = Math.max(130, cardW - padLeft - padRight);
+
+    const titleFont = isStaff ? 20 : 21;
+    const nameFont = isStaff ? 18.5 : 19.5;
+    const subtitleFont = isStaff ? 15 : 16;
+
+    const titleLineH = isStaff ? 23 : 24;
+    const nameLineH = isStaff ? 21.5 : 22.5;
+    const subtitleLineH = isStaff ? 18 : 19;
+
+    const maxTitleChars = Math.max(11, Math.floor(availW / (titleFont * 0.55)));
+    const maxNameChars = Math.max(12, Math.floor(availW / (nameFont * 0.53)));
+    const maxSubChars = Math.max(15, Math.floor(availW / (subtitleFont * 0.52)));
+
+    const titleLines = wrapLines(node.title || 'Tanpa Jabatan', maxTitleChars, 3);
+    const nameLines = wrapLines(node.name || '', maxNameChars, 2);
+    const subtitleLines = wrapLines(node.subtitle || '', maxSubChars, 2);
+
+    const padTop = isStaff ? 8 : 10;
+    const padBottom = isStaff ? 8 : 9;
+    const gapTitleName = nameLines.length > 0 ? 3 : 0;
+    const gapNameSub = subtitleLines.length > 0 ? 2 : 0;
+
+    const contentH =
+        titleLines.length * titleLineH +
+        gapTitleName +
+        nameLines.length * nameLineH +
+        gapNameSub +
+        subtitleLines.length * subtitleLineH;
+
+    const minH = isStaff ? 58 : 68;
+    const h = Math.max(minH, Math.ceil(padTop + contentH + padBottom));
+
+    return {
+        padLeft,
+        titleFont,
+        nameFont,
+        subtitleFont,
+        titleLineH,
+        nameLineH,
+        subtitleLineH,
+        gapTitleName,
+        gapNameSub,
+        titleLines,
+        nameLines,
+        subtitleLines,
+        contentH,
+        padTop,
+        h,
+    };
+}
+
 /**
- * Hybrid A4 Columnar Layout (matching ILP Puskesmas Merdeka Excel chart):
+ * Hybrid Columnar Layout:
  * - Level 0 (Kepala Puskesmas): centered at top
  * - Level 1 (PJ Klaster): horizontal row across top
  * - Level 2 (Sub-unit / Koordinator): stacked vertically below each Klaster with left spine
  * - Level 3+ (Pelaksana / Program): stacked vertically to the right of their Level 2 parent
+ *   (automatically splits into 2 columns when a sub-unit has 8+ pelaksana to keep overall aspect compact and text large)
  */
 function computeHybridA4Layout(nodes) {
     const { childrenMap, roots, descendantCount } = buildTreeIndex(nodes);
 
-    const padX = 20;
+    const padX = 16;
     const padY = 16;
-    const rootW = 280;
-    const rootH = 76;
-    const l1W = 216;
-    const l1H = 72;
-    const l2W = 190;
-    const l2H = 64;
-    const l3W = 178;
-    const l3H = 52;
-    const spineOffset = 16;
-    const l2ToL3Gap = 18;
-    const l2GapY = 10;
-    const l3GapY = 6;
+    const rootW = 440;
+    const l1W = 330;
+    const l2W = 228;
+    const l3W = 216;
+    const spineOffset = 14;
+    const l2ToL3Gap = 16;
+    const l3ColGap = 16;
+    const l2GapY = 12;
+    const l3GapY = 7;
     const colGap = 18;
-    const rootToL1Gap = 30;
-    const l1ToL2Gap = 18;
+    const rootToL1Gap = 32;
+    const l1ToL2Gap = 20;
+    const twoColThreshold = 8;
 
     const positionedNodes = [];
     const edges = [];
@@ -347,50 +456,107 @@ function computeHybridA4Layout(nodes) {
             currentRootOffsetX += colGap * 2;
         }
 
+        const rootMetrics = measureHeroCard(root, 'root', rootW);
+        const rootH = rootMetrics.h;
+
         const allL1 = childrenMap.get(root.id) || [];
         const visibleL1 = root.collapsed ? [] : allL1;
 
         // Pre-measure each Level 1 column
         const columns = visibleL1.map((l1) => {
+            const l1Metrics = measureHeroCard(l1, 'cluster', l1W);
             const allL2 = childrenMap.get(l1.id) || [];
             const visibleL2 = l1.collapsed ? [] : allL2;
 
             let hasAnyL3 = false;
+            let hasTwoColL3 = false;
             const rows = visibleL2.map((l2) => {
                 const allL3 = childrenMap.get(l2.id) || [];
-                const l3List = l2.collapsed ? [] : flattenDeepDescendants(l2.id, 0);
+                const l2HasChildren = allL3.length > 0;
+                const l2Metrics = measureSubordinateCard(l2, 'subunit', l2W, l2HasChildren);
+                const l2H = l2Metrics.h;
+
+                const rawL3List = l2.collapsed ? [] : flattenDeepDescendants(l2.id, 0);
+                const l3List = rawL3List.map((entry) => {
+                    const indentPx = Math.min(entry.indent, 2) * 10;
+                    const cardW = l3W - indentPx;
+                    const metrics = measureSubordinateCard(entry.node, 'staff', cardW, false);
+                    return {
+                        ...entry,
+                        indentPx,
+                        cardW,
+                        h: metrics.h,
+                        metrics,
+                    };
+                });
+
                 if (l3List.length > 0) {
                     hasAnyL3 = true;
                 }
 
-                const l3StackH =
-                    l3List.length > 0
-                        ? l3List.length * l3H + (l3List.length - 1) * l3GapY
-                        : 0;
+                const useTwoCols = l3List.length >= twoColThreshold && l3List.every((e) => e.indent === 0);
+                if (useTwoCols) {
+                    hasTwoColL3 = true;
+                }
+
+                let l3StackH = 0;
+                let leftStackH = 0;
+                let rightStackH = 0;
+                let splitIndex = l3List.length;
+
+                if (useTwoCols) {
+                    splitIndex = Math.ceil(l3List.length / 2);
+                    const leftItems = l3List.slice(0, splitIndex);
+                    const rightItems = l3List.slice(splitIndex);
+                    leftStackH =
+                        leftItems.reduce((sum, entry) => sum + entry.h, 0) +
+                        Math.max(0, leftItems.length - 1) * l3GapY;
+                    rightStackH =
+                        rightItems.reduce((sum, entry) => sum + entry.h, 0) +
+                        Math.max(0, rightItems.length - 1) * l3GapY;
+                    l3StackH = Math.max(leftStackH, rightStackH) + 10;
+                } else if (l3List.length > 0) {
+                    l3StackH =
+                        l3List.reduce((sum, entry) => sum + entry.h, 0) +
+                        (l3List.length - 1) * l3GapY;
+                    leftStackH = l3StackH;
+                }
+
                 const rowH = Math.max(l2H, l3StackH);
 
                 return {
                     l2,
-                    hasChildren: allL3.length > 0,
+                    l2H,
+                    l2Metrics,
+                    hasChildren: l2HasChildren,
                     hiddenCount: l2.collapsed ? (descendantCount.get(l2.id) || 0) : 0,
                     l3List,
+                    useTwoCols,
+                    splitIndex,
                     l3StackH,
+                    leftStackH,
+                    rightStackH,
                     rowH,
                 };
             });
 
-            const colWidth = hasAnyL3
-                ? spineOffset + l2W + l2ToL3Gap + l3W
-                : Math.max(l1W, spineOffset + l2W);
+            const colWidth = hasTwoColL3
+                ? spineOffset + l2W + l2ToL3Gap + l3W * 2 + l3ColGap
+                : hasAnyL3
+                    ? spineOffset + l2W + l2ToL3Gap + l3W
+                    : Math.max(l1W, spineOffset + l2W);
 
             return {
                 l1,
+                l1Metrics,
                 hasChildren: allL2.length > 0,
                 hiddenCount: l1.collapsed ? (descendantCount.get(l1.id) || 0) : 0,
                 rows,
                 colWidth,
             };
         });
+
+        const maxL1H = columns.reduce((max, c) => Math.max(max, c.l1Metrics.h), 102);
 
         const totalColsW =
             columns.length > 0
@@ -408,6 +574,7 @@ function computeHybridA4Layout(nodes) {
             w: rootW,
             h: rootH,
             tier: 'root',
+            metrics: rootMetrics,
             hasChildren: allL1.length > 0,
             hiddenCount: root.collapsed ? (descendantCount.get(root.id) || 0) : 0,
         });
@@ -439,30 +606,31 @@ function computeHybridA4Layout(nodes) {
                     x: l1X,
                     y: l1Y,
                     w: l1W,
-                    h: l1H,
+                    h: maxL1H,
                     tier: 'cluster',
+                    metrics: col.l1Metrics,
                     hasChildren: col.hasChildren,
                     hiddenCount: col.hiddenCount,
                 });
 
                 maxCanvasX = Math.max(maxCanvasX, colX + col.colWidth + padX);
-                maxCanvasY = Math.max(maxCanvasY, l1Y + l1H + padY);
+                maxCanvasY = Math.max(maxCanvasY, l1Y + maxL1H + padY);
 
                 // Place Level 2 vertical spine and rows
                 if (col.rows.length > 0) {
-                    const spineX = colX + 6;
+                    const spineX = colX + 5;
                     const l2X = colX + spineOffset;
-                    const spineTopY = l1Y + l1H + 10;
+                    const spineTopY = l1Y + maxL1H + 10;
 
                     // Connector from Level 1 bottom center to left vertical spine
-                    edges.push(`M ${l1CenterX} ${l1Y + l1H} V ${spineTopY} H ${spineX}`);
+                    edges.push(`M ${l1CenterX} ${l1Y + maxL1H} V ${spineTopY} H ${spineX}`);
 
-                    let rowY = l1Y + l1H + l1ToL2Gap;
+                    let rowY = l1Y + maxL1H + l1ToL2Gap;
                     let lastL2MidY = spineTopY;
 
                     col.rows.forEach((row) => {
-                        const l2Y = rowY + (row.rowH - l2H) / 2;
-                        const l2MidY = l2Y + l2H / 2;
+                        const l2Y = rowY + (row.rowH - row.l2H) / 2;
+                        const l2MidY = l2Y + row.l2H / 2;
                         lastL2MidY = l2MidY;
 
                         // Horizontal tick from left spine to Level 2 card
@@ -473,57 +641,117 @@ function computeHybridA4Layout(nodes) {
                             x: l2X,
                             y: l2Y,
                             w: l2W,
-                            h: l2H,
+                            h: row.l2H,
                             tier: 'subunit',
+                            metrics: row.l2Metrics,
                             hasChildren: row.hasChildren,
                             hiddenCount: row.hiddenCount,
                         });
 
-                        // Place Level 3+ vertical stack to the right of Level 2 card
+                        // Place Level 3+ vertical stack (or 2-column grid) to the right of Level 2 card
                         if (row.l3List.length > 0) {
                             const l3BaseX = l2X + l2W + l2ToL3Gap;
                             const bracketX = l2X + l2W + l2ToL3Gap / 2;
-                            let l3Y = rowY + (row.rowH - row.l3StackH) / 2;
 
                             // Stem from Level 2 right-center to bracket
                             edges.push(`M ${l2X + l2W} ${l2MidY} H ${bracketX}`);
 
-                            let firstL3MidY = l2MidY;
-                            let lastL3MidY = l2MidY;
+                            if (row.useTwoCols) {
+                                const topRailY = rowY + 3;
+                                const l3StartY = rowY + 10;
+                                const leftItems = row.l3List.slice(0, row.splitIndex);
+                                const rightItems = row.l3List.slice(row.splitIndex);
+                                const rightBaseX = l3BaseX + l3W + l3ColGap;
+                                const bracket2X = l3BaseX + l3W + l3ColGap / 2;
 
-                            row.l3List.forEach((entry, idx) => {
-                                const indentPx = Math.min(entry.indent, 2) * 10;
-                                const cardX = l3BaseX + indentPx;
-                                const cardW = l3W - indentPx;
-                                const cardMidY = l3Y + l3H / 2;
-
-                                if (idx === 0) {
-                                    firstL3MidY = cardMidY;
-                                }
-                                lastL3MidY = cardMidY;
-
-                                edges.push(`M ${bracketX} ${cardMidY} H ${cardX}`);
-
-                                const itemKids = childrenMap.get(entry.node.id) || [];
-                                positionedNodes.push({
-                                    node: entry.node,
-                                    x: cardX,
-                                    y: l3Y,
-                                    w: cardW,
-                                    h: l3H,
-                                    tier: 'staff',
-                                    hasChildren: itemKids.length > 0,
-                                    hiddenCount: entry.node.collapsed
-                                        ? (descendantCount.get(entry.node.id) || 0)
-                                        : 0,
+                                let leftY = l3StartY;
+                                let lastLeftMidY = l2MidY;
+                                leftItems.forEach((entry) => {
+                                    const cardMidY = leftY + entry.h / 2;
+                                    lastLeftMidY = cardMidY;
+                                    edges.push(`M ${bracketX} ${cardMidY} H ${l3BaseX}`);
+                                    const itemKids = childrenMap.get(entry.node.id) || [];
+                                    positionedNodes.push({
+                                        node: entry.node,
+                                        x: l3BaseX,
+                                        y: leftY,
+                                        w: entry.cardW,
+                                        h: entry.h,
+                                        tier: 'staff',
+                                        metrics: entry.metrics,
+                                        hasChildren: itemKids.length > 0,
+                                        hiddenCount: entry.node.collapsed
+                                            ? (descendantCount.get(entry.node.id) || 0)
+                                            : 0,
+                                    });
+                                    leftY += entry.h + l3GapY;
                                 });
 
-                                l3Y += l3H + l3GapY;
-                            });
+                                let rightY = l3StartY;
+                                let lastRightMidY = topRailY;
+                                rightItems.forEach((entry) => {
+                                    const cardMidY = rightY + entry.h / 2;
+                                    lastRightMidY = cardMidY;
+                                    edges.push(`M ${bracket2X} ${cardMidY} H ${rightBaseX}`);
+                                    const itemKids = childrenMap.get(entry.node.id) || [];
+                                    positionedNodes.push({
+                                        node: entry.node,
+                                        x: rightBaseX,
+                                        y: rightY,
+                                        w: entry.cardW,
+                                        h: entry.h,
+                                        tier: 'staff',
+                                        metrics: entry.metrics,
+                                        hasChildren: itemKids.length > 0,
+                                        hiddenCount: entry.node.collapsed
+                                            ? (descendantCount.get(entry.node.id) || 0)
+                                            : 0,
+                                    });
+                                    rightY += entry.h + l3GapY;
+                                });
 
-                            const bracketTop = Math.min(l2MidY, firstL3MidY);
-                            const bracketBottom = Math.max(l2MidY, lastL3MidY);
-                            edges.push(`M ${bracketX} ${bracketTop} V ${bracketBottom}`);
+                                const bracketTop = Math.min(l2MidY, topRailY);
+                                const bracketBottom = Math.max(l2MidY, lastLeftMidY);
+                                edges.push(`M ${bracketX} ${bracketTop} V ${bracketBottom}`);
+                                edges.push(`M ${bracketX} ${topRailY} H ${bracket2X} V ${lastRightMidY}`);
+                            } else {
+                                let l3Y = rowY + (row.rowH - row.l3StackH) / 2;
+                                let firstL3MidY = l2MidY;
+                                let lastL3MidY = l2MidY;
+
+                                row.l3List.forEach((entry, idx) => {
+                                    const cardX = l3BaseX + entry.indentPx;
+                                    const cardMidY = l3Y + entry.h / 2;
+
+                                    if (idx === 0) {
+                                        firstL3MidY = cardMidY;
+                                    }
+                                    lastL3MidY = cardMidY;
+
+                                    edges.push(`M ${bracketX} ${cardMidY} H ${cardX}`);
+
+                                    const itemKids = childrenMap.get(entry.node.id) || [];
+                                    positionedNodes.push({
+                                        node: entry.node,
+                                        x: cardX,
+                                        y: l3Y,
+                                        w: entry.cardW,
+                                        h: entry.h,
+                                        tier: 'staff',
+                                        metrics: entry.metrics,
+                                        hasChildren: itemKids.length > 0,
+                                        hiddenCount: entry.node.collapsed
+                                            ? (descendantCount.get(entry.node.id) || 0)
+                                            : 0,
+                                    });
+
+                                    l3Y += entry.h + l3GapY;
+                                });
+
+                                const bracketTop = Math.min(l2MidY, firstL3MidY);
+                                const bracketBottom = Math.max(l2MidY, lastL3MidY);
+                                edges.push(`M ${bracketX} ${bracketTop} V ${bracketBottom}`);
+                            }
                         }
 
                         rowY += row.rowH + l2GapY;
@@ -565,10 +793,10 @@ function computeOrgLayout(nodes, orientation) {
     }
 
     const isHorizontal = orientation === 'horizontal';
-    const cardW = isHorizontal ? 248 : 228;
-    const cardH = isHorizontal ? 104 : 112;
-    const gapSibling = isHorizontal ? 20 : 28;
-    const gapLevel = isHorizontal ? 60 : 54;
+    const cardW = isHorizontal ? 330 : 300;
+    const cardH = isHorizontal ? 148 : 156;
+    const gapSibling = isHorizontal ? 24 : 32;
+    const gapLevel = isHorizontal ? 68 : 62;
     const padX = 48;
     const padY = 40;
 
@@ -730,7 +958,7 @@ function renderCardSvg(item, { theme, orientation, selectedNodeId, interactive }
             ? accent.bar
             : theme.cardBorder;
 
-    const borderWidth = isSelected ? 2.2 : tier === 'root' || tier === 'cluster' ? 1.8 : 1.3;
+    const borderWidth = isSelected ? 2.2 : tier === 'root' || tier === 'cluster' ? 1.8 : 1.5;
 
     const selectionRingSvg = isSelected
         ? `<rect x="${x - 4}" y="${y - 4}" width="${w + 8}" height="${h + 8}" rx="${isCompact ? 11 : 15}" fill="none" stroke="#0f766e" stroke-width="2.5" stroke-dasharray="5 3" />`
@@ -739,96 +967,123 @@ function renderCardSvg(item, { theme, orientation, selectedNodeId, interactive }
     let textContentSvg = '';
 
     if (tier === 'root' || tier === 'cluster') {
-        const maxTitleChars = tier === 'root' ? 26 : 22;
-        const titleLines = wrapLines(node.title || 'Tanpa Jabatan', maxTitleChars, 2);
-        const nameText = wrapLines(node.name || '', maxTitleChars + 2, 1)[0] || '';
+        const metrics = item.metrics || measureHeroCard(node, tier, w);
         const centerX = x + w / 2;
-        const lineH = tier === 'root' ? 17 : 16;
-        const startY = titleLines.length > 1 ? y + 26 : y + 32;
         const resolvedTitleColor = isSolidCard ? '#ffffff' : theme.titleColor;
-        const resolvedNameColor = isSolidCard ? '#e2e8f0' : accent.badgeText;
+        const resolvedNameColor = isSolidCard ? '#f8fafc' : accent.badgeText;
+        const resolvedSubColor = isSolidCard ? '#e2e8f0' : theme.subtitleColor;
 
-        const titleSvg = titleLines
-            .map(
-                (line, i) =>
-                    `<text x="${centerX}" y="${startY + i * lineH}" text-anchor="middle" font-size="${tier === 'root' ? 15 : 13.5}" font-weight="800" fill="${resolvedTitleColor}">${escapeXml(line)}</text>`
-            )
-            .join('');
+        const topOffset = Math.max(metrics.padTop, (h - metrics.contentH) / 2);
+        let cursorY = y + topOffset + metrics.titleFont * 0.82;
 
-        const nameY = startY + titleLines.length * lineH + 4;
-        const nameSvg = nameText
-            ? `<text x="${centerX}" y="${nameY}" text-anchor="middle" font-size="${tier === 'root' ? 13.5 : 12.5}" font-weight="700" fill="${resolvedNameColor}">${escapeXml(nameText)}</text>`
-            : '';
+        const parts = [];
+        metrics.titleLines.forEach((line, idx) => {
+            if (idx > 0) {
+                cursorY += metrics.titleLineH;
+            }
+            parts.push(
+                `<text x="${centerX}" y="${cursorY.toFixed(1)}" text-anchor="middle" font-size="${metrics.titleFont}" font-weight="800" fill="${resolvedTitleColor}">${escapeXml(line)}</text>`
+            );
+        });
 
-        textContentSvg = `${titleSvg}${nameSvg}`;
+        if (metrics.nameLines.length > 0) {
+            cursorY += metrics.nameLineH + metrics.gapTitleName;
+            metrics.nameLines.forEach((line, idx) => {
+                if (idx > 0) {
+                    cursorY += metrics.nameLineH;
+                }
+                parts.push(
+                    `<text x="${centerX}" y="${cursorY.toFixed(1)}" text-anchor="middle" font-size="${metrics.nameFont}" font-weight="800" fill="${resolvedNameColor}">${escapeXml(line)}</text>`
+                );
+            });
+        }
+
+        if (metrics.subtitleLines.length > 0) {
+            cursorY += metrics.subtitleLineH + metrics.gapNameSub;
+            metrics.subtitleLines.forEach((line, idx) => {
+                if (idx > 0) {
+                    cursorY += metrics.subtitleLineH;
+                }
+                parts.push(
+                    `<text x="${centerX}" y="${cursorY.toFixed(1)}" text-anchor="middle" font-size="${metrics.subtitleFont}" font-weight="600" fill="${resolvedSubColor}">${escapeXml(line)}</text>`
+                );
+            });
+        }
+
+        textContentSvg = parts.join('');
     } else if (tier === 'subunit' || tier === 'staff') {
-        const isStaff = tier === 'staff';
-        const pad = isStaff ? 9 : 10;
-        const titleFont = isStaff ? 12 : 12.5;
-        const nameFont = isStaff ? 11.5 : 12;
-        const maxChars = isStaff ? 22 : 23;
-        const titleLines = wrapLines(node.title || 'Tanpa Jabatan', maxChars, 2);
-        const nameText = wrapLines(node.name || '', maxChars + 2, 1)[0] || '';
-        const subtitleText = !isStaff ? (wrapLines(node.subtitle || '', maxChars + 4, 1)[0] || '') : '';
+        const metrics = item.metrics || measureSubordinateCard(node, tier, w, hasChildren);
+        const textX = x + metrics.padLeft;
+        const topOffset = Math.max(metrics.padTop, (h - metrics.contentH) / 2);
+        let cursorY = y + topOffset + metrics.titleFont * 0.82;
 
-        const totalLines = titleLines.length + (nameText ? 1 : 0) + (subtitleText ? 1 : 0);
-        const lineH = isStaff ? 14 : 15;
-        const blockH = totalLines * lineH;
-        let cursorY = y + Math.max(17, (h - blockH) / 2 + 12);
+        const parts = [];
+        metrics.titleLines.forEach((line, idx) => {
+            if (idx > 0) {
+                cursorY += metrics.titleLineH;
+            }
+            parts.push(
+                `<text x="${textX}" y="${cursorY.toFixed(1)}" font-size="${metrics.titleFont}" font-weight="800" fill="${theme.titleColor}">${escapeXml(line)}</text>`
+            );
+        });
 
-        const titleSvg = titleLines
-            .map((line) => {
-                const el = `<text x="${x + pad}" y="${cursorY}" font-size="${titleFont}" font-weight="700" fill="${theme.titleColor}">${escapeXml(line)}</text>`;
-                cursorY += lineH;
-                return el;
-            })
-            .join('');
+        if (metrics.nameLines.length > 0) {
+            cursorY += metrics.nameLineH + metrics.gapTitleName;
+            metrics.nameLines.forEach((line, idx) => {
+                if (idx > 0) {
+                    cursorY += metrics.nameLineH;
+                }
+                parts.push(
+                    `<text x="${textX}" y="${cursorY.toFixed(1)}" font-size="${metrics.nameFont}" font-weight="700" fill="${theme.nameColor}">${escapeXml(line)}</text>`
+                );
+            });
+        }
 
-        const nameSvg = nameText
-            ? (() => {
-                  const el = `<text x="${x + pad}" y="${cursorY}" font-size="${nameFont}" font-weight="600" fill="${theme.nameColor}">${escapeXml(nameText)}</text>`;
-                  cursorY += lineH - 1;
-                  return el;
-              })()
-            : '';
+        if (metrics.subtitleLines.length > 0) {
+            cursorY += metrics.subtitleLineH + metrics.gapNameSub;
+            metrics.subtitleLines.forEach((line, idx) => {
+                if (idx > 0) {
+                    cursorY += metrics.subtitleLineH;
+                }
+                parts.push(
+                    `<text x="${textX}" y="${cursorY.toFixed(1)}" font-size="${metrics.subtitleFont}" font-weight="600" fill="${theme.subtitleColor}">${escapeXml(line)}</text>`
+                );
+            });
+        }
 
-        const subSvg = subtitleText
-            ? `<text x="${x + pad}" y="${cursorY}" font-size="10.5" font-weight="500" fill="${theme.subtitleColor}">${escapeXml(subtitleText)}</text>`
-            : '';
-
-        textContentSvg = `${titleSvg}${nameSvg}${subSvg}`;
+        textContentSvg = parts.join('');
     } else {
-        const titleLines = wrapLines(node.title || 'Tanpa Jabatan', 24, 2);
+        const titleLines = wrapLines(node.title || 'Tanpa Jabatan', 23, 2);
         const nameText = wrapLines(node.name || '', 26, 1)[0] || '';
         const subtitleText = wrapLines(node.subtitle || '', 30, 1)[0] || '';
         const badgeText = (node.badge || '').trim().slice(0, 18);
 
-        let cursorY = y + 35;
+        let cursorY = y + 46;
         let badgeSvg = '';
         if (badgeText) {
-            const badgeW = Math.min(w - 28, Math.max(48, badgeText.length * 7 + 16));
+            const badgeW = Math.min(w - 32, Math.max(58, badgeText.length * 8 + 18));
             badgeSvg = `
-                <rect x="${x + 14}" y="${y + 13}" width="${badgeW}" height="19" rx="6" fill="${accent.badgeBg}" />
-                <text x="${x + 14 + badgeW / 2}" y="${y + 26}" text-anchor="middle" font-size="11" font-weight="700" fill="${accent.badgeText}">${escapeXml(badgeText)}</text>
+                <rect x="${x + 16}" y="${y + 16}" width="${badgeW}" height="23" rx="6" fill="${accent.badgeBg}" />
+                <text x="${x + 16 + badgeW / 2}" y="${y + 32}" text-anchor="middle" font-size="13" font-weight="700" fill="${accent.badgeText}">${escapeXml(badgeText)}</text>
             `;
-            cursorY = y + 49;
+            cursorY = y + 64;
         }
 
         const titleSvg = titleLines
             .map((line, i) => {
-                const ly = cursorY + i * 17;
-                return `<text x="${x + 14}" y="${ly}" font-size="14.5" font-weight="700" fill="${theme.titleColor}">${escapeXml(line)}</text>`;
+                const ly = cursorY + i * 23;
+                return `<text x="${x + 16}" y="${ly}" font-size="19" font-weight="800" fill="${theme.titleColor}">${escapeXml(line)}</text>`;
             })
             .join('');
 
-        const afterTitleY = cursorY + Math.max(1, titleLines.length) * 17 + 4;
+        const afterTitleY = cursorY + Math.max(1, titleLines.length) * 23 + 5;
         const nameSvg = nameText
-            ? `<text x="${x + 14}" y="${afterTitleY}" font-size="13" font-weight="600" fill="${theme.nameColor}">${escapeXml(nameText)}</text>`
+            ? `<text x="${x + 16}" y="${afterTitleY}" font-size="17.5" font-weight="700" fill="${theme.nameColor}">${escapeXml(nameText)}</text>`
             : '';
 
-        const subY = nameText ? afterTitleY + 16 : afterTitleY;
+        const subY = nameText ? afterTitleY + 22 : afterTitleY;
         const subtitleSvg = subtitleText
-            ? `<text x="${x + 14}" y="${subY}" font-size="11.5" font-weight="500" fill="${theme.subtitleColor}">${escapeXml(subtitleText)}</text>`
+            ? `<text x="${x + 16}" y="${subY}" font-size="14.5" font-weight="600" fill="${theme.subtitleColor}">${escapeXml(subtitleText)}</text>`
             : '';
 
         textContentSvg = `${badgeSvg}${titleSvg}${nameSvg}${subtitleSvg}`;
@@ -837,8 +1092,8 @@ function renderCardSvg(item, { theme, orientation, selectedNodeId, interactive }
     let collapseSvg = '';
     if (interactive && hasChildren) {
         const isHorizontalEdge = orientation === 'horizontal' || tier === 'subunit';
-        const pillW = node.collapsed ? 34 : 24;
-        const pillH = isCompact ? 18 : 22;
+        const pillW = node.collapsed ? 42 : 28;
+        const pillH = isCompact ? 22 : 26;
         const pillX = isHorizontalEdge ? x + w - pillW / 2 : x + w / 2 - pillW / 2;
         const pillY = isHorizontalEdge ? y + h / 2 - pillH / 2 : y + h - pillH / 2;
         const pillFill = node.collapsed ? '#0f766e' : '#ffffff';
@@ -847,18 +1102,18 @@ function renderCardSvg(item, { theme, orientation, selectedNodeId, interactive }
 
         collapseSvg = `
             <g data-org-interactive data-collapse-id="${escapeXml(node.id)}" style="cursor: pointer;">
-                <rect x="${pillX}" y="${pillY}" width="${pillW}" height="${pillH}" rx="${pillH / 2}" fill="${pillFill}" stroke="#0f766e" stroke-width="1.5" />
-                <text x="${pillX + pillW / 2}" y="${pillY + pillH / 2 + 3.5}" text-anchor="middle" font-size="${isCompact ? 9.5 : 11}" font-weight="700" fill="${pillTextColor}">${escapeXml(pillLabel)}</text>
+                <rect x="${pillX}" y="${pillY}" width="${pillW}" height="${pillH}" rx="${pillH / 2}" fill="${pillFill}" stroke="#0f766e" stroke-width="1.8" />
+                <text x="${pillX + pillW / 2}" y="${pillY + pillH / 2 + 4.5}" text-anchor="middle" font-size="${isCompact ? 12 : 13}" font-weight="800" fill="${pillTextColor}">${escapeXml(pillLabel)}</text>
             </g>
         `;
     }
 
-    const radius = isCompact ? 8 : 12;
-    const barH = isCompact ? 4.5 : 6;
+    const radius = isCompact ? 10 : 14;
+    const barH = isCompact ? 6 : 7;
     const accentBarSvg = isSolidCard
         ? ''
         : tier === 'staff'
-            ? `<rect x="${x}" y="${y + 1}" width="4" height="${h - 2}" rx="2" fill="${accent.bar}" />`
+            ? `<rect x="${x}" y="${y + 1}" width="5" height="${h - 2}" rx="2.5" fill="${accent.bar}" />`
             : `<path d="M ${x + radius} ${y} H ${x + w - radius} Q ${x + w} ${y} ${x + w} ${y + barH} V ${y + barH} H ${x} V ${y + barH} Q ${x} ${y} ${x + radius} ${y} Z" fill="${accent.bar}" />`;
 
     const groupAttrs = interactive
@@ -883,7 +1138,7 @@ function buildInteractiveSvg({ draft, layout, theme, selectedNodeId }) {
     const edgePaths = layout.edges
         .map(
             (d) =>
-                `<path d="${d}" fill="none" stroke="${theme.connector}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />`
+                `<path d="${d}" fill="none" stroke="${theme.connector}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />`
         )
         .join('\n');
 
@@ -912,16 +1167,16 @@ function buildExportSvgData({ title, subtitle, orientation, themeKey, nodes }) {
     const layout = computeOrgLayout(nodes, orientation);
     const hasHeader = Boolean((title && title.trim()) || (subtitle && subtitle.trim()));
     const hasFrame = theme.frameStyle && theme.frameStyle !== 'none';
-    const framePad = hasFrame ? 24 : 0;
-    const headerHeight = hasHeader ? (theme.headerStyle === 'banner' ? 88 : 76) : 12;
-    const totalWidth = Math.max(layout.width, 640) + framePad * 2;
-    const totalHeight = layout.height + headerHeight + 20 + framePad * 2;
+    const framePad = hasFrame ? 32 : 0;
+    const headerHeight = hasHeader ? (theme.headerStyle === 'banner' ? 114 : 102) : 16;
+    const totalWidth = Math.max(layout.width, 820) + framePad * 2;
+    const totalHeight = layout.height + headerHeight + 24 + framePad * 2;
     const contentOffsetX = Math.max(framePad, Math.floor((totalWidth - layout.width) / 2));
 
     const edgePaths = layout.edges
         .map(
             (d) =>
-                `<path d="${d}" fill="none" stroke="${theme.connector}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />`
+                `<path d="${d}" fill="none" stroke="${theme.connector}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />`
         )
         .join('\n');
 
@@ -954,21 +1209,21 @@ function buildExportSvgData({ title, subtitle, orientation, themeKey, nodes }) {
     let headerSvg = '';
     if (hasHeader) {
         if (theme.headerStyle === 'banner') {
-            const bannerX = hasFrame ? 26 : 20;
-            const bannerY = hasFrame ? 26 : 14;
+            const bannerX = hasFrame ? 32 : 24;
+            const bannerY = hasFrame ? 30 : 16;
             const bannerW = totalWidth - bannerX * 2;
-            const bannerH = subtitle ? 68 : 50;
+            const bannerH = subtitle ? 92 : 68;
             headerSvg = `
-                <rect x="${bannerX}" y="${bannerY}" width="${bannerW}" height="${bannerH}" rx="8" fill="${theme.headerBg || '#0f2942'}" />
-                <text x="${totalWidth / 2}" y="${bannerY + (subtitle ? 31 : 32)}" text-anchor="middle" font-size="22" font-weight="800" fill="${theme.headerText || '#ffffff'}">${escapeXml(title || '')}</text>
-                ${subtitle ? `<text x="${totalWidth / 2}" y="${bannerY + 53}" text-anchor="middle" font-size="13.5" font-weight="600" fill="${theme.headerSubtext || '#e2e8f0'}">${escapeXml(subtitle)}</text>` : ''}
+                <rect x="${bannerX}" y="${bannerY}" width="${bannerW}" height="${bannerH}" rx="10" fill="${theme.headerBg || '#0f2942'}" />
+                <text x="${totalWidth / 2}" y="${bannerY + (subtitle ? 44 : 44)}" text-anchor="middle" font-size="32" font-weight="800" fill="${theme.headerText || '#ffffff'}">${escapeXml(title || '')}</text>
+                ${subtitle ? `<text x="${totalWidth / 2}" y="${bannerY + 74}" text-anchor="middle" font-size="19" font-weight="600" fill="${theme.headerSubtext || '#e2e8f0'}">${escapeXml(subtitle)}</text>` : ''}
             `;
         } else {
-            const topY = hasFrame ? 24 : 0;
+            const topY = hasFrame ? 28 : 0;
             headerSvg = `
-                <text x="${totalWidth / 2}" y="${topY + 34}" text-anchor="middle" font-size="22" font-weight="800" fill="${theme.titleColor}">${escapeXml(title || '')}</text>
-                ${subtitle ? `<text x="${totalWidth / 2}" y="${topY + 56}" text-anchor="middle" font-size="14" font-weight="500" fill="${theme.subtitleColor}">${escapeXml(subtitle)}</text>` : ''}
-                <line x1="${framePad + 24}" y1="${topY + headerHeight - 8}" x2="${totalWidth - framePad - 24}" y2="${topY + headerHeight - 8}" stroke="${theme.frameColor || '#cbd5e1'}" stroke-width="1.2" />
+                <text x="${totalWidth / 2}" y="${topY + 46}" text-anchor="middle" font-size="32" font-weight="800" fill="${theme.titleColor}">${escapeXml(title || '')}</text>
+                ${subtitle ? `<text x="${totalWidth / 2}" y="${topY + 76}" text-anchor="middle" font-size="19" font-weight="600" fill="${theme.subtitleColor}">${escapeXml(subtitle)}</text>` : ''}
+                <line x1="${framePad + 28}" y1="${topY + headerHeight - 8}" x2="${totalWidth - framePad - 28}" y2="${topY + headerHeight - 8}" stroke="${theme.frameColor || '#cbd5e1'}" stroke-width="1.5" />
             `;
         }
     }
@@ -1049,7 +1304,7 @@ window.orgChartApp = function orgChartApp(config) {
 
             this.$nextTick(() => {
                 if (this.draft) {
-                    this.fitToView();
+                    this.fitToView({ minZoom: 0.65 });
                 }
             });
         },
@@ -1242,7 +1497,7 @@ window.orgChartApp = function orgChartApp(config) {
             this.future = [];
             this.errorMessage = '';
 
-            this.$nextTick(() => this.fitToView());
+            this.$nextTick(() => this.fitToView({ minZoom: 0.65 }));
         },
 
         selectNode(nodeId) {
@@ -1432,7 +1687,7 @@ window.orgChartApp = function orgChartApp(config) {
             this.panY = 0;
         },
 
-        fitToView() {
+        fitToView(options = {}) {
             const container = this.$refs.canvasViewport;
             if (!container || !this.draft) {
                 return;
@@ -1446,11 +1701,15 @@ window.orgChartApp = function orgChartApp(config) {
             const { width, height } = this.layout;
             const scaleX = (rect.width - 32) / width;
             const scaleY = (rect.height - 32) / height;
-            const fitted = Math.max(0.28, Math.min(1.15, Math.min(scaleX, scaleY)));
+            const floorZoom = typeof options.minZoom === 'number' ? options.minZoom : 0.22;
+            const fitted = Math.max(floorZoom, Math.min(1.15, Math.min(scaleX, scaleY)));
 
             this.zoom = Number(fitted.toFixed(2));
             this.panX = Math.round((rect.width - width * this.zoom) / 2);
-            this.panY = Math.round(Math.max(16, (rect.height - height * this.zoom) / 2));
+            this.panY =
+                height * this.zoom > rect.height - 24
+                    ? 16
+                    : Math.round(Math.max(16, (rect.height - height * this.zoom) / 2));
         },
 
         onWheel(event) {
@@ -1693,7 +1952,8 @@ window.orgChartApp = function orgChartApp(config) {
             const img = new Image();
 
             img.onload = () => {
-                const scale = 3;
+                const maxDim = Math.max(img.width, img.height);
+                const scale = maxDim > 2200 ? 2 : 3;
                 const canvas = document.createElement('canvas');
                 canvas.width = img.width * scale;
                 canvas.height = img.height * scale;

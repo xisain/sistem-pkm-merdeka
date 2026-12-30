@@ -808,7 +808,7 @@
                 {{-- Interactive SVG Tree Layer --}}
                 <template x-if="draft && a4Preview === 'off'">
                     <div
-                        class="origin-top-left will-change-transform"
+                        class="origin-top-left"
                         :style="`transform: translate(${panX}px, ${panY}px) scale(${zoom}); width: ${layout.width}px; height: ${layout.height}px;`"
                         @click="handleCanvasClick($event)"
                         @dblclick="handleCanvasDoubleClick($event)"
