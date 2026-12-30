@@ -114,6 +114,19 @@ class AbsensiPengaturan extends Model
     {
         $normalizedShift = $shiftTim !== null ? strtoupper(trim($shiftTim)) : null;
 
+        $hariLibur = AbsensiHariLibur::findActiveOnDate($date);
+        if ($hariLibur !== null) {
+            return [
+                'is_working_day' => false,
+                'is_holiday' => true,
+                'blokir_presensi' => (bool) $hariLibur->blokir_presensi,
+                'jam_masuk' => null,
+                'jam_pulang' => null,
+                'batas_terlambat' => null,
+                'keterangan' => "{$hariLibur->kategori->label()}: {$hariLibur->nama}",
+            ];
+        }
+
         if ($date->isSunday()) {
             return [
                 'is_working_day' => false,

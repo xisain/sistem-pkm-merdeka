@@ -39,18 +39,27 @@
                 </p>
             </div>
 
-            <a
-                href="{{ route("{$routePrefix}.pengaturan.shift-satpam.index") }}"
-                class="w-full md:w-auto min-h-11 inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-ttdk-brand-700 bg-white border border-ttdk-brand-200 rounded-xl hover:bg-ttdk-brand-subtle transition-colors shrink-0"
-            >
-                <i class="fa-solid fa-calendar-week text-xs" aria-hidden="true"></i>
-                <span>Kelola Shift &amp; Jadwal Satpam</span>
-                @if ($satpamCount > 0)
-                    <span class="inline-flex items-center rounded-full bg-ttdk-brand-700 px-2 py-0.5 text-[10px] font-bold text-white tabular-nums">
-                        {{ $satpamCount }}
-                    </span>
-                @endif
-            </a>
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+                <a
+                    href="{{ route("{$routePrefix}.pengaturan.hari-libur.index") }}"
+                    class="w-full sm:w-auto min-h-11 inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-ttdk-error-700 bg-white border border-ttdk-error-200 rounded-xl hover:bg-ttdk-error-50 transition-colors shrink-0"
+                >
+                    <i class="fa-solid fa-calendar-xmark text-xs" aria-hidden="true"></i>
+                    <span>Penetapan Hari Libur</span>
+                </a>
+                <a
+                    href="{{ route("{$routePrefix}.pengaturan.shift-satpam.index") }}"
+                    class="w-full sm:w-auto min-h-11 inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-ttdk-brand-700 bg-white border border-ttdk-brand-200 rounded-xl hover:bg-ttdk-brand-subtle transition-colors shrink-0"
+                >
+                    <i class="fa-solid fa-calendar-week text-xs" aria-hidden="true"></i>
+                    <span>Kelola Shift &amp; Jadwal Satpam</span>
+                    @if ($satpamCount > 0)
+                        <span class="inline-flex items-center rounded-full bg-ttdk-brand-700 px-2 py-0.5 text-[10px] font-bold text-white tabular-nums">
+                            {{ $satpamCount }}
+                        </span>
+                    @endif
+                </a>
+            </div>
         </div>
 
         {{-- Mobile Segmented Tab Bar --}}

@@ -81,6 +81,8 @@ class AbsensiApiController extends Controller
         $jadwalResolved = $shiftScheduleService->resolveScheduleForDate($pegawai, $now, $pengaturan);
         $jadwalHariIni = [
             'is_working_day' => $jadwalResolved['is_working_day'],
+            'is_holiday' => (bool) ($jadwalResolved['is_holiday'] ?? false),
+            'blokir_presensi' => (bool) ($jadwalResolved['blokir_presensi'] ?? false),
             'jam_masuk' => $jadwalResolved['jam_masuk'],
             'jam_pulang' => $jadwalResolved['jam_pulang'],
             'batas_terlambat' => $jadwalResolved['batas_terlambat'],
