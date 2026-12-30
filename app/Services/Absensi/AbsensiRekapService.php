@@ -3,6 +3,7 @@
 namespace App\Services\Absensi;
 
 use App\Models\Absensi;
+use App\Models\AbsensiHariLibur;
 use App\Models\AbsensiPengaturan;
 use App\Models\Master\Pegawai;
 use App\Models\User;
@@ -41,6 +42,8 @@ class AbsensiRekapService
      *         day_short: string,
      *         is_sunday: bool,
      *         is_saturday: bool,
+     *         is_holiday: bool,
+     *         holiday_name: ?string,
      *         saturday_shift: ?string
      *     }>,
      *     rows: list<array{
@@ -110,6 +113,7 @@ class AbsensiRekapService
 
         for ($day = 1; $day <= $daysInMonth; $day++) {
             $date = $periodeStart->copy()->day($day);
+            $hariLibur = AbsensiHariLibur::findActiveOnDate($date);
             $days[] = [
                 'day' => $day,
                 'day_padded' => str_pad((string) $day, 2, '0', STR_PAD_LEFT),
@@ -117,6 +121,8 @@ class AbsensiRekapService
                 'day_short' => $dayShortMap[$date->dayOfWeek],
                 'is_sunday' => $date->isSunday(),
                 'is_saturday' => $date->isSaturday(),
+                'is_holiday' => $hariLibur !== null,
+                'holiday_name' => $hariLibur?->nama,
                 'saturday_shift' => AbsensiPengaturan::saturdayShiftTeam($date),
             ];
             $carbonDays[$day] = $date;

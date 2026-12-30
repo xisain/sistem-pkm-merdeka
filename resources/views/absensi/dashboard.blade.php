@@ -249,6 +249,22 @@
                             </div>
                         @endif
                     </section>
+                @elseif (! $sudahMasuk && ($jadwalHariIni['blokir_presensi'] ?? false))
+                    <section
+                        aria-label="Informasi Hari Libur"
+                        class="bg-white border border-ttdk-error-200 rounded-2xl shadow-ttdk-sm p-6 sm:p-8 text-center space-y-3"
+                    >
+                        <div class="w-14 h-14 mx-auto rounded-2xl bg-ttdk-error-100 text-ttdk-error-700 flex items-center justify-center">
+                            <i class="fa-solid fa-calendar-xmark text-2xl" aria-hidden="true"></i>
+                        </div>
+                        <div class="space-y-1">
+                            <h2 class="text-lg font-extrabold text-ttdk-black">Hari Ini Ditetapkan Sebagai Hari Libur</h2>
+                            <p class="text-sm font-semibold text-ttdk-error-700">{{ $jadwalHariIni['keterangan'] }}</p>
+                            <p class="text-xs sm:text-sm text-ttdk-neutral-600 max-w-md mx-auto">
+                                Presensi masuk dinonaktifkan untuk hari libur ini. Anda tidak dihitung Alpha pada rekap presensi.
+                            </p>
+                        </div>
+                    </section>
                 @else
                     <section
                         id="presensi-wizard"

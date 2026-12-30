@@ -251,6 +251,12 @@ class AbsensiController extends Controller
             ], 422);
         }
 
+        if (! $jadwalHariIni['is_working_day'] && ($jadwalHariIni['blokir_presensi'] ?? false)) {
+            return response()->json([
+                'message' => "Presensi masuk tidak tersedia karena hari ini adalah {$jadwalHariIni['keterangan']}.",
+            ], 422);
+        }
+
         $check = $this->runSecurityChecks(
             request: $request,
             validated: $validated,

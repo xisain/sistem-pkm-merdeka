@@ -70,7 +70,13 @@
             'label' => 'Pengaturan Jam',
             'icon' => 'fa-clock',
             'href' => $resolveAbsensiRoute('pengaturan'),
-            'active' => request()->routeIs('absensi.pengaturan*', '*.absensi.pengaturan*'),
+            'active' => request()->routeIs('absensi.pengaturan', '*.absensi.pengaturan', 'absensi.pengaturan.shift-satpam.*', '*.absensi.pengaturan.shift-satpam.*'),
+        ];
+        $absensiItems[] = [
+            'label' => 'Hari Libur',
+            'icon' => 'fa-calendar-xmark',
+            'href' => $resolveAbsensiRoute('pengaturan.hari-libur.index'),
+            'active' => request()->routeIs('absensi.pengaturan.hari-libur.*', '*.absensi.pengaturan.hari-libur.*'),
         ];
         $absensiItems[] = [
             'label' => 'Notifikasi Presensi',

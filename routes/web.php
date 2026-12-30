@@ -3,6 +3,7 @@
 use App\Http\Controllers\Absensi\AbsensiAuditController;
 use App\Http\Controllers\Absensi\AbsensiController;
 use App\Http\Controllers\Absensi\AbsensiGeneratorController;
+use App\Http\Controllers\Absensi\AbsensiHariLiburController;
 use App\Http\Controllers\Absensi\AbsensiNotifikasiController;
 use App\Http\Controllers\Absensi\AbsensiPengajuanController;
 use App\Http\Controllers\Absensi\AbsensiShiftController;
@@ -101,6 +102,12 @@ $registerAbsensiRoutes = static function (): void {
             Route::put('/pengaturan/shift-satpam/master', [AbsensiShiftController::class, 'updateMasterShifts'])->name('pengaturan.shift-satpam.master.update');
             Route::put('/pengaturan/shift-satpam/jadwal', [AbsensiShiftController::class, 'updateSchedules'])->name('pengaturan.shift-satpam.jadwal.update');
             Route::post('/pengaturan/shift-satpam/generate', [AbsensiShiftController::class, 'generateRotation'])->name('pengaturan.shift-satpam.generate');
+
+            Route::get('/pengaturan/hari-libur', [AbsensiHariLiburController::class, 'index'])->name('pengaturan.hari-libur.index');
+            Route::post('/pengaturan/hari-libur', [AbsensiHariLiburController::class, 'store'])->name('pengaturan.hari-libur.store');
+            Route::put('/pengaturan/hari-libur/{hariLibur}', [AbsensiHariLiburController::class, 'update'])->name('pengaturan.hari-libur.update');
+            Route::delete('/pengaturan/hari-libur/{hariLibur}', [AbsensiHariLiburController::class, 'destroy'])->name('pengaturan.hari-libur.destroy');
+            Route::post('/pengaturan/hari-libur/sync-skb', [AbsensiHariLiburController::class, 'syncSkb'])->name('pengaturan.hari-libur.sync-skb');
 
             Route::post('/pengajuan/{pengajuan}/setujui', [AbsensiPengajuanController::class, 'approve'])->name('pengajuan.approve');
             Route::post('/pengajuan/{pengajuan}/tolak', [AbsensiPengajuanController::class, 'reject'])->name('pengajuan.reject');

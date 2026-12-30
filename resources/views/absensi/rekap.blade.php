@@ -295,15 +295,21 @@
                             </th>
 
                             @foreach ($days as $dayInfo)
+                                @php
+                                    $isRedDay = $dayInfo['is_sunday'] || ($dayInfo['is_holiday'] ?? false);
+                                @endphp
                                 <th
                                     colspan="2"
                                     scope="colgroup"
-                                    class="px-1.5 py-1.5 text-center font-bold border-r border-ttdk-neutral-200 {{ $dayInfo['is_sunday'] ? 'bg-ttdk-error-100/50 text-ttdk-error-700' : ($dayInfo['is_saturday'] ? 'bg-ttdk-blue-100/50 text-ttdk-blue-700' : 'text-ttdk-neutral-700') }}"
+                                    @if (! empty($dayInfo['holiday_name'])) title="{{ $dayInfo['holiday_name'] }}" @endif
+                                    class="px-1.5 py-1.5 text-center font-bold border-r border-ttdk-neutral-200 {{ $isRedDay ? 'bg-ttdk-error-100/50 text-ttdk-error-700' : ($dayInfo['is_saturday'] ? 'bg-ttdk-blue-100/50 text-ttdk-blue-700' : 'text-ttdk-neutral-700') }}"
                                 >
                                     <div class="leading-tight">{{ $dayInfo['day_padded'] }}</div>
                                     <div class="text-[10px] font-medium opacity-80">
                                         {{ $dayInfo['day_short'] }}
-                                        @if ($dayInfo['saturday_shift'])
+                                        @if ($dayInfo['is_holiday'] ?? false)
+                                            &bull; Libur
+                                        @elseif ($dayInfo['saturday_shift'])
                                             &bull; {{ $dayInfo['saturday_shift'] }}
                                         @endif
                                     </div>
@@ -344,10 +350,13 @@
 
                         <tr class="bg-ttdk-neutral-50/90 border-b border-ttdk-neutral-200 text-[10px] font-bold text-ttdk-neutral-600">
                             @foreach ($days as $dayInfo)
-                                <th scope="col" class="px-1.5 py-1 text-center border-r border-ttdk-neutral-100 w-12 {{ $dayInfo['is_sunday'] ? 'bg-ttdk-error-100/30' : ($dayInfo['is_saturday'] ? 'bg-ttdk-blue-100/30' : '') }}">
+                                @php
+                                    $isRedDay = $dayInfo['is_sunday'] || ($dayInfo['is_holiday'] ?? false);
+                                @endphp
+                                <th scope="col" class="px-1.5 py-1 text-center border-r border-ttdk-neutral-100 w-12 {{ $isRedDay ? 'bg-ttdk-error-100/30' : ($dayInfo['is_saturday'] ? 'bg-ttdk-blue-100/30' : '') }}">
                                     M
                                 </th>
-                                <th scope="col" class="px-1.5 py-1 text-center border-r border-ttdk-neutral-200 w-12 {{ $dayInfo['is_sunday'] ? 'bg-ttdk-error-100/30' : ($dayInfo['is_saturday'] ? 'bg-ttdk-blue-100/30' : '') }}">
+                                <th scope="col" class="px-1.5 py-1 text-center border-r border-ttdk-neutral-200 w-12 {{ $isRedDay ? 'bg-ttdk-error-100/30' : ($dayInfo['is_saturday'] ? 'bg-ttdk-blue-100/30' : '') }}">
                                     K
                                 </th>
                             @endforeach

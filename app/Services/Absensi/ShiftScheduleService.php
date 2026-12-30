@@ -60,6 +60,8 @@ class ShiftScheduleService
 
         return [
             'is_working_day' => $base['is_working_day'],
+            'is_holiday' => (bool) ($base['is_holiday'] ?? false),
+            'blokir_presensi' => (bool) ($base['blokir_presensi'] ?? false),
             'jam_masuk' => $base['jam_masuk'],
             'jam_pulang' => $base['jam_pulang'],
             'batas_terlambat' => $base['batas_terlambat'],
@@ -101,6 +103,8 @@ class ShiftScheduleService
         if ($shift->is_off) {
             return [
                 'is_working_day' => false,
+                'is_holiday' => false,
+                'blokir_presensi' => false,
                 'jam_masuk' => null,
                 'jam_pulang' => null,
                 'batas_terlambat' => null,
@@ -117,6 +121,8 @@ class ShiftScheduleService
 
         return [
             'is_working_day' => true,
+            'is_holiday' => false,
+            'blokir_presensi' => false,
             'jam_masuk' => $shift->jam_mulai !== null ? substr((string) $shift->jam_mulai, 0, 8) : null,
             'jam_pulang' => $shift->jam_selesai !== null ? substr((string) $shift->jam_selesai, 0, 8) : null,
             'batas_terlambat' => $shift->batasTerlambat(),
