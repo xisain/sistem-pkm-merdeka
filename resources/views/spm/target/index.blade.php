@@ -47,7 +47,7 @@
     @endphp
 
     <div
-        class="px-0 sm:px-2 lg:px-4 py-2 sm:py-4 space-y-6 pb-24 sm:pb-8"
+        class="flex flex-col gap-6 px-2 py-4 pb-24 font-sans text-ttdk-text-primary sm:px-4 sm:pb-8"
         x-data="{
             targets: @js($targetsInitialState),
             initialSnapshot: @js($targetsSnapshot),
@@ -117,138 +117,211 @@
         @keydown.escape.window="closeCopyModal()"
     >
         @include('spm.partials.nav', ['routePrefix' => $routePrefix, 'active' => 'target'])
-
-        {{-- Header Ringkas --}}
-        <header class="flex flex-col xl:flex-row xl:items-end justify-between gap-4" aria-live="polite">
-            <div class="space-y-1">
-                <div class="flex flex-wrap items-center gap-2">
-                    <h1 class="text-xl sm:text-2xl font-bold text-ttdk-black tracking-tight">
-                        Target Sasaran Tahunan SPM
-                    </h1>
-                    @if (! $canEditTarget)
-                        <span class="inline-flex items-center gap-1.5 rounded-full bg-ttdk-brand-subtle px-2.5 py-0.5 text-xs font-bold text-ttdk-brand-800">
-                            <i class="fa-solid fa-eye text-[10px]" aria-hidden="true"></i>
-                            <span>Mode Baca Saja</span>
-                        </span>
-                    @endif
-                </div>
-                <p class="text-xs sm:text-sm text-ttdk-neutral-600 tabular-nums">
-                    Tetapkan perkiraan sasaran 1 tahun penuh (<strong class="text-ttdk-black">{{ $tahun }}</strong>).
-                    @if ($indikatorList->isNotEmpty())
-                        Bertarget: <strong class="text-ttdk-brand-700" x-text="targetedCount"></strong>/{{ $indikatorList->count() }} indikator | Total sasaran: <strong class="text-ttdk-black" x-text="totalSasaran.toLocaleString('id-ID')"></strong>.
-                    @endif
-                </p>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2">
-                <form method="GET" action="{{ route("{$routePrefix}.target.index") }}" class="flex items-center gap-2">
-                    <label for="filter_tahun" class="sr-only">Tahun Sasaran</label>
-                    <select id="filter_tahun" name="tahun" class="spm-select tabular-nums">
-                        @foreach ($yearOptions as $yearOption)
-                            <option value="{{ $yearOption }}" @selected((int) $yearOption === (int) $tahun)>Tahun {{ $yearOption }}</option>
-                        @endforeach
-                    </select>
-                    <button type="submit" class="spm-btn-secondary">Tampilkan</button>
-                </form>
-
-                @if ($canEditTarget)
-                    <button type="button" @click="openCopyModal()" class="spm-btn-subtle">
-                        <i class="fa-solid fa-copy text-xs shrink-0" aria-hidden="true"></i>
-                        <span>Salin Target dari Tahun Sebelumnya</span>
-                    </button>
-                @endif
-            </div>
-        </header>
-
         @include('components.flash-alerts')
 
-        @if ($indikatorList->isEmpty())
-            <section class="spm-surface px-6 py-14 text-center">
-                <div class="max-w-lg mx-auto space-y-3">
-                    <div class="w-14 h-14 rounded-2xl bg-ttdk-brand-subtle text-ttdk-brand-700 flex items-center justify-center mx-auto">
-                        <i class="fa-solid fa-bullseye text-xl" aria-hidden="true"></i>
+        {{-- Header & Kontrol Filter (SATUSEHAT Card Surface) --}}
+        <header class="rounded-ttdk-lg border border-ttdk-stroke-subtle bg-ttdk-bg-card p-ttdk-md shadow-ttdk-sm sm:p-ttdk-lg" aria-live="polite">
+            <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 class="text-ttdk-24 leading-ttdk-heading font-extrabold tracking-tight text-ttdk-text-primary">
+                            Target Sasaran Tahunan SPM
+                        </h1>
+                        <span class="inline-flex items-center rounded-ttdk-full border border-ttdk-brand-200 bg-ttdk-brand-subtle px-3 py-1 text-ttdk-12 font-semibold text-ttdk-brand-700 tabular-nums">
+                            {{ $tahun }}
+                        </span>
+                        @if (! $canEditTarget)
+                            <span class="inline-flex items-center gap-1.5 rounded-ttdk-full border border-ttdk-brand-200 bg-ttdk-brand-subtle px-3 py-1 text-ttdk-12 font-semibold text-ttdk-brand-800">
+                                <i class="fa-solid fa-eye text-[10px]" aria-hidden="true"></i>
+                                <span>Mode Baca Saja</span>
+                            </span>
+                        @endif
                     </div>
-                    <h2 class="text-base font-bold text-ttdk-black">Belum ada indikator SPM aktif</h2>
-                    <p class="text-sm text-ttdk-neutral-600">
+                    <p class="mt-1 text-ttdk-14 leading-ttdk-body text-ttdk-text-secondary">
+                        Tetapkan perkiraan sasaran 1 tahun penuh (<strong class="font-semibold text-ttdk-text-primary tabular-nums">{{ $tahun }}</strong>) untuk wilayah kerja Puskesmas Merdeka.
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-end gap-2.5">
+                    <form method="GET" action="{{ route("{$routePrefix}.target.index") }}" class="flex flex-wrap items-end gap-2.5">
+                        <div>
+                            <label for="filter_tahun" class="form-label mb-1 block text-ttdk-12">Tahun</label>
+                            <select id="filter_tahun" name="tahun" class="spm-select tabular-nums">
+                                @foreach ($yearOptions as $yearOption)
+                                    <option value="{{ $yearOption }}" @selected((int) $yearOption === (int) $tahun)>Tahun {{ $yearOption }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <button type="submit" class="spm-btn-primary">Tampilkan</button>
+                    </form>
+
+                    @if ($canEditTarget)
+                        <button type="button" @click="openCopyModal()" class="spm-btn-subtle">
+                            <i class="fa-solid fa-copy text-xs shrink-0" aria-hidden="true"></i>
+                            <span>Salin Target dari Tahun Sebelumnya</span>
+                        </button>
+                    @endif
+                </div>
+            </div>
+
+            @if ($indikatorList->isNotEmpty())
+                <div class="mt-5 flex flex-col gap-3 border-t border-ttdk-stroke-subtle pt-4 lg:flex-row lg:items-center lg:justify-between">
+                    <div class="relative w-full lg:max-w-sm">
+                        <label for="target_search_input" class="sr-only">Cari indikator target tahunan</label>
+                        <i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-ttdk-text-secondary" aria-hidden="true"></i>
+                        <input
+                            id="target_search_input"
+                            type="search"
+                            x-model="searchQuery"
+                            placeholder="Cari kode atau nama indikator..."
+                            class="spm-input py-2 pl-9 text-ttdk-14"
+                        >
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Saring status target">
+                        <span class="mr-1 text-ttdk-12 font-semibold uppercase tracking-wider text-ttdk-text-secondary">Status:</span>
+                        <button
+                            type="button"
+                            @click="statusFilter = 'all'"
+                            :aria-pressed="(statusFilter === 'all').toString()"
+                            :class="statusFilter === 'all'
+                                ? 'border-ttdk-brand-700 bg-ttdk-brand-700 text-white'
+                                : 'border-ttdk-stroke-divider bg-ttdk-bg-card text-ttdk-text-secondary hover:border-ttdk-brand-700 hover:text-ttdk-brand-700'"
+                            class="min-h-11 rounded-ttdk-full border px-4 py-2 text-ttdk-12 font-semibold transition-colors tabular-nums"
+                        >
+                            Semua ({{ $indikatorList->count() }})
+                        </button>
+                        <button
+                            type="button"
+                            @click="statusFilter = 'zero'"
+                            :aria-pressed="(statusFilter === 'zero').toString()"
+                            :class="statusFilter === 'zero'
+                                ? 'border-ttdk-brand-700 bg-ttdk-brand-700 text-white'
+                                : 'border-ttdk-stroke-divider bg-ttdk-bg-card text-ttdk-text-secondary hover:border-ttdk-brand-700 hover:text-ttdk-brand-700'"
+                            class="min-h-11 rounded-ttdk-full border px-4 py-2 text-ttdk-12 font-semibold transition-colors tabular-nums"
+                        >
+                            Masih Nol (<span x-text="totalIndicators - targetedCount">0</span>)
+                        </button>
+                        <button
+                            type="button"
+                            @click="statusFilter = 'filled'"
+                            :aria-pressed="(statusFilter === 'filled').toString()"
+                            :class="statusFilter === 'filled'
+                                ? 'border-ttdk-brand-700 bg-ttdk-brand-700 text-white'
+                                : 'border-ttdk-stroke-divider bg-ttdk-bg-card text-ttdk-text-secondary hover:border-ttdk-brand-700 hover:text-ttdk-brand-700'"
+                            class="min-h-11 rounded-ttdk-full border px-4 py-2 text-ttdk-12 font-semibold transition-colors tabular-nums"
+                        >
+                            Sudah Bertarget (<span x-text="targetedCount">0</span>)
+                        </button>
+                    </div>
+                </div>
+            @endif
+        </header>
+
+        @if ($indikatorList->isEmpty())
+            <section class="rounded-ttdk-lg border border-ttdk-stroke-subtle bg-ttdk-bg-card px-6 py-14 text-center shadow-ttdk-sm">
+                <div class="mx-auto max-w-lg space-y-3">
+                    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-ttdk-md bg-ttdk-brand-subtle text-ttdk-brand-700">
+                        <i class="fa-solid fa-bullseye text-lg" aria-hidden="true"></i>
+                    </div>
+                    <h2 class="text-ttdk-18 leading-ttdk-heading font-semibold text-ttdk-text-primary">
+                        Belum ada indikator SPM aktif
+                    </h2>
+                    <p class="text-ttdk-14 leading-ttdk-body text-ttdk-text-secondary">
                         Aktifkan indikator melalui menu Master Indikator terlebih dahulu sebelum menetapkan target tahun {{ $tahun }}.
                     </p>
                 </div>
             </section>
         @else
-            {{-- Filter & Pencarian --}}
-            <section class="spm-surface px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div class="relative flex-1 max-w-sm">
-                    <label for="target_search_input" class="sr-only">Cari indikator target tahunan</label>
-                    <i class="fa-solid fa-magnifying-glass text-xs text-ttdk-neutral-600 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
-                    <input
-                        id="target_search_input"
-                        type="search"
-                        x-model="searchQuery"
-                        placeholder="Cari kode atau nama indikator..."
-                        class="spm-input pl-9 py-2 text-sm"
-                    >
-                </div>
+            {{-- Ringkasan KPI (4 Kartu) --}}
+            <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Ringkasan Target Sasaran">
+                <article class="rounded-ttdk-lg border border-ttdk-stroke-subtle bg-ttdk-bg-card p-ttdk-lg shadow-ttdk-sm">
+                    <p class="text-ttdk-12 font-semibold uppercase tracking-wider text-ttdk-text-secondary">
+                        Total Indikator
+                    </p>
+                    <p class="mt-2 text-ttdk-32 leading-ttdk-heading font-extrabold text-ttdk-text-primary tabular-nums" x-text="totalIndicators">
+                        {{ $indikatorList->count() }}
+                    </p>
+                    <p class="mt-3 text-ttdk-12 text-ttdk-text-secondary tabular-nums">
+                        Tersebar di {{ $groupedTargetRows->count() }} klaster ILP
+                    </p>
+                </article>
 
-                <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Saring status target">
-                    <button
-                        type="button"
-                        @click="statusFilter = 'all'"
-                        :aria-pressed="(statusFilter === 'all').toString()"
-                        :class="statusFilter === 'all' ? 'bg-ttdk-brand-700 text-white border-ttdk-brand-700' : 'bg-white text-ttdk-neutral-800 border-ttdk-neutral-200 hover:border-ttdk-brand-700'"
-                        class="min-h-11 px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-colors"
+                <article class="rounded-ttdk-lg border border-ttdk-stroke-subtle bg-ttdk-bg-card p-ttdk-lg shadow-ttdk-sm">
+                    <p class="text-ttdk-12 font-semibold uppercase tracking-wider text-ttdk-text-secondary">
+                        Sudah Bertarget
+                    </p>
+                    <p class="mt-2 text-ttdk-32 leading-ttdk-heading font-extrabold text-ttdk-brand-700 tabular-nums">
+                        <span x-text="targetedCount">0</span>
+                        <span class="text-ttdk-16 font-semibold text-ttdk-text-disabled">/ <span x-text="totalIndicators">{{ $indikatorList->count() }}</span></span>
+                    </p>
+                    <p class="mt-3 text-ttdk-12 text-ttdk-text-secondary tabular-nums">
+                        <strong class="text-ttdk-text-primary" x-text="completionPercent + '%'">0%</strong> indikator sudah terisi
+                    </p>
+                </article>
+
+                <article class="rounded-ttdk-lg border border-ttdk-stroke-subtle bg-ttdk-bg-card p-ttdk-lg shadow-ttdk-sm">
+                    <p class="text-ttdk-12 font-semibold uppercase tracking-wider text-ttdk-text-secondary">
+                        Masih Nol
+                    </p>
+                    <p
+                        class="mt-2 text-ttdk-32 leading-ttdk-heading font-extrabold tabular-nums"
+                        :class="(totalIndicators - targetedCount) > 0 ? 'text-ttdk-text-warning-strong' : 'text-ttdk-text-success-strong'"
+                        x-text="totalIndicators - targetedCount"
                     >
-                        Semua ({{ $indikatorList->count() }})
-                    </button>
-                    <button
-                        type="button"
-                        @click="statusFilter = 'zero'"
-                        :aria-pressed="(statusFilter === 'zero').toString()"
-                        :class="statusFilter === 'zero' ? 'bg-ttdk-brand-700 text-white border-ttdk-brand-700' : 'bg-white text-ttdk-neutral-800 border-ttdk-neutral-200 hover:border-ttdk-brand-700'"
-                        class="min-h-11 px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-colors tabular-nums"
-                    >
-                        Masih Nol (<span x-text="totalIndicators - targetedCount">0</span>)
-                    </button>
-                    <button
-                        type="button"
-                        @click="statusFilter = 'filled'"
-                        :aria-pressed="(statusFilter === 'filled').toString()"
-                        :class="statusFilter === 'filled' ? 'bg-ttdk-brand-700 text-white border-ttdk-brand-700' : 'bg-white text-ttdk-neutral-800 border-ttdk-neutral-200 hover:border-ttdk-brand-700'"
-                        class="min-h-11 px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-colors tabular-nums"
-                    >
-                        Sudah Bertarget (<span x-text="targetedCount">0</span>)
-                    </button>
-                </div>
+                        0
+                    </p>
+                    <p class="mt-3 text-ttdk-12 text-ttdk-text-secondary">
+                        Indikator yang belum memiliki angka sasaran
+                    </p>
+                </article>
+
+                <article class="rounded-ttdk-lg border border-ttdk-stroke-subtle bg-ttdk-bg-card p-ttdk-lg shadow-ttdk-sm">
+                    <p class="text-ttdk-12 font-semibold uppercase tracking-wider text-ttdk-text-secondary">
+                        Total Sasaran
+                    </p>
+                    <p class="mt-2 text-ttdk-32 leading-ttdk-heading font-extrabold text-ttdk-text-primary tabular-nums" x-text="totalSasaran.toLocaleString('id-ID')">
+                        0
+                    </p>
+                    <p class="mt-3 text-ttdk-12 text-ttdk-text-secondary tabular-nums">
+                        Akumulasi sasaran tahun {{ $tahun }}
+                    </p>
+                </article>
             </section>
 
             @if ($canEditTarget)
-                <form id="spm-target-form" method="POST" action="{{ route("{$routePrefix}.target.upsert") }}" class="space-y-5">
+                <form id="spm-target-form" method="POST" action="{{ route("{$routePrefix}.target.upsert") }}" class="flex flex-col gap-5">
                     @csrf
                     @method('PUT')
                     <input type="hidden" name="tahun" value="{{ $tahun }}">
             @endif
 
-                <div x-show="visibleCount === 0" x-cloak class="spm-surface px-6 py-10 text-center space-y-2">
-                    <p class="text-sm font-bold text-ttdk-black">Tidak ada indikator yang cocok dengan pencarian Anda</p>
-                    <button type="button" @click="searchQuery = ''; statusFilter = 'all'" class="min-h-11 px-4 py-2 rounded-xl border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-brand-700 hover:border-ttdk-brand-700">
+                <div x-show="visibleCount === 0" x-cloak class="rounded-ttdk-lg border border-ttdk-stroke-subtle bg-ttdk-bg-card px-6 py-10 text-center shadow-ttdk-sm space-y-3">
+                    <p class="text-ttdk-14 font-bold text-ttdk-text-primary">Tidak ada indikator yang cocok dengan pencarian Anda</p>
+                    <button
+                        type="button"
+                        @click="searchQuery = ''; statusFilter = 'all'"
+                        class="min-h-11 rounded-ttdk-full border border-ttdk-stroke-divider bg-ttdk-bg-card px-4 py-2 text-ttdk-12 font-semibold text-ttdk-brand-700 transition-colors hover:border-ttdk-brand-700"
+                    >
                         Tampilkan Semua Indikator
                     </button>
                 </div>
 
                 {{-- Kelompok Target per Klaster ILP --}}
                 @foreach ($groupedTargetRows as $klasterNama => $entries)
-                    <section x-show="visibleInKlaster(@js($klasterNama)) > 0" class="spm-surface overflow-hidden">
-                        <div class="px-5 py-3.5 bg-ttdk-brand-subtle/40 border-b border-ttdk-neutral-200 flex items-center justify-between gap-2">
+                    <section x-show="visibleInKlaster(@js($klasterNama)) > 0" class="overflow-hidden rounded-ttdk-lg border border-ttdk-stroke-subtle bg-ttdk-bg-card shadow-ttdk-sm">
+                        <div class="flex items-center justify-between gap-2 border-b border-ttdk-stroke-subtle bg-ttdk-brand-subtle/40 px-5 py-3.5">
                             <div class="flex items-center gap-2">
                                 <i class="fa-solid fa-sitemap text-xs text-ttdk-brand-700" aria-hidden="true"></i>
-                                <h2 class="text-sm font-bold text-ttdk-brand-900">{{ $klasterNama }}</h2>
+                                <h2 class="text-ttdk-14 font-bold text-ttdk-brand-900">{{ $klasterNama }}</h2>
                             </div>
                             <span
-                                class="text-xs font-bold text-ttdk-brand-800 tabular-nums"
+                                class="rounded-ttdk-full border border-ttdk-brand-200 bg-ttdk-bg-card px-2.5 py-0.5 text-ttdk-12 font-semibold text-ttdk-brand-800 tabular-nums"
                                 x-text="visibleInKlaster(@js($klasterNama)) + ' indikator'"
                             >{{ $entries->count() }} indikator</span>
                         </div>
 
-                        <div class="divide-y divide-ttdk-neutral-100">
+                        <div class="divide-y divide-ttdk-stroke-subtle">
                             @foreach ($entries as $entry)
                                 @php
                                     $indikator = $entry['indikator'];
@@ -259,30 +332,30 @@
                                 @endphp
                                 <div
                                     x-show="matchesFilter({{ $index }})"
-                                    class="p-4 sm:px-6 sm:py-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center transition-colors"
-                                    :class="sanitized(targets[{{ $index }}]?.jumlah_sasaran) === 0 ? 'bg-ttdk-warning-50/40' : 'bg-white hover:bg-ttdk-neutral-50/60'"
+                                    class="grid grid-cols-1 items-center gap-4 p-4 transition-colors sm:px-6 sm:py-5 lg:grid-cols-12"
+                                    :class="sanitized(targets[{{ $index }}]?.jumlah_sasaran) === 0 ? 'bg-ttdk-warning-50/40' : 'bg-ttdk-bg-card hover:bg-ttdk-bg-subtle/60'"
                                 >
                                     @if ($canEditTarget)
                                         <input type="hidden" name="targets[{{ $index }}][indikator_id]" value="{{ $indikator->id }}">
                                     @endif
 
-                                    <div class="lg:col-span-5 space-y-1">
+                                    <div class="space-y-1.5 lg:col-span-5">
                                         <div class="flex flex-wrap items-center gap-2">
-                                            <span class="inline-flex items-center rounded-lg bg-ttdk-brand-subtle px-2.5 py-0.5 font-mono text-xs font-bold text-ttdk-brand-800 tabular-nums">
+                                            <span class="inline-flex items-center rounded-ttdk-md border border-ttdk-brand-200 bg-ttdk-brand-subtle px-2.5 py-0.5 font-mono text-ttdk-12 font-bold text-ttdk-brand-800 tabular-nums">
                                                 {{ $indikator->kode }}
                                             </span>
-                                            <span class="text-xs font-semibold text-ttdk-neutral-600">
+                                            <span class="text-ttdk-12 font-semibold text-ttdk-text-secondary">
                                                 Satuan: {{ $indikator->satuan_sasaran }}
                                             </span>
                                         </div>
-                                        <p class="text-sm sm:text-base font-bold text-ttdk-black leading-snug">
+                                        <p class="text-ttdk-14 font-bold leading-snug text-ttdk-text-primary sm:text-ttdk-16">
                                             {{ $indikator->nama_indikator }}
                                         </p>
                                     </div>
 
-                                    <div class="lg:col-span-3 space-y-1">
+                                    <div class="space-y-1.5 lg:col-span-3">
                                         @if ($canEditTarget)
-                                            <label for="target_sasaran_{{ $index }}" class="block text-xs font-bold text-ttdk-neutral-800">
+                                            <label for="target_sasaran_{{ $index }}" class="block text-ttdk-12 font-bold text-ttdk-text-primary">
                                                 Sasaran Setahun ({{ $indikator->satuan_sasaran }})
                                             </label>
                                             <input
@@ -300,31 +373,31 @@
                                                 aria-label="Jumlah sasaran {{ $indikator->kode }} {{ $indikator->nama_indikator }}"
                                                 class="spm-input min-h-12 text-base font-extrabold tabular-nums {{ $errors->has($sasaranErrorKey) ? 'border-ttdk-error-600' : '' }}"
                                             >
-                                            <p class="text-xs font-semibold text-ttdk-neutral-700 tabular-nums" aria-live="polite">
+                                            <p class="text-ttdk-12 font-semibold text-ttdk-text-secondary tabular-nums" aria-live="polite">
                                                 <template x-if="monthlyEstimate({{ $index }}) !== null">
                                                     <span>Perkiraan: <strong class="text-ttdk-brand-700" x-text="'~' + monthlyEstimate({{ $index }}) + ' / bulan'"></strong></span>
                                                 </template>
                                                 <template x-if="monthlyEstimate({{ $index }}) === null">
-                                                    <span class="text-ttdk-warning-700">Belum diisi (masih 0)</span>
+                                                    <span class="text-ttdk-text-warning-strong">Belum diisi (masih 0)</span>
                                                 </template>
                                             </p>
                                             @error($sasaranErrorKey)
-                                                <p role="alert" class="text-xs font-semibold text-ttdk-error-700 flex items-center gap-1">
+                                                <p role="alert" class="flex items-center gap-1 text-ttdk-12 font-semibold text-ttdk-text-error">
                                                     <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                                     <span>{{ $message }}</span>
                                                 </p>
                                             @enderror
                                         @else
-                                            <p class="text-xs font-semibold text-ttdk-neutral-600">Sasaran Setahun</p>
-                                            <p class="text-lg font-extrabold text-ttdk-black tabular-nums">
+                                            <p class="text-ttdk-12 font-semibold text-ttdk-text-secondary">Sasaran Setahun</p>
+                                            <p class="text-ttdk-18 font-extrabold text-ttdk-text-primary tabular-nums">
                                                 {{ number_format((int) ($existingTarget?->jumlah_sasaran ?? 0), 0, ',', '.') }}
                                             </p>
                                         @endif
                                     </div>
 
-                                    <div class="lg:col-span-4 space-y-1">
+                                    <div class="space-y-1.5 lg:col-span-4">
                                         @if ($canEditTarget)
-                                            <label for="target_catatan_{{ $index }}" class="block text-xs font-bold text-ttdk-neutral-800">
+                                            <label for="target_catatan_{{ $index }}" class="block text-ttdk-12 font-bold text-ttdk-text-primary">
                                                 Sumber Estimasi / Catatan (Opsional)
                                             </label>
                                             <input
@@ -339,14 +412,14 @@
                                                 class="spm-input min-h-12 {{ $errors->has($catatanErrorKey) ? 'border-ttdk-error-600' : '' }}"
                                             >
                                             @error($catatanErrorKey)
-                                                <p role="alert" class="text-xs font-semibold text-ttdk-error-700 flex items-center gap-1">
+                                                <p role="alert" class="flex items-center gap-1 text-ttdk-12 font-semibold text-ttdk-text-error">
                                                     <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                                                     <span>{{ $message }}</span>
                                                 </p>
                                             @enderror
                                         @else
-                                            <p class="text-xs font-semibold text-ttdk-neutral-600">Catatan</p>
-                                            <p class="text-sm text-ttdk-neutral-700">{{ $existingTarget?->catatan ?: 'Belum ada catatan' }}</p>
+                                            <p class="text-ttdk-12 font-semibold text-ttdk-text-secondary">Catatan</p>
+                                            <p class="text-ttdk-14 text-ttdk-text-secondary">{{ $existingTarget?->catatan ?: 'Belum ada catatan' }}</p>
                                         @endif
                                     </div>
                                 </div>
@@ -356,21 +429,21 @@
                 @endforeach
 
                 {{-- Footer Simpan Target --}}
-                <div class="spm-surface px-5 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex flex-col justify-between gap-3 rounded-ttdk-lg border border-ttdk-stroke-subtle bg-ttdk-bg-card px-5 py-4 shadow-ttdk-sm sm:flex-row sm:items-center sm:px-6">
                     @if ($canEditTarget)
-                        <p class="text-xs sm:text-sm text-ttdk-neutral-700">
-                            Pastikan angka proyeksi sasaran sesuai data wilayah kerja Puskesmas Merdeka tahun <strong class="text-ttdk-black tabular-nums">{{ $tahun }}</strong>.
+                        <p class="text-ttdk-12 leading-ttdk-body text-ttdk-text-secondary sm:text-ttdk-14">
+                            Pastikan angka proyeksi sasaran sesuai data wilayah kerja Puskesmas Merdeka tahun <strong class="font-semibold text-ttdk-text-primary tabular-nums">{{ $tahun }}</strong>.
                         </p>
                         <button
                             type="submit"
                             x-show="!hasUnsavedChanges"
-                            class="w-full sm:w-auto spm-btn-primary shrink-0"
+                            class="spm-btn-primary w-full shrink-0 sm:w-auto"
                         >
                             <i class="fa-solid fa-floppy-disk text-xs shrink-0" aria-hidden="true"></i>
                             <span>Simpan Target Tahunan {{ $tahun }}</span>
                         </button>
                     @else
-                        <p class="text-xs sm:text-sm text-ttdk-neutral-700">
+                        <p class="text-ttdk-12 leading-ttdk-body text-ttdk-text-secondary sm:text-ttdk-14">
                             Perubahan target sasaran tahunan hanya dapat dilakukan oleh Kepala Puskesmas, Kepala TU, atau Administrator.
                         </p>
                     @endif
@@ -386,16 +459,16 @@
                 x-show="hasUnsavedChanges"
                 x-cloak
                 role="status"
-                class="fixed bottom-4 left-3 right-3 sm:left-auto sm:right-6 sm:max-w-lg z-30 rounded-2xl border-2 border-ttdk-brand-700 bg-white shadow-ttdk-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                class="fixed bottom-4 left-3 right-3 z-30 flex flex-col justify-between gap-3 rounded-ttdk-lg border-2 border-ttdk-brand-700 bg-ttdk-bg-card px-4 py-3 shadow-ttdk-lg sm:left-auto sm:right-6 sm:max-w-lg sm:flex-row sm:items-center"
             >
                 <div class="flex items-center gap-2.5">
-                    <span class="w-2.5 h-2.5 rounded-full bg-ttdk-warning-500 shrink-0" aria-hidden="true"></span>
-                    <p class="text-xs sm:text-sm font-bold text-ttdk-black">Ada perubahan target yang belum disimpan.</p>
+                    <span class="h-2.5 w-2.5 shrink-0 rounded-ttdk-full bg-ttdk-warning-500" aria-hidden="true"></span>
+                    <p class="text-ttdk-12 font-bold text-ttdk-text-primary sm:text-ttdk-14">Ada perubahan target yang belum disimpan.</p>
                 </div>
                 <button
                     type="button"
                     @click="submitTargetForm()"
-                    class="spm-btn-primary text-xs sm:text-sm shrink-0"
+                    class="spm-btn-primary shrink-0 text-ttdk-12 sm:text-ttdk-14"
                 >
                     <i class="fa-solid fa-floppy-disk text-xs" aria-hidden="true"></i>
                     <span>Simpan Target Tahunan {{ $tahun }}</span>
@@ -405,8 +478,8 @@
 
         {{-- Modal Salin Target --}}
         @if ($canEditTarget)
-            <div x-show="copyModalOpen" x-modal-trap="copyModalOpen" x-cloak role="dialog" aria-modal="true" aria-labelledby="modal-copy-target-title" class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-                <div x-show="copyModalOpen" x-transition.opacity @click="closeCopyModal()" class="fixed inset-0 bg-ttdk-black/45" aria-hidden="true"></div>
+            <div x-show="copyModalOpen" x-modal-trap="copyModalOpen" x-cloak role="dialog" aria-modal="true" aria-labelledby="modal-copy-target-title" class="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
+                <div x-show="copyModalOpen" x-transition.opacity @click="closeCopyModal()" class="fixed inset-0 bg-ttdk-bg-overlay" aria-hidden="true"></div>
 
                 <div
                     x-show="copyModalOpen"
@@ -416,49 +489,49 @@
                     x-transition:leave="transition ease-in duration-100"
                     x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
                     x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-                    class="relative z-10 w-full sm:max-w-lg bg-white border border-ttdk-neutral-200 rounded-t-2xl sm:rounded-2xl shadow-ttdk-lg max-h-[92vh] overflow-y-auto"
+                    class="relative z-10 max-h-[92vh] w-full overflow-y-auto rounded-t-ttdk-lg border border-ttdk-stroke-subtle bg-ttdk-bg-card shadow-ttdk-lg sm:max-w-lg sm:rounded-ttdk-lg"
                 >
-                    <div class="px-5 py-4 border-b border-ttdk-neutral-100 flex items-center justify-between gap-3 sticky top-0 bg-white">
+                    <div class="sticky top-0 flex items-center justify-between gap-3 border-b border-ttdk-stroke-subtle bg-ttdk-bg-card px-5 py-4">
                         <div>
-                            <h2 id="modal-copy-target-title" class="text-base font-bold text-ttdk-black">Salin Target dari Tahun Sebelumnya</h2>
-                            <p class="text-xs text-ttdk-neutral-600 mt-0.5">Salin angka sasaran dari tahun sebelumnya sebagai dasar, lalu sesuaikan jika ada perubahan.</p>
+                            <h2 id="modal-copy-target-title" class="text-ttdk-16 font-bold text-ttdk-text-primary">Salin Target dari Tahun Sebelumnya</h2>
+                            <p class="mt-0.5 text-ttdk-12 text-ttdk-text-secondary">Salin angka sasaran dari tahun sebelumnya sebagai dasar, lalu sesuaikan jika ada perubahan.</p>
                         </div>
-                        <button type="button" @click="closeCopyModal()" aria-label="Tutup dialog salin target tahunan" class="min-w-11 min-h-11 inline-flex items-center justify-center rounded-xl text-ttdk-neutral-700 hover:bg-ttdk-neutral-50 hover:text-ttdk-black shrink-0">
+                        <button type="button" @click="closeCopyModal()" aria-label="Tutup dialog salin target tahunan" class="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-ttdk-md text-ttdk-text-secondary transition-colors hover:bg-ttdk-bg-subtle hover:text-ttdk-text-primary">
                             <i class="fa-solid fa-xmark text-base" aria-hidden="true"></i>
                         </button>
                     </div>
 
-                    <form method="POST" action="{{ route("{$routePrefix}.target.copy") }}" class="p-5 space-y-4">
+                    <form method="POST" action="{{ route("{$routePrefix}.target.copy") }}" class="space-y-4 p-5">
                         @csrf
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div>
-                                <label for="copy_source_tahun" class="block text-sm font-semibold text-ttdk-neutral-800 mb-1.5">Ambil dari Tahun <span class="text-ttdk-error-600" aria-hidden="true">*</span></label>
+                                <label for="copy_source_tahun" class="mb-1.5 block text-ttdk-14 font-semibold text-ttdk-text-primary">Ambil dari Tahun <span class="text-ttdk-text-error" aria-hidden="true">*</span></label>
                                 <input x-ref="sourceTahunInput" id="copy_source_tahun" type="number" name="source_tahun" @wheel.prevent value="{{ $defaultSourceTahun }}" min="2020" max="2100" step="1" inputmode="numeric" required class="spm-input font-semibold tabular-nums {{ $errors->has('source_tahun') ? 'border-ttdk-error-600' : '' }}">
                                 @error('source_tahun')
-                                    <p role="alert" class="mt-1.5 text-xs font-semibold text-ttdk-error-700">{{ $message }}</p>
+                                    <p role="alert" class="mt-1.5 text-ttdk-12 font-semibold text-ttdk-text-error">{{ $message }}</p>
                                 @enderror
                             </div>
                             <div>
-                                <label for="copy_target_tahun" class="block text-sm font-semibold text-ttdk-neutral-800 mb-1.5">Salin ke Tahun <span class="text-ttdk-error-600" aria-hidden="true">*</span></label>
+                                <label for="copy_target_tahun" class="mb-1.5 block text-ttdk-14 font-semibold text-ttdk-text-primary">Salin ke Tahun <span class="text-ttdk-text-error" aria-hidden="true">*</span></label>
                                 <input id="copy_target_tahun" type="number" name="target_tahun" @wheel.prevent value="{{ $defaultTargetTahun }}" min="2020" max="2100" step="1" inputmode="numeric" required class="spm-input font-semibold tabular-nums {{ $errors->has('target_tahun') ? 'border-ttdk-error-600' : '' }}">
                                 @error('target_tahun')
-                                    <p role="alert" class="mt-1.5 text-xs font-semibold text-ttdk-error-700">{{ $message }}</p>
+                                    <p role="alert" class="mt-1.5 text-ttdk-12 font-semibold text-ttdk-text-error">{{ $message }}</p>
                                 @enderror
                             </div>
                         </div>
 
-                        <div class="rounded-xl border border-ttdk-neutral-200 bg-ttdk-neutral-50 p-3.5">
+                        <div class="rounded-ttdk-md border border-ttdk-stroke-subtle bg-ttdk-bg-subtle p-3.5">
                             <input type="hidden" name="overwrite_existing" value="0">
-                            <label for="copy_overwrite_existing" class="min-h-11 flex items-start gap-3">
-                                <input id="copy_overwrite_existing" type="checkbox" name="overwrite_existing" value="1" @checked($defaultOverwrite) class="mt-1 w-4 h-4 rounded border-ttdk-stroke-strong text-ttdk-brand-700 focus:ring-ttdk-brand-700 shrink-0">
-                                <span class="text-sm">
-                                    <span class="font-semibold text-ttdk-black block">Timpa target sasaran yang sudah ada</span>
-                                    <span class="text-xs text-ttdk-neutral-600 block mt-0.5">Jika tidak dicentang, hanya indikator yang masih 0 yang akan diisi.</span>
+                            <label for="copy_overwrite_existing" class="flex min-h-11 items-start gap-3">
+                                <input id="copy_overwrite_existing" type="checkbox" name="overwrite_existing" value="1" @checked($defaultOverwrite) class="mt-1 h-4 w-4 shrink-0 rounded border-ttdk-stroke-strong text-ttdk-brand-700 focus:ring-ttdk-brand-700">
+                                <span class="text-ttdk-14">
+                                    <span class="block font-semibold text-ttdk-text-primary">Timpa target sasaran yang sudah ada</span>
+                                    <span class="mt-0.5 block text-ttdk-12 text-ttdk-text-secondary">Jika tidak dicentang, hanya indikator yang masih 0 yang akan diisi.</span>
                                 </span>
                             </label>
                         </div>
 
-                        <div class="pt-3 border-t border-ttdk-neutral-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+                        <div class="flex flex-col-reverse gap-2.5 border-t border-ttdk-stroke-subtle pt-3 sm:flex-row sm:justify-end">
                             <button type="button" @click="closeCopyModal()" class="spm-btn-secondary">Batal</button>
                             <button type="submit" class="spm-btn-primary">
                                 <i class="fa-solid fa-copy text-xs shrink-0" aria-hidden="true"></i>

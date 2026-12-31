@@ -4,974 +4,1009 @@
 
 @section('content')
     @php
+        use Illuminate\Support\Carbon;
+        use Illuminate\Support\Js;
+        use Illuminate\Support\Str;
+
         $currentRouteName = request()->route()?->getName() ?? '';
         $routePrefix = str_contains($currentRouteName, '.spm.')
-            ? \Illuminate\Support\Str::before($currentRouteName, '.spm.') . '.spm'
+            ? Str::before($currentRouteName, '.spm.') . '.spm'
             : 'spm';
 
-        $namaBulan = $monthOptions[$bulan] ?? (string) $bulan;
+        $initialStep = 1;
+        if (! empty($requestedStep) && $requestedStep >= 1 && $requestedStep <= 4) {
+            $initialStep = (int) $requestedStep;
+        } elseif ($errors->has('items') || $errors->has('items.*')) {
+            $initialStep = 2;
+        } elseif ($errors->has('files') || $errors->has('files.*') || $errors->has('keterangan')) {
+            $initialStep = 3;
+        } elseif ($errors->has('catatan_kunci')) {
+            $initialStep = 4;
+        }
 
-        $rowsPrepared = $indikatorList->values()->map(function ($indikator, int $index) use ($targetsByIndikator, $ytdSebelumnyaByIndikator, $capaianByIndikator, $errors, $routePrefix): array {
-            $targetTahunan = max(0, (int) ($targetsByIndikator->get($indikator->id) ?? 0));
-            $ytdSebelumnya = max(0, (int) ($ytdSebelumnyaByIndikator->get($indikator->id) ?? 0));
-            $existing = $capaianByIndikator->get($indikator->id);
+        $totalIndikator = $indikatorList->count();
+        $terisiCount = $indikatorList->filter(fn ($ind) => $capaianByIndikator->has($ind->id))->count();
+        $denganBuktiCount = $indikatorList
+            ->filter(function ($ind) use ($capaianByIndikator) {
+                $cap = $capaianByIndikator->get($ind->id);
 
-            $rawJumlah = old("items.{$index}.jumlah_dilayani", $existing?->jumlah_dilayani ?? 0);
-            $jumlahBulanIni = is_numeric($rawJumlah) ? max(0, (int) $rawJumlah) : 0;
+                return $cap && $cap->bukti && $cap->bukti->count() > 0;
+            })
+            ->count();
 
-            $kendala = (string) old("items.{$index}.kendala", $existing?->kendala ?? '');
-            $rtl = (string) old("items.{$index}.rencana_tindak_lanjut", $existing?->rencana_tindak_lanjut ?? '');
+        $namaBulanAktif = $monthOptions[$bulan] ?? (string) $bulan;
+        $initialViewMode = in_array($defaultViewMode ?? 'guided', ['guided', 'table'], true)
+            ? $defaultViewMode
+            : 'guided';
 
-            $hasNoteErrors = $errors->has("items.{$index}.kendala")
-                || $errors->has("items.{$index}.rencana_tindak_lanjut");
-            $hasNotes = trim($kendala) !== '' || trim($rtl) !== '';
-
-            $initialTotalYtd = $ytdSebelumnya + $jumlahBulanIni;
-            $initialPersenYtd = $targetTahunan > 0
-                ? round(($initialTotalYtd / $targetTahunan) * 100, 2)
-                : null;
-            $initialMelebihiTarget = $initialPersenYtd !== null && $initialPersenYtd > 100.0;
-
-            if ($initialPersenYtd === null) {
-                $initialPersenFormatted = 'Belum ada target';
-            } else {
-                $decimals = abs(($initialPersenYtd * 10) - round($initialPersenYtd * 10)) > 0.001 ? 2 : 1;
-                $initialPersenFormatted = number_format($initialPersenYtd, $decimals, ',', '.') . '%';
-            }
-
-            $buktiItems = ($existing?->bukti ?? collect())->map(fn (\App\Models\Spm\SpmCapaianBukti $bukti) => [
-                'id' => $bukti->id,
-                'nama_file_asli' => $bukti->nama_file_asli,
-                'ukuran' => $bukti->formattedSize(),
-                'mime_type' => $bukti->mime_type,
-                'is_previewable' => $bukti->isPreviewable(),
-                'keterangan' => $bukti->keterangan,
-                'pengunggah' => $bukti->pengunggah?->name ?? 'Petugas',
-                'waktu_wib' => $bukti->created_at?->timezone('Asia/Jakarta')->format('d M Y H:i'),
-                'download_url' => route("{$routePrefix}.capaian.bukti.download", $bukti),
-                'preview_url' => route("{$routePrefix}.capaian.bukti.preview", $bukti),
-                'destroy_url' => route("{$routePrefix}.capaian.bukti.destroy", $bukti),
-            ])->values()->all();
+        $wizardItemsMeta = $indikatorList->values()->map(function ($ind, int $idx) use ($capaianByIndikator, $targetsByIndikator, $ytdSebelumnyaByIndikator): array {
+            $capaian = $capaianByIndikator->get($ind->id);
+            $rawJumlah = old("items.{$idx}.jumlah_dilayani", $capaian?->jumlah_dilayani ?? 0);
 
             return [
-                'indikator' => $indikator,
-                'index' => $index,
-                'target_tahunan' => $targetTahunan,
-                'ytd_sebelumnya' => $ytdSebelumnya,
-                'jumlah_dilayani' => $jumlahBulanIni,
-                'kendala' => $kendala,
-                'rencana_tindak_lanjut' => $rtl,
-                'has_note_errors' => $hasNoteErrors,
-                'has_notes' => $hasNotes,
-                'bukti_items' => $buktiItems,
-                'bukti_count' => count($buktiItems),
-                'bukti_store_url' => route("{$routePrefix}.capaian.bukti.store", $indikator),
-                'initial_total_ytd' => $initialTotalYtd,
-                'initial_persen_formatted' => $initialPersenFormatted,
-                'initial_melebihi_target' => $initialMelebihiTarget,
+                'jumlah' => is_numeric($rawJumlah) ? max(0, (int) $rawJumlah) : 0,
+                'target' => max(0, (int) ($targetsByIndikator->get($ind->id) ?? 0)),
+                'ytdPrev' => max(0, (int) ($ytdSebelumnyaByIndikator->get($ind->id) ?? 0)),
             ];
-        });
+        })->all();
 
-        $rowsAlpineState = $rowsPrepared->map(fn (array $row): array => [
-            'id' => $row['indikator']->id,
-            'kode' => $row['indikator']->kode,
-            'nama_indikator' => $row['indikator']->nama_indikator,
-            'klaster_nama' => $row['indikator']->unit?->nama_unit ?? '',
-            'target_tahunan' => $row['target_tahunan'],
-            'ytd_sebelumnya' => $row['ytd_sebelumnya'],
-            'jumlah_dilayani' => $row['jumlah_dilayani'],
-            'kendala' => $row['kendala'],
-            'rencana_tindak_lanjut' => $row['rencana_tindak_lanjut'],
-            'expanded' => $row['has_note_errors'],
-            'bukti_items' => $row['bukti_items'],
-            'bukti_store_url' => $row['bukti_store_url'],
-        ])->all();
-
-        $hasPeriodeModalErrors = $errors->has('catatan_kunci');
-        $hasBuktiModalErrors = $errors->has('files') || $errors->has('files.*') || $errors->has('keterangan');
-        $reopenBuktiIndikatorId = $hasBuktiModalErrors ? (string) old('bukti_indikator_id', '') : '';
-        $reopenBuktiIndex = $reopenBuktiIndikatorId !== ''
-            ? $rowsPrepared->search(fn (array $row): bool => $row['indikator']->id === $reopenBuktiIndikatorId)
-            : false;
-        $firstErrorIndikatorIndex = $rowsPrepared->search(function (array $row) use ($errors): bool {
-            $idx = $row['index'];
-
-            return $errors->has("items.{$idx}.jumlah_dilayani")
-                || $errors->has("items.{$idx}.kendala")
-                || $errors->has("items.{$idx}.rencana_tindak_lanjut");
-        });
-        $hasItemErrors = $firstErrorIndikatorIndex !== false;
-        $initialStep = match (true) {
-            $hasItemErrors => 2,
-            $hasBuktiModalErrors => 3,
-            $hasPeriodeModalErrors => 4,
-            ($requestedStep ?? null) !== null => (int) $requestedStep,
-            ($hasExplicitPeriod ?? false) => 2,
-            ($defaultViewMode ?? 'table') === 'guided' => 1,
-            default => 2,
-        };
-        $initialSnapshot = $rowsPrepared->map(fn (array $row): array => [
-            'jumlah_dilayani' => (int) $row['jumlah_dilayani'],
-            'kendala' => (string) $row['kendala'],
-            'rencana_tindak_lanjut' => (string) $row['rencana_tindak_lanjut'],
-        ])->all();
-        $dikunciPadaWib = $periode?->dikunci_pada?->timezone('Asia/Jakarta')->format('d M Y H:i');
+        $stepsMeta = [
+            1 => ['label' => 'Periode', 'desc' => 'Pilih bulan & status'],
+            2 => ['label' => 'Capaian', 'desc' => 'Isi realisasi'],
+            3 => ['label' => 'Bukti', 'desc' => 'Unggah berkas'],
+            4 => ['label' => 'Review', 'desc' => $canLockPeriode ? 'Rekap & kunci' : 'Rekap akhir'],
+        ];
     @endphp
 
     <div
-        class="px-0 sm:px-2 lg:px-4 py-2 sm:py-4 space-y-5 pb-24 sm:pb-8"
+        id="spm-capaian-wizard"
+        class="flex flex-col gap-6 px-2 py-4 pb-24 font-sans text-ttdk-text-primary sm:px-4 sm:pb-8"
         x-data="{
-            rows: @js($rowsAlpineState),
-            initialSnapshot: @js($initialSnapshot),
-            targetProporsional: @js((float) $targetProporsionalPersen),
-            activeStep: @js($initialStep),
-            viewMode: @js($defaultViewMode ?? 'table'),
-            activeIndikatorIndex: @js($hasItemErrors ? (int) $firstErrorIndikatorIndex : 0),
-            tableSearch: '',
-            tableFilter: 'all',
-            periodeModalOpen: @js($hasPeriodeModalErrors),
-            buktiModalOpen: @js($reopenBuktiIndex !== false),
-            activeBuktiIndex: @js($reopenBuktiIndex !== false ? (int) $reopenBuktiIndex : 0),
-            selectedUploadFiles: [],
-            setStep(step) {
-                this.activeStep = step;
-                window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-            },
-            setViewMode(mode) {
-                this.viewMode = mode === 'guided' ? 'guided' : 'table';
-            },
-            nextIndikator() {
-                if (this.activeIndikatorIndex < this.rows.length - 1) {
-                    this.activeIndikatorIndex++;
-                }
+            activeStep: {{ $initialStep }},
+            viewMode: {{ Js::from($initialViewMode) }},
+            activeIndikatorIdx: 0,
+            selectedBuktiIdx: 0,
+            proporsional: {{ (float) $targetProporsionalPersen }},
+            items: {{ Js::from($wizardItemsMeta) }},
+            goToStep(step) {
+                const target = Number(step);
+                if (target < 1 || target > 4) return;
+                this.activeStep = target;
+                window.scrollTo({ top: 0, behavior: 'smooth' });
             },
             prevIndikator() {
-                if (this.activeIndikatorIndex > 0) {
-                    this.activeIndikatorIndex--;
-                }
+                if (this.activeIndikatorIdx > 0) this.activeIndikatorIdx--;
             },
-            jumpToIndikator(index) {
-                this.activeIndikatorIndex = index;
-                this.activeStep = 2;
+            nextIndikator() {
+                if (this.activeIndikatorIdx < this.items.length - 1) this.activeIndikatorIdx++;
             },
-            adjustValue(index, delta) {
-                const row = this.rows[index];
-                if (!row) return;
-                row.jumlah_dilayani = Math.max(0, this.sanitizedValue(row.jumlah_dilayani) + delta);
+            sanitizeJumlah(idx) {
+                const raw = parseInt(this.items[idx]?.jumlah, 10);
+                return Number.isFinite(raw) && raw > 0 ? raw : 0;
             },
-            appendPreset(index, field, text) {
-                const row = this.rows[index];
-                if (!row) return;
-                const current = String(row[field] || '').trim();
-                if (current === '') {
-                    row[field] = text;
-                } else if (!current.toLowerCase().includes(text.toLowerCase())) {
-                    row[field] = current + '; ' + text;
-                }
+            ytdTotal(idx) {
+                const item = this.items[idx];
+                if (!item) return 0;
+                return item.ytdPrev + this.sanitizeJumlah(idx);
             },
-            matchesTableFilter(index) {
-                const row = this.rows[index];
-                if (!row) return false;
-                const val = this.sanitizedValue(row.jumlah_dilayani);
-                if (this.tableFilter === 'empty' && val > 0) return false;
-                if (this.tableFilter === 'filled' && val <= 0) return false;
-                const q = this.tableSearch.trim().toLowerCase();
-                if (q === '') return true;
-                return (row.kode + ' ' + row.nama_indikator + ' ' + row.klaster_nama).toLowerCase().includes(q);
+            persenYtd(idx) {
+                const item = this.items[idx];
+                if (!item || item.target <= 0) return null;
+                return (this.ytdTotal(idx) / item.target) * 100;
             },
-            get visibleTableCount() {
-                return this.rows.filter((_, idx) => this.matchesTableFilter(idx)).length;
+            progressWidth(idx) {
+                const p = this.persenYtd(idx);
+                if (p === null) return 0;
+                return Math.min(100, Math.max(0, p));
             },
-            submitCapaianForm() {
-                const form = document.getElementById('spm-capaian-form');
-                if (form) {
-                    form.requestSubmit ? form.requestSubmit() : form.submit();
-                }
+            statusTone(idx) {
+                const p = this.persenYtd(idx);
+                if (p === null) return 'neutral';
+                if (p >= this.proporsional) return 'success';
+                if (p >= this.proporsional * 0.8) return 'warning';
+                return 'error';
             },
-            get hasUnsavedChanges() {
-                return this.rows.some((row, idx) => {
-                    const snap = this.initialSnapshot[idx];
-                    if (!snap) return false;
-                    return this.sanitizedValue(row.jumlah_dilayani) !== snap.jumlah_dilayani
-                        || String(row.kendala || '') !== snap.kendala
-                        || String(row.rencana_tindak_lanjut || '') !== snap.rencana_tindak_lanjut;
-                });
+            statusText(idx) {
+                const tone = this.statusTone(idx);
+                if (tone === 'neutral') return 'Target tahunan belum ditetapkan';
+                if (tone === 'success') return 'Memenuhi target proporsional';
+                if (tone === 'warning') return 'Mendekati target proporsional';
+                return 'Di bawah target proporsional';
             },
-            get notesCount() {
-                return this.rows.filter((_, idx) => this.hasNotes(idx)).length;
+            formatInt(val) {
+                return new Intl.NumberFormat('id-ID').format(Number(val || 0));
             },
-            get buktiReadyCount() {
-                return this.rows.filter((row) => Array.isArray(row.bukti_items) && row.bukti_items.length > 0).length;
-            },
-            get activeBuktiRow() {
-                return this.rows[this.activeBuktiIndex] || { id: '', kode: '', nama_indikator: '', bukti_items: [], bukti_store_url: '' };
-            },
-            openBuktiModal(index) {
-                this.activeBuktiIndex = index;
-                this.selectedUploadFiles = [];
-                this.buktiModalOpen = true;
-            },
-            closeBuktiModal() {
-                this.buktiModalOpen = false;
-            },
-            handleFileSelection(event) {
-                const files = Array.from(event.target?.files || []);
-                this.selectedUploadFiles = files.map((file) => ({
-                    name: file.name,
-                    sizeLabel: file.size >= 1048576
-                        ? (file.size / 1048576).toFixed(2) + ' MB'
-                        : Math.max(1, Math.round(file.size / 1024)) + ' KB',
-                    tooLarge: file.size > 5 * 1024 * 1024,
-                }));
-            },
-            sanitizedValue(value) {
-                const num = Number(value);
-                return Number.isFinite(num) && num >= 0 ? Math.trunc(num) : 0;
-            },
-            totalYtd(index) {
-                const row = this.rows[index];
-                if (!row) return 0;
-                return row.ytd_sebelumnya + this.sanitizedValue(row.jumlah_dilayani);
-            },
-            persenYtd(index) {
-                const row = this.rows[index];
-                if (!row || row.target_tahunan <= 0) return null;
-                return Math.round((this.totalYtd(index) / row.target_tahunan) * 10000) / 100;
-            },
-            progressWidth(index) {
-                const pct = this.persenYtd(index);
-                if (pct === null) return 0;
-                return Math.min(100, Math.max(0, pct));
-            },
-            formatPersenYtd(index) {
-                const pct = this.persenYtd(index);
-                if (pct === null) return 'Belum ada target';
-                return pct.toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 2 }) + '%';
-            },
-            isOverTarget(index) {
-                const pct = this.persenYtd(index);
-                return pct !== null && pct > 100;
-            },
-            liveStatusText(index) {
-                const pct = this.persenYtd(index);
-                if (pct === null) return 'Target tahunan belum diisi';
-                if (pct >= this.targetProporsional) return 'Memenuhi patokan bulan ini';
-                if (pct >= this.targetProporsional * 0.8) return 'Hampir memenuhi patokan';
-                return 'Masih di bawah patokan bulan ini';
-            },
-            liveStatusBadgeClass(index) {
-                const pct = this.persenYtd(index);
-                if (pct === null) return 'bg-ttdk-neutral-100 text-ttdk-neutral-700';
-                if (pct >= this.targetProporsional) return 'bg-ttdk-success-100 text-ttdk-success-700';
-                if (pct >= this.targetProporsional * 0.8) return 'bg-ttdk-warning-100 text-ttdk-warning-700';
-                return 'bg-ttdk-error-100 text-ttdk-error-700';
-            },
-            liveBarClass(index) {
-                const pct = this.persenYtd(index);
-                if (pct === null) return 'bg-ttdk-neutral-300';
-                if (pct >= this.targetProporsional) return 'bg-ttdk-brand-700';
-                if (pct >= this.targetProporsional * 0.8) return 'bg-ttdk-warning-500';
-                return 'bg-ttdk-error-500';
-            },
-            hasNotes(index) {
-                const row = this.rows[index];
-                if (!row) return false;
-                return String(row.kendala || '').trim().length > 0 || String(row.rencana_tindak_lanjut || '').trim().length > 0;
-            },
-            toggleNotes(index) {
-                if (this.rows[index]) {
-                    this.rows[index].expanded = !this.rows[index].expanded;
-                }
-            },
-            get filledCount() {
-                return this.rows.filter((row) => this.sanitizedValue(row.jumlah_dilayani) > 0).length;
-            },
-            get completionPercent() {
-                if (this.rows.length === 0) return 0;
-                return Math.round((this.filledCount / this.rows.length) * 100);
-            },
-            get totalBulanIni() {
-                return this.rows.reduce((sum, row) => sum + this.sanitizedValue(row.jumlah_dilayani), 0);
-            },
-            openPeriodeModal() {
-                this.periodeModalOpen = true;
-                this.$nextTick(() => this.$refs.catatanKunciInput?.focus());
-            },
-            closePeriodeModal() {
-                this.periodeModalOpen = false;
+            formatPercent(val) {
+                if (val === null || val === undefined) return '—';
+                return new Intl.NumberFormat('id-ID', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                }).format(Number(val)) + '%';
             }
         }"
-        @keydown.escape.window="closePeriodeModal(); closeBuktiModal()"
     >
         {{-- Navigasi Modul SPM --}}
         @include('spm.partials.nav', ['routePrefix' => $routePrefix, 'active' => 'capaian'])
 
-        {{-- Header Ringkas (Tanpa Hero Gelap agar Form Langsung di Atas Layar) --}}
-        <header class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div class="space-y-1">
-                <div class="flex flex-wrap items-center gap-2">
-                    <h1 class="text-xl sm:text-2xl font-bold text-ttdk-black tracking-tight">
-                        Input Capaian Bulanan SPM
-                    </h1>
-                    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold {{ $isLocked ? 'bg-ttdk-warning-100 text-ttdk-warning-700' : 'bg-ttdk-success-100 text-ttdk-success-700' }}">
-                        <i class="fa-solid {{ $isLocked ? 'fa-lock' : 'fa-lock-open' }} text-[10px]" aria-hidden="true"></i>
-                        <span>{{ $isLocked ? 'Periode Terkunci' : 'Periode Terbuka' }}</span>
-                    </span>
-                </div>
-
-                @if ($isLocked)
-                    <p class="text-xs sm:text-sm text-ttdk-warning-700 font-medium">
-                        Dikunci oleh <strong>{{ $periode?->pengunci?->name ?? 'Pengguna' }}</strong> pada {{ $dikunciPadaWib }} WIB.
-                        @if ($periode?->catatan_kunci)
-                            Catatan: {{ $periode->catatan_kunci }}.
-                        @endif
-                    </p>
-                @else
-                    <p class="text-xs sm:text-sm text-ttdk-neutral-600 tabular-nums">
-                        Periode <strong class="text-ttdk-black">{{ $namaBulan }} {{ $tahun }}</strong> (patokan {{ number_format($targetProporsionalPersen, 1, ',', '.') }}%)
-                        @if ($indikatorList->isNotEmpty())
-                            | Terisi <strong class="text-ttdk-brand-700" x-text="filledCount">{{ $rowsPrepared->filter(fn (array $row): bool => $row['jumlah_dilayani'] > 0)->count() }}</strong>/{{ $indikatorList->count() }} indikator
-                            | Total bulan ini: <strong class="text-ttdk-black" x-text="totalBulanIni.toLocaleString('id-ID')">{{ number_format($rowsPrepared->sum('jumlah_dilayani'), 0, ',', '.') }}</strong>
-                        @endif
-                    </p>
-                @endif
-            </div>
-
-            @if ($canLockPeriode)
-                <button
-                    type="button"
-                    @click="openPeriodeModal()"
-                    class="{{ $isLocked ? 'min-h-11 px-4 py-2 rounded-xl border border-ttdk-stroke-warning bg-ttdk-warning-100 text-ttdk-warning-700 hover:bg-ttdk-warning-200 text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors' : 'spm-btn-secondary' }} shrink-0"
-                >
-                    <i class="fa-solid {{ $isLocked ? 'fa-lock-open' : 'fa-lock' }} text-xs" aria-hidden="true"></i>
-                    <span>{{ $isLocked ? 'Buka Kunci Periode' : 'Kunci Periode' }}</span>
-                </button>
-            @endif
-        </header>
-
-        {{-- Stepper 4 Langkah --}}
-        @if ($indikatorList->isNotEmpty())
-            @include('spm.capaian.partials.stepper')
-        @endif
-
+        {{-- Flash Alerts --}}
         @include('components.flash-alerts')
 
-        {{-- Langkah 1: Pilih Periode --}}
-        @if ($indikatorList->isNotEmpty())
-            @include('spm.capaian.partials.step-periode')
-        @endif
-
-        {{-- Langkah 2: Form & Tabel Input Capaian --}}
-        <section
-            @if ($indikatorList->isNotEmpty()) x-show="activeStep === 2" @endif
-            class="spm-surface overflow-hidden"
-        >
-            <div class="px-5 sm:px-6 py-4 border-b border-ttdk-neutral-200 bg-ttdk-neutral-50/70 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        {{-- Header Ringkas (SATUSEHAT Card Surface) --}}
+        <header class="rounded-ttdk-lg border border-ttdk-stroke-subtle bg-ttdk-bg-card p-ttdk-md shadow-ttdk-sm sm:p-ttdk-lg">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h2 class="text-base sm:text-lg font-bold text-ttdk-black">
-                        {{ $canFillAllIndikators ? 'Realisasi 12 Indikator SPM' : 'Realisasi Indikator SPM Tugas Anda' }} ({{ $namaBulan }} {{ $tahun }})
-                    </h2>
-                    <p class="text-xs text-ttdk-neutral-600 mt-0.5">
-                        Gunakan <strong>Formulir Terpandu</strong> untuk mengisi satu indikator per layar dengan panduan lengkap, atau <strong>Tabel Cepat</strong> untuk mengisi banyak baris sekaligus.
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 class="text-ttdk-24 leading-ttdk-heading font-extrabold tracking-tight text-ttdk-text-primary">
+                            Input Capaian SPM
+                        </h1>
+                        <span
+                            class="inline-flex items-center rounded-ttdk-full border border-ttdk-brand-200 bg-ttdk-brand-subtle px-3 py-1 text-ttdk-12 font-semibold text-ttdk-brand-700 tabular-nums">
+                            {{ $namaBulanAktif }} {{ $tahun }}
+                        </span>
+                    </div>
+                    <p class="mt-1 text-ttdk-14 leading-ttdk-body text-ttdk-text-secondary">
+                        Target proporsional s.d. {{ $namaBulanAktif }}:
+                        <strong class="font-bold text-ttdk-brand-700 tabular-nums">{{ number_format($targetProporsionalPersen, 2, ',', '.') }}%</strong>
                     </p>
                 </div>
 
-                @if ($indikatorList->isNotEmpty())
-                    <div
-                        role="group"
-                        aria-label="Pilih mode tampilan input capaian"
-                        class="inline-flex items-center self-start lg:self-center rounded-xl border border-ttdk-neutral-200 bg-white p-1 shrink-0"
-                    >
-                        <button
-                            type="button"
-                            @click="setViewMode('guided')"
-                            :aria-pressed="(viewMode === 'guided').toString()"
-                            :class="viewMode === 'guided' ? 'bg-ttdk-brand-700 text-white' : 'text-ttdk-neutral-800 hover:bg-ttdk-neutral-50'"
-                            class="min-h-11 px-3.5 py-2 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
-                        >
-                            <i class="fa-solid fa-list-check text-xs" aria-hidden="true"></i>
-                            <span>Formulir Terpandu</span>
-                        </button>
-                        <button
-                            type="button"
-                            @click="setViewMode('table')"
-                            :aria-pressed="(viewMode === 'table').toString()"
-                            :class="viewMode === 'table' ? 'bg-ttdk-brand-700 text-white' : 'text-ttdk-neutral-800 hover:bg-ttdk-neutral-50'"
-                            class="min-h-11 px-3.5 py-2 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
-                        >
-                            <i class="fa-solid fa-table-cells text-xs" aria-hidden="true"></i>
-                            <span>Tabel Cepat</span>
-                        </button>
-                    </div>
-                @endif
-            </div>
-
-            @if ($indikatorList->isEmpty())
-                <div class="px-6 py-14 text-center max-w-lg mx-auto space-y-3">
-                    <div class="w-14 h-14 rounded-2xl bg-ttdk-brand-subtle text-ttdk-brand-700 flex items-center justify-center mx-auto">
-                        <i class="fa-solid fa-pen-to-square text-xl" aria-hidden="true"></i>
-                    </div>
-                    @if (! $canFillAllIndikators)
-                        <h3 class="text-base font-bold text-ttdk-black">
-                            Belum ada indikator SPM yang ditugaskan kepada Anda
-                        </h3>
-                        <p class="text-sm text-ttdk-neutral-600">
-                            Anda hanya dapat mengisi capaian untuk indikator SPM yang ditugaskan kepada Anda sebagai Penanggung Jawab (PJ). Hubungi Admin atau Kepala TU jika penugasan belum diatur.
-                        </p>
+                <div class="flex items-center gap-2">
+                    @if ($isLocked)
+                        <span
+                            class="inline-flex items-center gap-1.5 rounded-ttdk-full border border-ttdk-warning-200 bg-ttdk-warning-100 px-3 py-1.5 text-ttdk-12 font-semibold text-ttdk-text-warning-strong">
+                            <i class="fa-solid fa-lock text-[10px]" aria-hidden="true"></i>
+                            <span>Periode Terkunci</span>
+                        </span>
                     @else
-                        <h3 class="text-base font-bold text-ttdk-black">
-                            Belum ada indikator SPM aktif
-                        </h3>
-                        <p class="text-sm text-ttdk-neutral-600">
-                            Saat ini belum tersedia indikator SPM aktif untuk periode {{ $namaBulan }} {{ $tahun }}. Aktifkan indikator melalui menu Master Indikator terlebih dahulu.
-                        </p>
+                        <span
+                            class="inline-flex items-center gap-1.5 rounded-ttdk-full border border-ttdk-success-200 bg-ttdk-success-100 px-3 py-1.5 text-ttdk-12 font-semibold text-ttdk-text-success-strong">
+                            <i class="fa-solid fa-lock-open text-[10px]" aria-hidden="true"></i>
+                            <span>Periode Terbuka</span>
+                        </span>
                     @endif
                 </div>
+            </div>
+
+            {{-- Stepper Navigation (Alpine.js) --}}
+            <nav aria-label="Tahapan Input Capaian" class="mt-5 border-t border-ttdk-stroke-subtle pt-4">
+                <ol class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    @foreach ($stepsMeta as $stepNum => $meta)
+                        <li>
+                            <button
+                                type="button"
+                                @click="goToStep({{ $stepNum }})"
+                                :aria-current="activeStep === {{ $stepNum }} ? 'step' : false"
+                                :class="activeStep === {{ $stepNum }}
+                                    ? 'border-ttdk-brand-700 bg-ttdk-brand-subtle text-ttdk-brand-800'
+                                    : 'border-ttdk-stroke-subtle bg-ttdk-bg-card text-ttdk-text-secondary hover:border-ttdk-brand-300 hover:bg-ttdk-neutral-50'"
+                                class="flex min-h-11 w-full items-center gap-2.5 rounded-ttdk-md border px-3 py-2.5 text-left transition-colors"
+                            >
+                                <span
+                                    :class="activeStep === {{ $stepNum }}
+                                        ? 'bg-ttdk-brand-700 text-white'
+                                        : (activeStep > {{ $stepNum }}
+                                            ? 'bg-ttdk-success-500 text-white'
+                                            : 'bg-ttdk-neutral-100 text-ttdk-text-secondary')"
+                                    class="flex h-7 w-7 shrink-0 items-center justify-center rounded-ttdk-full text-ttdk-12 font-bold tabular-nums transition-colors"
+                                >
+                                    <template x-if="activeStep > {{ $stepNum }}">
+                                        <i class="fa-solid fa-check text-[10px]" aria-hidden="true"></i>
+                                    </template>
+                                    <template x-if="activeStep <= {{ $stepNum }}">
+                                        <span>{{ $stepNum }}</span>
+                                    </template>
+                                </span>
+                                <span class="min-w-0">
+                                    <span
+                                        :class="activeStep === {{ $stepNum }} ? 'text-ttdk-brand-800' : 'text-ttdk-text-primary'"
+                                        class="block truncate text-ttdk-14 font-semibold leading-tight"
+                                    >
+                                        {{ $meta['label'] }}
+                                    </span>
+                                    <span class="hidden truncate text-ttdk-12 text-ttdk-text-secondary md:block">
+                                        {{ $meta['desc'] }}
+                                    </span>
+                                </span>
+                            </button>
+                        </li>
+                    @endforeach
+                </ol>
+            </nav>
+        </header>
+
+        {{-- Banner Peringatan Kunci Periode --}}
+        @if ($isLocked)
+            <section role="status"
+                class="flex items-start gap-3 rounded-ttdk-lg border border-ttdk-stroke-warning bg-ttdk-warning-100 p-ttdk-md shadow-ttdk-sm">
+                <i class="fa-solid fa-lock mt-0.5 text-base text-ttdk-text-warning-strong" aria-hidden="true"></i>
+                <div class="space-y-1">
+                    <p class="text-ttdk-14 font-bold text-ttdk-text-warning-strong">
+                        Periode {{ $namaBulanAktif }} {{ $tahun }} sedang dikunci (mode baca saja).
+                    </p>
+                    <p class="text-ttdk-12 text-ttdk-neutral-800">
+                        Dikunci oleh <strong class="font-semibold">{{ $periode?->pengunci?->name ?? 'Pengelola' }}</strong>
+                        @if ($periode?->dikunci_pada)
+                            pada {{ Carbon::parse($periode->dikunci_pada)->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') }} WIB
+                        @endif
+                        @if (! empty($periode?->catatan_kunci))
+                            &mdash; Catatan: "{{ $periode->catatan_kunci }}"
+                        @endif
+                    </p>
+                </div>
+            </section>
+        @endif
+
+        {{-- =================================================================
+             STEP 1: PILIH PERIODE & RINGKASAN STATUS
+        ================================================================== --}}
+        <section x-show="activeStep === 1" x-cloak class="space-y-5">
+            <div class="space-y-6 rounded-ttdk-lg border border-ttdk-stroke-subtle bg-ttdk-bg-card p-ttdk-md shadow-ttdk-sm sm:p-ttdk-lg">
+                <div>
+                    <h2 class="text-ttdk-18 leading-ttdk-heading font-semibold text-ttdk-text-primary">
+                        1. Tentukan Periode Pelaporan
+                    </h2>
+                    <p class="mt-1 text-ttdk-14 leading-ttdk-body text-ttdk-text-secondary">
+                        Pilih bulan dan tahun untuk memuat target tahunan, akumulasi YTD, serta realisasi capaian bulan tersebut.
+                    </p>
+                </div>
+
+                <form method="GET" action="{{ route("{$routePrefix}.capaian.index") }}"
+                    class="grid grid-cols-1 items-end gap-4 sm:grid-cols-3">
+                    <input type="hidden" name="step" value="1">
+                    <div>
+                        <label for="filter_bulan" class="form-label mb-1.5 block">Bulan</label>
+                        <select id="filter_bulan" name="bulan" class="spm-select w-full">
+                            @foreach ($monthOptions as $mVal => $mLabel)
+                                <option value="{{ $mVal }}" @selected((int) $bulan === (int) $mVal)>
+                                    {{ $mLabel }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="filter_tahun" class="form-label mb-1.5 block">Tahun</label>
+                        <select id="filter_tahun" name="tahun" class="spm-select w-full tabular-nums">
+                            @foreach ($yearOptions as $yVal)
+                                <option value="{{ $yVal }}" @selected((int) $tahun === (int) $yVal)>
+                                    {{ $yVal }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <button type="submit" class="spm-btn-primary w-full">
+                            <i class="fa-solid fa-rotate text-xs" aria-hidden="true"></i>
+                            <span>Muat Periode</span>
+                        </button>
+                    </div>
+                </form>
+
+                {{-- Ringkasan Kesiapan Data --}}
+                <div class="grid grid-cols-2 gap-3 border-t border-ttdk-stroke-subtle pt-5 sm:grid-cols-4">
+                    <div class="rounded-ttdk-md border border-ttdk-stroke-subtle bg-ttdk-neutral-50 p-ttdk-md">
+                        <p class="text-ttdk-12 text-ttdk-text-secondary">Indikator Anda</p>
+                        <p class="mt-1 text-ttdk-24 font-extrabold text-ttdk-text-primary tabular-nums">{{ $totalIndikator }}</p>
+                    </div>
+                    <div class="rounded-ttdk-md border border-ttdk-stroke-subtle bg-ttdk-neutral-50 p-ttdk-md">
+                        <p class="text-ttdk-12 text-ttdk-text-secondary">Sudah Diisi</p>
+                        <p class="mt-1 text-ttdk-24 font-extrabold text-ttdk-brand-700 tabular-nums">
+                            {{ $terisiCount }}<span class="text-ttdk-14 font-semibold text-ttdk-text-disabled">/{{ $totalIndikator }}</span>
+                        </p>
+                    </div>
+                    <div class="rounded-ttdk-md border border-ttdk-stroke-subtle bg-ttdk-neutral-50 p-ttdk-md">
+                        <p class="text-ttdk-12 text-ttdk-text-secondary">Punya Bukti</p>
+                        <p class="mt-1 text-ttdk-24 font-extrabold text-ttdk-text-success-strong tabular-nums">
+                            {{ $denganBuktiCount }}<span class="text-ttdk-14 font-semibold text-ttdk-text-disabled">/{{ $totalIndikator }}</span>
+                        </p>
+                    </div>
+                    <div class="rounded-ttdk-md border border-ttdk-stroke-subtle bg-ttdk-neutral-50 p-ttdk-md">
+                        <p class="text-ttdk-12 text-ttdk-text-secondary">Target Proporsional</p>
+                        <p class="mt-1 text-ttdk-24 font-extrabold text-ttdk-text-primary tabular-nums">
+                            {{ number_format($targetProporsionalPersen, 1, ',', '.') }}%
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-end">
+                <button type="button" @click="goToStep(2)" class="spm-btn-primary">
+                    <span>Lanjut ke Input Capaian</span>
+                    <i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
+                </button>
+            </div>
+        </section>
+
+        {{-- =================================================================
+             STEP 2: INPUT CAPAIAN BULANAN (MODE FOKUS / SEMUA)
+        ================================================================== --}}
+        <section x-show="activeStep === 2" x-cloak class="space-y-4">
+            @if ($indikatorList->isEmpty())
+                <div class="rounded-ttdk-lg border border-ttdk-stroke-subtle bg-ttdk-bg-card p-8 text-center shadow-ttdk-sm">
+                    <p class="text-ttdk-14 font-semibold text-ttdk-text-primary">
+                        Belum ada indikator SPM yang ditugaskan kepada akun Anda.
+                    </p>
+                    <p class="mt-1 text-ttdk-12 text-ttdk-text-secondary">
+                        Hubungi admin jika Anda seharusnya memiliki akses pengisian indikator.
+                    </p>
+                </div>
             @else
-                <form id="spm-capaian-form" method="POST" action="{{ route("{$routePrefix}.capaian.upsert") }}">
+                {{-- Toolbar Step 2 --}}
+                <div class="flex flex-col gap-3 rounded-ttdk-lg border border-ttdk-stroke-subtle bg-ttdk-bg-card p-ttdk-md shadow-ttdk-sm sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <h2 class="text-ttdk-18 leading-ttdk-heading font-semibold text-ttdk-text-primary">
+                            2. Input Realisasi Bulan {{ $namaBulanAktif }} {{ $tahun }}
+                        </h2>
+                        <p class="mt-0.5 text-ttdk-12 text-ttdk-text-secondary">
+                            Akumulasi YTD dihitung otomatis dari realisasi Jan&ndash;{{ $bulan > 1 ? ($monthOptions[$bulan - 1] ?? '') : 'Sebelumnya' }} + input bulan ini.
+                        </p>
+                    </div>
+
+                    {{-- Switcher Mode Fokus vs Semua --}}
+                    <div class="inline-flex self-start rounded-ttdk-md bg-ttdk-neutral-50 p-1 ring-1 ring-ttdk-stroke-subtle sm:self-auto" role="group" aria-label="Mode tampilan form">
+                        <button
+                            type="button"
+                            @click="viewMode = 'guided'"
+                            :aria-pressed="(viewMode === 'guided').toString()"
+                            :class="viewMode === 'guided' ? 'bg-ttdk-brand-700 text-white shadow-ttdk-sm' : 'text-ttdk-text-secondary hover:text-ttdk-text-primary'"
+                            class="min-h-10 rounded-ttdk-sm px-3.5 py-2 text-ttdk-12 font-semibold transition-colors"
+                        >
+                            Mode Fokus (1/1)
+                        </button>
+                        <button
+                            type="button"
+                            @click="viewMode = 'table'"
+                            :aria-pressed="(viewMode === 'table').toString()"
+                            :class="viewMode === 'table' ? 'bg-ttdk-brand-700 text-white shadow-ttdk-sm' : 'text-ttdk-text-secondary hover:text-ttdk-text-primary'"
+                            class="min-h-10 rounded-ttdk-sm px-3.5 py-2 text-ttdk-12 font-semibold transition-colors"
+                        >
+                            Tampilkan Semua
+                        </button>
+                    </div>
+                </div>
+
+                {{-- Navigator Khusus Mode Fokus --}}
+                <div
+                    x-show="viewMode === 'guided'"
+                    x-cloak
+                    class="space-y-3 rounded-ttdk-lg border border-ttdk-stroke-subtle bg-ttdk-bg-card p-ttdk-md shadow-ttdk-sm"
+                >
+                    <div class="flex items-center justify-between gap-2">
+                        <button
+                            type="button"
+                            @click="prevIndikator()"
+                            :disabled="activeIndikatorIdx === 0"
+                            class="spm-btn-secondary min-h-10 px-3 py-1.5 text-ttdk-12 disabled:opacity-40"
+                        >
+                            <i class="fa-solid fa-arrow-left text-[10px]" aria-hidden="true"></i>
+                            <span>Sebelumnya</span>
+                        </button>
+                        <span class="text-ttdk-12 font-semibold text-ttdk-text-secondary tabular-nums"
+                            x-text="`Indikator ${activeIndikatorIdx + 1} dari ${items.length}`"></span>
+                        <button
+                            type="button"
+                            @click="nextIndikator()"
+                            :disabled="activeIndikatorIdx >= items.length - 1"
+                            class="spm-btn-secondary min-h-10 px-3 py-1.5 text-ttdk-12 disabled:opacity-40"
+                        >
+                            <span>Berikutnya</span>
+                            <i class="fa-solid fa-arrow-right text-[10px]" aria-hidden="true"></i>
+                        </button>
+                    </div>
+
+                    <label for="guided-select" class="sr-only">Pilih indikator aktif</label>
+                    <select id="guided-select" x-model.number="activeIndikatorIdx" class="spm-select w-full">
+                        @foreach ($indikatorList as $idx => $ind)
+                            <option value="{{ $idx }}">
+                                {{ $ind->kode }} &mdash; {{ Str::limit($ind->nama_indikator, 75) }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                {{-- Form Batch Upsert Capaian --}}
+                <form id="form-upsert-capaian" method="POST" action="{{ route("{$routePrefix}.capaian.upsert") }}" class="space-y-4">
                     @csrf
                     @method('PUT')
                     <input type="hidden" name="tahun" value="{{ $tahun }}">
                     <input type="hidden" name="bulan" value="{{ $bulan }}">
 
-                    {{-- Mode Formulir Terpandu --}}
-                    @include('spm.capaian.partials.step-guided-form')
+                    <div class="space-y-4">
+                        @foreach ($indikatorList as $idx => $ind)
+                            @php
+                                $capaian = $capaianByIndikator->get($ind->id);
+                                $targetTahunan = (int) ($targetsByIndikator->get($ind->id) ?? 0);
+                                $ytdSebelumnya = (int) ($ytdSebelumnyaByIndikator->get($ind->id) ?? 0);
 
-                    {{-- Mode Tabel Cepat --}}
-                    <div x-show="viewMode === 'table'">
-                        <div class="px-5 sm:px-6 py-3.5 border-b border-ttdk-neutral-100 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                            <div class="relative flex-1 max-w-sm">
-                                <label for="capaian_table_search" class="sr-only">Cari indikator SPM</label>
-                                <i class="fa-solid fa-magnifying-glass text-xs text-ttdk-neutral-600 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
-                                <input
-                                    id="capaian_table_search"
-                                    type="search"
-                                    x-model="tableSearch"
-                                    placeholder="Cari kode atau nama indikator..."
-                                    class="spm-input pl-9 py-2 text-sm"
-                                >
-                            </div>
+                                $valKendala = old("items.{$idx}.kendala", $capaian?->kendala ?? '');
+                                $valRtl = old("items.{$idx}.rencana_tindak_lanjut", $capaian?->rencana_tindak_lanjut ?? '');
+                                $hasNotes = trim((string) $valKendala) !== ''
+                                    || trim((string) $valRtl) !== ''
+                                    || $errors->has("items.{$idx}.kendala")
+                                    || $errors->has("items.{$idx}.rencana_tindak_lanjut");
+                            @endphp
 
-                            <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Saring baris indikator">
-                                <button
-                                    type="button"
-                                    @click="tableFilter = 'all'"
-                                    :aria-pressed="(tableFilter === 'all').toString()"
-                                    :class="tableFilter === 'all' ? 'bg-ttdk-brand-700 text-white border-ttdk-brand-700' : 'bg-white text-ttdk-neutral-800 border-ttdk-neutral-200 hover:border-ttdk-brand-700'"
-                                    class="min-h-11 px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-colors"
-                                >
-                                    Semua ({{ $rowsPrepared->count() }})
-                                </button>
-                                <button
-                                    type="button"
-                                    @click="tableFilter = 'empty'"
-                                    :aria-pressed="(tableFilter === 'empty').toString()"
-                                    :class="tableFilter === 'empty' ? 'bg-ttdk-brand-700 text-white border-ttdk-brand-700' : 'bg-white text-ttdk-neutral-800 border-ttdk-neutral-200 hover:border-ttdk-brand-700'"
-                                    class="min-h-11 px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-colors tabular-nums"
-                                >
-                                    Belum Diisi (<span x-text="rows.length - filledCount">0</span>)
-                                </button>
-                                <button
-                                    type="button"
-                                    @click="tableFilter = 'filled'"
-                                    :aria-pressed="(tableFilter === 'filled').toString()"
-                                    :class="tableFilter === 'filled' ? 'bg-ttdk-brand-700 text-white border-ttdk-brand-700' : 'bg-white text-ttdk-neutral-800 border-ttdk-neutral-200 hover:border-ttdk-brand-700'"
-                                    class="min-h-11 px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-colors tabular-nums"
-                                >
-                                    Sudah Diisi (<span x-text="filledCount">0</span>)
-                                </button>
-                            </div>
-                        </div>
-
-                        <div x-show="visibleTableCount === 0" x-cloak class="px-6 py-10 text-center space-y-2">
-                            <p class="text-sm font-bold text-ttdk-black">Tidak ada indikator yang cocok dengan pencarian Anda</p>
-                            <button
-                                type="button"
-                                @click="tableSearch = ''; tableFilter = 'all'"
-                                class="min-h-11 px-4 py-2 rounded-xl border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-brand-700 hover:border-ttdk-brand-700"
+                            <article
+                                x-show="viewMode === 'table' || activeIndikatorIdx === {{ $idx }}"
+                                class="rounded-ttdk-lg border border-ttdk-stroke-subtle bg-ttdk-bg-card p-ttdk-md shadow-ttdk-sm sm:p-ttdk-lg"
                             >
-                                Tampilkan Semua Indikator
-                            </button>
-                        </div>
+                                <input type="hidden" name="items[{{ $idx }}][indikator_id]" value="{{ $ind->id }}">
 
-                        {{-- Kartu Baris Terstruktur (Lebih Lega daripada Tabel Sempit) --}}
-                        <div x-show="visibleTableCount > 0" class="divide-y divide-ttdk-neutral-200">
-                            @foreach ($rowsPrepared as $row)
-                                @php
-                                    $indikator = $row['indikator'];
-                                    $index = $row['index'];
-                                    $jumlahErrorKey = "items.{$index}.jumlah_dilayani";
-                                    $kendalaErrorKey = "items.{$index}.kendala";
-                                    $rtlErrorKey = "items.{$index}.rencana_tindak_lanjut";
-                                @endphp
-                                <div
-                                    x-show="matchesTableFilter({{ $index }})"
-                                    class="transition-colors"
-                                >
-                                    <div class="p-4 sm:px-6 sm:py-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center hover:bg-ttdk-neutral-50/60">
-                                        {{-- Info Indikator --}}
-                                        <div class="lg:col-span-5 space-y-1">
-                                            <input
-                                                type="hidden"
-                                                name="items[{{ $index }}][indikator_id]"
-                                                value="{{ $indikator->id }}"
-                                                :disabled="viewMode !== 'table'"
-                                            >
-                                            <div class="flex flex-wrap items-center gap-2">
-                                                <span class="inline-flex items-center rounded-lg bg-ttdk-brand-subtle px-2.5 py-0.5 font-mono text-xs font-bold text-ttdk-brand-800 tabular-nums">
-                                                    {{ $indikator->kode }}
-                                                </span>
-                                                <span
-                                                    class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold"
-                                                    :class="sanitizedValue(rows[{{ $index }}]?.jumlah_dilayani) > 0 ? 'bg-ttdk-success-100 text-ttdk-success-700' : 'bg-ttdk-neutral-100 text-ttdk-neutral-700'"
-                                                    x-text="sanitizedValue(rows[{{ $index }}]?.jumlah_dilayani) > 0 ? 'Terisi' : 'Belum diisi'"
-                                                ></span>
-                                            </div>
-                                            <p class="text-sm sm:text-base font-bold text-ttdk-black leading-snug">
-                                                {{ $indikator->nama_indikator }}
-                                            </p>
-                                            <p class="text-xs text-ttdk-neutral-600">
-                                                {{ $indikator->unit?->nama_unit ?? 'Belum dipetakan' }} | PJ: <strong class="text-ttdk-neutral-800">{{ $indikator->pjUser?->name ?? 'Belum ditentukan' }}</strong>
-                                            </p>
+                                {{-- Baris Atas: Identitas Indikator + Badge Status Real-Time --}}
+                                <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                                    <div class="min-w-0 space-y-1">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <span
+                                                class="inline-flex items-center rounded-ttdk-xs border border-ttdk-brand-200 bg-ttdk-brand-subtle px-2.5 py-0.5 font-mono text-ttdk-12 font-bold text-ttdk-brand-800">
+                                                {{ $ind->kode }}
+                                            </span>
+                                            @if ($ind->unit?->nama_unit)
+                                                <span class="text-ttdk-12 text-ttdk-text-secondary">{{ $ind->unit->nama_unit }}</span>
+                                            @endif
+                                            @if ($ind->pjUser?->name)
+                                                <span class="text-ttdk-12 text-ttdk-text-disabled">&middot; PJ: {{ $ind->pjUser->name }}</span>
+                                            @endif
                                         </div>
+                                        <h3 class="text-ttdk-16 leading-ttdk-heading font-semibold text-ttdk-text-primary">
+                                            {{ $ind->nama_indikator }}
+                                        </h3>
+                                    </div>
 
-                                        {{-- Input Angka Bulan Ini --}}
-                                        <div class="lg:col-span-3 space-y-1">
-                                            <label for="capaian_jumlah_{{ $index }}" class="block text-xs font-bold text-ttdk-neutral-800">
-                                                Dilayani Bulan {{ $namaBulan }} ({{ $indikator->satuan_sasaran }})
-                                            </label>
+                                    <div class="shrink-0">
+                                        <span
+                                            :class="{
+                                                'border-ttdk-success-200 bg-ttdk-success-100 text-ttdk-text-success-strong': statusTone({{ $idx }}) === 'success',
+                                                'border-ttdk-warning-200 bg-ttdk-warning-100 text-ttdk-text-warning-strong': statusTone({{ $idx }}) === 'warning',
+                                                'border-ttdk-error-200 bg-ttdk-error-100 text-ttdk-text-error-strong': statusTone({{ $idx }}) === 'error',
+                                                'border-ttdk-stroke-subtle bg-ttdk-neutral-50 text-ttdk-text-secondary': statusTone({{ $idx }}) === 'neutral'
+                                            }"
+                                            class="inline-flex items-center rounded-ttdk-full border px-3 py-1 text-ttdk-12 font-bold tabular-nums"
+                                            x-text="formatPercent(persenYtd({{ $idx }}))"
+                                        ></span>
+                                    </div>
+                                </div>
+
+                                {{-- Definisi Operasional --}}
+                                @if (! empty($ind->definisi_operasional))
+                                    <details class="group mt-3">
+                                        <summary
+                                            class="inline-flex cursor-pointer list-none items-center gap-1.5 text-ttdk-12 font-semibold text-ttdk-brand-700 hover:text-ttdk-brand-800">
+                                            <span>Lihat definisi operasional</span>
+                                            <i class="fa-solid fa-chevron-down text-[10px] transition-transform group-open:rotate-180" aria-hidden="true"></i>
+                                        </summary>
+                                        <p class="mt-2 rounded-ttdk-md border border-ttdk-stroke-subtle bg-ttdk-neutral-50 p-3 text-ttdk-12 leading-ttdk-body text-ttdk-neutral-700">
+                                            {{ $ind->definisi_operasional }}
+                                        </p>
+                                    </details>
+                                @endif
+
+                                {{-- Grid Input & Kalkulasi Real-Time --}}
+                                <div class="mt-4 grid grid-cols-1 items-center gap-4 md:grid-cols-12">
+                                    <div class="md:col-span-5">
+                                        <label for="jumlah_{{ $idx }}" class="form-label mb-1.5 block">
+                                            Jumlah Dilayani ({{ $namaBulanAktif }})
+                                        </label>
+                                        <div class="relative flex items-center">
                                             <input
-                                                id="capaian_jumlah_{{ $index }}"
+                                                id="jumlah_{{ $idx }}"
                                                 type="number"
-                                                name="items[{{ $index }}][jumlah_dilayani]"
-                                                x-model.number="rows[{{ $index }}].jumlah_dilayani"
-                                                @focus="$event.target.select()"
-                                                @wheel.prevent
-                                                value="{{ $row['jumlah_dilayani'] }}"
                                                 min="0"
                                                 step="1"
                                                 inputmode="numeric"
+                                                name="items[{{ $idx }}][jumlah_dilayani]"
+                                                x-model.number="items[{{ $idx }}].jumlah"
+                                                @disabled($isLocked)
                                                 required
-                                                :disabled="{{ $isLocked ? 'true' : "viewMode !== 'table'" }}"
-                                                class="spm-input min-h-12 text-base font-extrabold tabular-nums {{ $errors->has($jumlahErrorKey) ? 'border-ttdk-error-600' : '' }}"
+                                                class="spm-input pr-24 font-bold tabular-nums"
                                             >
-                                            @error($jumlahErrorKey)
-                                                <p role="alert" class="text-xs font-semibold text-ttdk-error-700 flex items-center gap-1">
-                                                    <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
-                                                    <span>{{ $message }}</span>
-                                                </p>
-                                            @enderror
-                                        </div>
-
-                                        {{-- Live YTD Progress --}}
-                                        <div class="lg:col-span-2 space-y-1.5 tabular-nums" aria-live="polite">
-                                            <div class="flex items-baseline justify-between gap-1 text-xs">
-                                                <span class="font-extrabold text-ttdk-black text-sm" x-text="totalYtd({{ $index }}).toLocaleString('id-ID')">
-                                                    {{ number_format($row['initial_total_ytd'], 0, ',', '.') }}
-                                                </span>
-                                                <span class="font-bold text-ttdk-brand-700" x-text="formatPersenYtd({{ $index }})">
-                                                    {{ $row['initial_persen_formatted'] }}
-                                                </span>
-                                            </div>
-                                            <div class="h-2 w-full rounded-full bg-ttdk-neutral-100 overflow-hidden">
-                                                <div class="h-full rounded-full transition-all" :class="liveBarClass({{ $index }})" :style="'width: ' + progressWidth({{ $index }}) + '%'"></div>
-                                            </div>
-                                            <p class="text-[11px] text-ttdk-neutral-600">
-                                                Lalu: {{ number_format($row['ytd_sebelumnya'], 0, ',', '.') }} | Target: {{ $row['target_tahunan'] > 0 ? number_format($row['target_tahunan'], 0, ',', '.') : '-' }}
-                                            </p>
                                             <span
-                                                x-show="isOverTarget({{ $index }})"
-                                                @if (! $row['initial_melebihi_target']) x-cloak @endif
-                                                class="inline-flex items-center gap-1 rounded-full bg-ttdk-info-100 px-2 py-0.5 text-[11px] font-bold text-ttdk-info-700"
-                                            >
-                                                <i class="fa-solid fa-circle-info text-[10px]" aria-hidden="true"></i>
-                                                <span x-text="isOverTarget({{ $index }}) ? 'Melebihi Target' : ''">{{ $row['initial_melebihi_target'] ? 'Melebihi Target' : '' }}</span>
+                                                class="pointer-events-none absolute right-3.5 max-w-[5.5rem] truncate text-ttdk-12 font-medium text-ttdk-text-secondary">
+                                                {{ $ind->satuan_sasaran ?? 'orang' }}
                                             </span>
                                         </div>
-
-                                        {{-- Tombol Bukti & Catatan --}}
-                                        <div class="lg:col-span-2 flex flex-row lg:flex-col gap-2">
-                                            <button
-                                                type="button"
-                                                @click="openBuktiModal({{ $index }})"
-                                                class="flex-1 min-h-11 px-3 py-2 rounded-xl border border-ttdk-neutral-200 bg-white hover:border-ttdk-brand-700 hover:text-ttdk-brand-700 text-xs font-bold text-ttdk-neutral-800 inline-flex items-center justify-center gap-1.5 transition-colors"
-                                            >
-                                                <i class="fa-solid fa-paperclip text-xs shrink-0" aria-hidden="true"></i>
-                                                <span>Bukti</span>
-                                                <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums {{ $row['bukti_count'] > 0 ? 'bg-ttdk-info-100 text-ttdk-info-700' : 'bg-ttdk-neutral-100 text-ttdk-neutral-700' }}">
-                                                    {{ $row['bukti_count'] }}
-                                                </span>
-                                            </button>
-
-                                            <button
-                                                type="button"
-                                                @click="toggleNotes({{ $index }})"
-                                                :aria-expanded="rows[{{ $index }}].expanded.toString()"
-                                                aria-controls="kendala-rtl-panel-{{ $index }}"
-                                                class="flex-1 min-h-11 px-3 py-2 rounded-xl border border-ttdk-neutral-200 bg-white hover:border-ttdk-brand-700 hover:text-ttdk-brand-700 text-xs font-bold text-ttdk-neutral-800 inline-flex items-center justify-center gap-1.5 transition-colors"
-                                            >
-                                                <i class="fa-solid fa-comment-medical text-xs shrink-0" aria-hidden="true"></i>
-                                                <span>Kendala &amp; RTL</span>
-                                                <span
-                                                    x-show="hasNotes({{ $index }})"
-                                                    @if (! $row['has_notes']) x-cloak @endif
-                                                    class="w-2 h-2 rounded-full bg-ttdk-brand-700"
-                                                    aria-label="Terisi"
-                                                ></span>
-                                            </button>
-                                        </div>
+                                        @error("items.{$idx}.jumlah_dilayani")
+                                            <p class="mt-1 text-ttdk-12 text-ttdk-text-error">{{ $message }}</p>
+                                        @enderror
                                     </div>
 
-                                    {{-- Panel Expandable Kendala & RTL --}}
-                                    <div
-                                        id="kendala-rtl-panel-{{ $index }}"
-                                        x-show="rows[{{ $index }}].expanded"
-                                        @if (! $row['has_note_errors']) x-cloak @endif
-                                        class="px-4 sm:px-6 pb-5 pt-4 bg-ttdk-neutral-50 border-t border-ttdk-neutral-100"
-                                    >
-                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    {{-- Ringkasan YTD & Progress Bar --}}
+                                    <div class="space-y-2.5 rounded-ttdk-md border border-ttdk-stroke-subtle bg-ttdk-neutral-50 p-4 md:col-span-7">
+                                        <div class="grid grid-cols-3 gap-2 text-ttdk-12 tabular-nums">
                                             <div>
-                                                <label for="capaian_kendala_{{ $index }}" class="block text-xs font-bold text-ttdk-neutral-800 mb-1.5">
-                                                    Kendala Pelaksanaan ({{ $indikator->kode }})
-                                                </label>
-                                                <textarea
-                                                    id="capaian_kendala_{{ $index }}"
-                                                    name="items[{{ $index }}][kendala]"
-                                                    x-model="rows[{{ $index }}].kendala"
-                                                    rows="2"
-                                                    maxlength="2000"
-                                                    :disabled="{{ $isLocked ? 'true' : "viewMode !== 'table'" }}"
-                                                    placeholder="Catat hambatan pelayanan di lapangan (opsional)"
-                                                    class="spm-input min-h-20 {{ $errors->has($kendalaErrorKey) ? 'border-ttdk-error-600' : '' }}"
-                                                >{{ $row['kendala'] }}</textarea>
-                                                @error($kendalaErrorKey)
-                                                    <p role="alert" class="mt-1 text-xs font-semibold text-ttdk-error-700 flex items-center gap-1">
-                                                        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
-                                                        <span>{{ $message }}</span>
-                                                    </p>
-                                                @enderror
+                                                <span class="block text-ttdk-text-secondary">YTD Sblm</span>
+                                                <span class="font-semibold text-ttdk-text-primary">{{ number_format($ytdSebelumnya, 0, ',', '.') }}</span>
                                             </div>
+                                            <div>
+                                                <span class="block text-ttdk-text-secondary">Total YTD</span>
+                                                <span class="font-bold text-ttdk-brand-700" x-text="formatInt(ytdTotal({{ $idx }}))"></span>
+                                            </div>
+                                            <div>
+                                                <span class="block text-ttdk-text-secondary">Target {{ $tahun }}</span>
+                                                <span class="font-semibold text-ttdk-text-primary">{{ $targetTahunan > 0 ? number_format($targetTahunan, 0, ',', '.') : '—' }}</span>
+                                            </div>
+                                        </div>
 
-                                            <div>
-                                                <label for="capaian_rtl_{{ $index }}" class="block text-xs font-bold text-ttdk-neutral-800 mb-1.5">
-                                                    Rencana Tindak Lanjut ({{ $indikator->kode }})
-                                                </label>
-                                                <textarea
-                                                    id="capaian_rtl_{{ $index }}"
-                                                    name="items[{{ $index }}][rencana_tindak_lanjut]"
-                                                    x-model="rows[{{ $index }}].rencana_tindak_lanjut"
-                                                    rows="2"
-                                                    maxlength="2000"
-                                                    :disabled="{{ $isLocked ? 'true' : "viewMode !== 'table'" }}"
-                                                    placeholder="Catat langkah perbaikan untuk bulan depan (opsional)"
-                                                    class="spm-input min-h-20 {{ $errors->has($rtlErrorKey) ? 'border-ttdk-error-600' : '' }}"
-                                                >{{ $row['rencana_tindak_lanjut'] }}</textarea>
-                                                @error($rtlErrorKey)
-                                                    <p role="alert" class="mt-1 text-xs font-semibold text-ttdk-error-700 flex items-center gap-1">
-                                                        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
-                                                        <span>{{ $message }}</span>
-                                                    </p>
-                                                @enderror
-                                            </div>
+                                        <div class="h-2.5 w-full overflow-hidden rounded-full bg-ttdk-neutral-200">
+                                            <div
+                                                class="h-full rounded-full transition-all duration-300"
+                                                :class="{
+                                                    'bg-ttdk-success-500': statusTone({{ $idx }}) === 'success',
+                                                    'bg-ttdk-warning-500': statusTone({{ $idx }}) === 'warning',
+                                                    'bg-ttdk-error-500': statusTone({{ $idx }}) === 'error',
+                                                    'bg-ttdk-neutral-300': statusTone({{ $idx }}) === 'neutral'
+                                                }"
+                                                :style="`width: ${progressWidth({{ $idx }})}%`"
+                                            ></div>
+                                        </div>
+
+                                        <div class="flex flex-wrap items-center justify-between gap-2 text-ttdk-12 text-ttdk-text-secondary">
+                                            <span x-text="statusText({{ $idx }})"></span>
+                                            <span class="tabular-nums">Patokan {{ $namaBulanAktif }}: {{ number_format($targetProporsionalPersen, 1, ',', '.') }}%</span>
                                         </div>
                                     </div>
                                 </div>
-                            @endforeach
-                        </div>
+
+                                {{-- Kendala & RTL --}}
+                                <details class="mt-4 border-t border-ttdk-stroke-subtle pt-3" {{ $hasNotes ? 'open' : '' }}>
+                                    <summary
+                                        class="flex cursor-pointer list-none items-center justify-between text-ttdk-12 font-semibold text-ttdk-text-secondary hover:text-ttdk-text-primary">
+                                        <span>Kendala &amp; Rencana Tindak Lanjut (Opsional)</span>
+                                        <span class="font-normal text-ttdk-text-disabled">
+                                            {{ $hasNotes ? 'Terisi' : 'Klik untuk mengisi' }}
+                                        </span>
+                                    </summary>
+
+                                    <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                        <div>
+                                            <label for="kendala_{{ $idx }}" class="form-label mb-1 block text-ttdk-12">
+                                                Kendala / Hambatan
+                                            </label>
+                                            <textarea
+                                                id="kendala_{{ $idx }}"
+                                                name="items[{{ $idx }}][kendala]"
+                                                rows="2"
+                                                maxlength="2000"
+                                                @disabled($isLocked)
+                                                placeholder="Tuliskan kendala pelaksanaan bulan ini (jika ada)..."
+                                                class="spm-input min-h-20"
+                                            >{{ $valKendala }}</textarea>
+                                            @error("items.{$idx}.kendala")
+                                                <p class="mt-1 text-ttdk-12 text-ttdk-text-error">{{ $message }}</p>
+                                            @enderror
+                                        </div>
+
+                                        <div>
+                                            <label for="rtl_{{ $idx }}" class="form-label mb-1 block text-ttdk-12">
+                                                Rencana Tindak Lanjut (RTL)
+                                            </label>
+                                            <textarea
+                                                id="rtl_{{ $idx }}"
+                                                name="items[{{ $idx }}][rencana_tindak_lanjut]"
+                                                rows="2"
+                                                maxlength="2000"
+                                                @disabled($isLocked)
+                                                placeholder="Tuliskan langkah perbaikan bulan berikutnya..."
+                                                class="spm-input min-h-20"
+                                            >{{ $valRtl }}</textarea>
+                                            @error("items.{$idx}.rencana_tindak_lanjut")
+                                                <p class="mt-1 text-ttdk-12 text-ttdk-text-error">{{ $message }}</p>
+                                            @enderror
+                                        </div>
+                                    </div>
+                                </details>
+                            </article>
+                        @endforeach
                     </div>
 
-                    {{-- Action Bar Bawah Form --}}
-                    <div class="px-5 sm:px-6 py-4 border-t border-ttdk-neutral-200 bg-ttdk-neutral-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        @if ($isLocked)
-                            <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-ttdk-warning-700">
-                                <i class="fa-solid fa-lock shrink-0" aria-hidden="true"></i>
-                                <span>
-                                    Periode {{ $namaBulan }} {{ $tahun }} sudah dikunci. Buka kunci periode terlebih dahulu untuk mengubah angka.
-                                </span>
-                            </div>
-                        @else
-                            <p class="text-xs sm:text-sm text-ttdk-neutral-700">
-                                Klik <strong>Simpan Capaian Bulan Ini</strong> agar data langsung tercatat di Dashboard dan Laporan.
-                            </p>
-                            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto justify-end">
-                                <button type="button" @click="setStep(3)" class="spm-btn-secondary shrink-0">
-                                    <span>Lanjut ke Bukti</span>
-                                    <i class="fa-solid fa-arrow-right text-xs shrink-0" aria-hidden="true"></i>
+                    {{-- Action Bar Step 2 (Sticky di Mobile) --}}
+                    <div
+                        class="fixed inset-x-0 bottom-0 z-30 border-t border-ttdk-stroke-subtle bg-ttdk-bg-card/95 px-4 py-3 shadow-ttdk-top backdrop-blur sm:static sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none">
+                        <div class="flex items-center justify-between gap-2">
+                            <button type="button" @click="goToStep(1)" class="spm-btn-secondary">
+                                <i class="fa-solid fa-arrow-left text-xs" aria-hidden="true"></i>
+                                <span>Periode</span>
+                            </button>
+
+                            <div class="flex items-center gap-2">
+                                @if (! $isLocked)
+                                    <button type="submit" class="spm-btn-primary">
+                                        <i class="fa-solid fa-check text-xs" aria-hidden="true"></i>
+                                        <span>Simpan Capaian</span>
+                                    </button>
+                                @endif
+
+                                <button type="button" @click="goToStep(3)" class="spm-btn-subtle">
+                                    <span>Bukti</span>
+                                    <i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
                                 </button>
-                                <button type="submit" x-show="!hasUnsavedChanges" class="spm-btn-primary shrink-0">
-                                    <i class="fa-solid fa-floppy-disk text-xs shrink-0" aria-hidden="true"></i>
-                                    <span>Simpan Capaian Bulan Ini</span>
-                                </button>
                             </div>
-                        @endif
+                        </div>
                     </div>
                 </form>
             @endif
         </section>
 
-        {{-- Langkah 3 & 4 --}}
-        @if ($indikatorList->isNotEmpty())
-            @include('spm.capaian.partials.step-bukti')
-            @include('spm.capaian.partials.step-review')
-        @endif
-
-        {{-- Satu-satunya Bilah Simpan Saat Ada Perubahan Belum Disimpan --}}
-        @if (! $isLocked && $indikatorList->isNotEmpty())
-            <div
-                x-show="hasUnsavedChanges"
-                x-cloak
-                role="status"
-                class="fixed bottom-4 left-3 right-3 sm:left-auto sm:right-6 sm:max-w-lg z-30 rounded-2xl border-2 border-ttdk-brand-700 bg-white shadow-ttdk-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-            >
-                <div class="flex items-center gap-2.5">
-                    <span class="w-2.5 h-2.5 rounded-full bg-ttdk-warning-500 shrink-0" aria-hidden="true"></span>
-                    <p class="text-xs sm:text-sm font-bold text-ttdk-black">
-                        Ada perubahan angka atau catatan yang belum disimpan.
-                    </p>
+        {{-- =================================================================
+             STEP 3: UNGGAH & KELOLA BUKTI DUKUNG
+        ================================================================== --}}
+        <section x-show="activeStep === 3" x-cloak class="space-y-4">
+            @if ($indikatorList->isEmpty())
+                <div class="rounded-ttdk-lg border border-ttdk-stroke-subtle bg-ttdk-bg-card p-8 text-center shadow-ttdk-sm">
+                    <p class="text-ttdk-14 text-ttdk-text-secondary">Tidak ada indikator yang tersedia.</p>
                 </div>
-                <button
-                    type="button"
-                    @click="submitCapaianForm()"
-                    class="spm-btn-primary text-xs sm:text-sm shrink-0"
-                >
-                    <i class="fa-solid fa-floppy-disk text-xs" aria-hidden="true"></i>
-                    <span>Simpan Capaian Bulan Ini</span>
-                </button>
-            </div>
-        @endif
-
-        {{-- Modal Bukti Laporan --}}
-        <div
-            x-show="buktiModalOpen"
-            x-modal-trap="buktiModalOpen"
-            x-cloak
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="modal-bukti-title"
-            class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
-        >
-            <div x-show="buktiModalOpen" x-transition.opacity @click="closeBuktiModal()" class="fixed inset-0 bg-ttdk-black/45" aria-hidden="true"></div>
-
-            <div
-                x-show="buktiModalOpen"
-                x-transition:enter="transition ease-out duration-150"
-                x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-                x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
-                x-transition:leave="transition ease-in duration-100"
-                x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
-                x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-                class="relative z-10 w-full sm:max-w-2xl bg-white border border-ttdk-neutral-200 rounded-t-2xl sm:rounded-2xl shadow-ttdk-lg max-h-[92vh] overflow-y-auto"
-            >
-                <div class="px-5 py-4 border-b border-ttdk-neutral-100 flex items-center justify-between gap-3 sticky top-0 bg-white z-10">
+            @else
+                <div class="space-y-4 rounded-ttdk-lg border border-ttdk-stroke-subtle bg-ttdk-bg-card p-ttdk-md shadow-ttdk-sm sm:p-ttdk-lg">
                     <div>
-                        <h2 id="modal-bukti-title" class="text-base font-bold text-ttdk-black">
-                            Bukti Laporan (<span x-text="activeBuktiRow.kode" class="font-mono text-ttdk-brand-700"></span>): {{ $namaBulan }} {{ $tahun }}
+                        <h2 class="text-ttdk-18 leading-ttdk-heading font-semibold text-ttdk-text-primary">
+                            3. Bukti Dukung ({{ $namaBulanAktif }} {{ $tahun }})
                         </h2>
-                        <p class="text-xs text-ttdk-neutral-600 mt-0.5" x-text="activeBuktiRow.nama_indikator"></p>
+                        <p class="mt-1 text-ttdk-12 text-ttdk-text-secondary">
+                            Pilih indikator di bawah untuk melihat atau mengunggah berkas (PDF, Excel, CSV, JPG/PNG, maks. 5 MB/file).
+                        </p>
                     </div>
-                    <button
-                        type="button"
-                        @click="closeBuktiModal()"
-                        aria-label="Tutup dialog bukti laporan"
-                        class="min-w-11 min-h-11 inline-flex items-center justify-center rounded-xl text-ttdk-neutral-700 hover:bg-ttdk-neutral-50 hover:text-ttdk-black shrink-0"
+
+                    <div>
+                        <label for="bukti-indikator-select" class="form-label mb-1.5 block">Pilih Indikator</label>
+                        <select id="bukti-indikator-select" x-model.number="selectedBuktiIdx" class="spm-select w-full">
+                            @foreach ($indikatorList as $idx => $ind)
+                                @php
+                                    $jmlBukti = $capaianByIndikator->get($ind->id)?->bukti?->count() ?? 0;
+                                @endphp
+                                <option value="{{ $idx }}">
+                                    [{{ $ind->kode }}] {{ Str::limit($ind->nama_indikator, 65) }} ({{ $jmlBukti }} berkas)
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+
+                @foreach ($indikatorList as $idx => $ind)
+                    @php
+                        $capaian = $capaianByIndikator->get($ind->id);
+                        $buktiList = $capaian?->bukti ?? collect();
+                    @endphp
+
+                    <div
+                        x-show="selectedBuktiIdx === {{ $idx }}"
+                        x-cloak
+                        class="space-y-5 rounded-ttdk-lg border border-ttdk-stroke-subtle bg-ttdk-bg-card p-ttdk-md shadow-ttdk-sm sm:p-ttdk-lg"
                     >
-                        <i class="fa-solid fa-xmark text-base" aria-hidden="true"></i>
+                        <div class="border-b border-ttdk-stroke-subtle pb-3">
+                            <span
+                                class="inline-flex items-center rounded-ttdk-xs border border-ttdk-brand-200 bg-ttdk-brand-subtle px-2.5 py-0.5 font-mono text-ttdk-12 font-bold text-ttdk-brand-800">
+                                {{ $ind->kode }}
+                            </span>
+                            <h3 class="mt-2 text-ttdk-16 leading-ttdk-heading font-semibold text-ttdk-text-primary">
+                                {{ $ind->nama_indikator }}
+                            </h3>
+                        </div>
+
+                        @if (! $isLocked)
+                            <form
+                                method="POST"
+                                action="{{ route("{$routePrefix}.capaian.bukti.store", ['indikator' => $ind->id]) }}"
+                                enctype="multipart/form-data"
+                                class="space-y-4 rounded-ttdk-md border border-dashed border-ttdk-stroke-strong bg-ttdk-neutral-50/70 p-4"
+                            >
+                                @csrf
+                                <input type="hidden" name="tahun" value="{{ $tahun }}">
+                                <input type="hidden" name="bulan" value="{{ $bulan }}">
+
+                                <div>
+                                    <label for="files_{{ $idx }}" class="form-label mb-1.5 block">
+                                        Pilih Berkas (Maks. 10 file, @5 MB)
+                                    </label>
+                                    <input
+                                        id="files_{{ $idx }}"
+                                        type="file"
+                                        name="files[]"
+                                        multiple
+                                        required
+                                        accept=".pdf,.xlsx,.xls,.csv,.jpg,.jpeg,.png"
+                                        class="block w-full text-ttdk-12 text-ttdk-text-secondary file:mr-3 file:min-h-10 file:rounded-ttdk-sm file:border-0 file:bg-ttdk-brand-700 file:px-4 file:py-2 file:text-ttdk-12 file:font-semibold file:text-white hover:file:bg-ttdk-brand-800"
+                                    >
+                                    @error('files')
+                                        <p class="mt-1 text-ttdk-12 text-ttdk-text-error">{{ $message }}</p>
+                                    @enderror
+                                    @error('files.*')
+                                        <p class="mt-1 text-ttdk-12 text-ttdk-text-error">{{ $message }}</p>
+                                    @enderror
+                                </div>
+
+                                <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
+                                    <div class="flex-1">
+                                        <label for="ket_{{ $idx }}" class="form-label mb-1 block text-ttdk-12">
+                                            Keterangan Berkas (Opsional)
+                                        </label>
+                                        <input
+                                            id="ket_{{ $idx }}"
+                                            type="text"
+                                            name="keterangan"
+                                            maxlength="255"
+                                            placeholder="Contoh: Rekap register layanan bulan {{ $namaBulanAktif }}"
+                                            class="spm-input"
+                                        >
+                                    </div>
+                                    <button type="submit" class="spm-btn-primary shrink-0">
+                                        <i class="fa-solid fa-cloud-arrow-up text-xs" aria-hidden="true"></i>
+                                        <span>Unggah Bukti</span>
+                                    </button>
+                                </div>
+                            </form>
+                        @endif
+
+                        {{-- Daftar Berkas Terunggah --}}
+                        <div class="space-y-2.5">
+                            <h4 class="text-ttdk-12 font-semibold uppercase tracking-wider text-ttdk-text-secondary">
+                                Berkas Terunggah ({{ $buktiList->count() }})
+                            </h4>
+
+                            @if ($buktiList->isEmpty())
+                                <p class="rounded-ttdk-md border border-ttdk-stroke-subtle bg-ttdk-neutral-50 p-4 text-center text-ttdk-12 text-ttdk-text-secondary">
+                                    Belum ada berkas bukti untuk indikator ini pada {{ $namaBulanAktif }} {{ $tahun }}.
+                                </p>
+                            @else
+                                <ul class="divide-y divide-ttdk-stroke-subtle rounded-ttdk-md border border-ttdk-stroke-subtle bg-ttdk-bg-card">
+                                    @foreach ($buktiList as $bukti)
+                                        <li class="flex flex-col justify-between gap-3 p-3.5 sm:flex-row sm:items-center">
+                                            <div class="min-w-0 space-y-0.5">
+                                                <p class="truncate text-ttdk-14 font-semibold text-ttdk-text-primary">
+                                                    {{ $bukti->nama_file_asli }}
+                                                </p>
+                                                <p class="text-ttdk-12 text-ttdk-text-secondary">
+                                                    {{ $bukti->formattedSize() }}
+                                                    @if ($bukti->pengunggah?->name)
+                                                        &middot; {{ $bukti->pengunggah->name }}
+                                                    @endif
+                                                    @if ($bukti->created_at)
+                                                        &middot; {{ $bukti->created_at->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') }} WIB
+                                                    @endif
+                                                </p>
+                                                @if (! empty($bukti->keterangan))
+                                                    <p class="text-ttdk-12 italic text-ttdk-neutral-700">"{{ $bukti->keterangan }}"</p>
+                                                @endif
+                                            </div>
+
+                                            <div class="flex shrink-0 flex-wrap items-center gap-2">
+                                                @if ($canDownloadBukti && $bukti->isPreviewable())
+                                                    <a href="{{ route("{$routePrefix}.capaian.bukti.preview", $bukti) }}"
+                                                        target="_blank" rel="noopener"
+                                                        class="spm-btn-secondary min-h-9 px-3 py-1.5 text-ttdk-12">
+                                                        Preview
+                                                    </a>
+                                                @endif
+
+                                                @if ($canDownloadBukti)
+                                                    <a href="{{ route("{$routePrefix}.capaian.bukti.download", $bukti) }}"
+                                                        class="spm-btn-subtle min-h-9 px-3 py-1.5 text-ttdk-12">
+                                                        Unduh
+                                                    </a>
+                                                @endif
+
+                                                @if (! $isLocked)
+                                                    <form method="POST"
+                                                        action="{{ route("{$routePrefix}.capaian.bukti.destroy", $bukti) }}"
+                                                        onsubmit="return confirm('Hapus berkas {{ addslashes($bukti->nama_file_asli) }}?');">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button type="submit"
+                                                            class="min-h-9 rounded-ttdk-sm border border-ttdk-error-200 bg-ttdk-error-100 px-3 py-1.5 text-ttdk-12 font-semibold text-ttdk-text-error-strong transition-colors hover:bg-ttdk-error-200">
+                                                            Hapus
+                                                        </button>
+                                                    </form>
+                                                @endif
+                                            </div>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            @endif
+                        </div>
+                    </div>
+                @endforeach
+
+                <div class="flex items-center justify-between gap-2">
+                    <button type="button" @click="goToStep(2)" class="spm-btn-secondary">
+                        <i class="fa-solid fa-arrow-left text-xs" aria-hidden="true"></i>
+                        <span>Input Capaian</span>
+                    </button>
+                    <button type="button" @click="goToStep(4)" class="spm-btn-primary">
+                        <span>Review &amp; {{ $canLockPeriode ? 'Kunci' : 'Selesai' }}</span>
+                        <i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
                     </button>
                 </div>
+            @endif
+        </section>
 
-                <div class="p-5 space-y-5">
-                    <div class="space-y-2.5">
-                        <div class="flex items-center justify-between">
-                            <h3 class="text-sm font-bold text-ttdk-black">
-                                Berkas Terunggah (<span class="tabular-nums" x-text="activeBuktiRow.bukti_items.length"></span>)
-                            </h3>
-                            <span class="text-xs text-ttdk-neutral-600">Opsional, tersimpan di penyimpanan privat</span>
-                        </div>
-
-                        <template x-if="activeBuktiRow.bukti_items.length === 0">
-                            <div class="rounded-xl border border-dashed border-ttdk-neutral-300 bg-ttdk-neutral-50 px-4 py-6 text-center text-xs text-ttdk-neutral-700">
-                                Belum ada berkas bukti untuk indikator ini pada periode {{ $namaBulan }} {{ $tahun }}.
-                            </div>
-                        </template>
-
-                        <div class="divide-y divide-ttdk-neutral-100 border border-ttdk-neutral-200 rounded-xl overflow-hidden" x-show="activeBuktiRow.bukti_items.length > 0">
-                            <template x-for="bukti in activeBuktiRow.bukti_items" :key="bukti.id">
-                                <div class="p-3.5 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                    <div class="min-w-0 space-y-1">
-                                        <p class="text-sm font-semibold text-ttdk-black truncate" x-text="bukti.nama_file_asli"></p>
-                                        <p class="text-xs text-ttdk-neutral-600 tabular-nums">
-                                            <span x-text="bukti.ukuran"></span> | Diunggah oleh <span class="font-semibold text-ttdk-neutral-800" x-text="bukti.pengunggah"></span> pada <span x-text="bukti.waktu_wib"></span> WIB
-                                        </p>
-                                        <p class="text-xs text-ttdk-neutral-700" x-show="bukti.keterangan" x-text="bukti.keterangan"></p>
-                                    </div>
-
-                                    <div class="flex flex-wrap items-center gap-2 shrink-0">
-                                        @if ($canDownloadBukti)
-                                            <template x-if="bukti.is_previewable">
-                                                <a :href="bukti.preview_url" target="_blank" rel="noopener noreferrer" class="min-h-11 px-3 py-1.5 rounded-lg border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-neutral-800 hover:border-ttdk-brand-700 hover:text-ttdk-brand-700 inline-flex items-center gap-1.5">
-                                                    <i class="fa-solid fa-eye text-[11px]" aria-hidden="true"></i>
-                                                    <span>Pratinjau</span>
-                                                </a>
-                                            </template>
-                                            <a :href="bukti.download_url" class="min-h-11 px-3 py-1.5 rounded-lg border border-ttdk-brand-700 bg-ttdk-brand-subtle text-xs font-semibold text-ttdk-brand-700 hover:bg-ttdk-brand-100 inline-flex items-center gap-1.5">
-                                                <i class="fa-solid fa-download text-[11px]" aria-hidden="true"></i>
-                                                <span>Unduh</span>
-                                            </a>
-                                        @endif
-
-                                        @if (! $isLocked)
-                                            <form method="POST" :action="bukti.destroy_url" class="inline-flex items-center gap-1.5" x-data="{ confirmingDelete: false }" @click.outside="confirmingDelete = false">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="button" x-show="!confirmingDelete" @click="confirmingDelete = true" class="min-h-11 px-3 py-1.5 rounded-lg border border-ttdk-error-200 bg-ttdk-error-50 text-xs font-semibold text-ttdk-error-700 hover:bg-ttdk-error-100 inline-flex items-center gap-1.5">
-                                                    <i class="fa-solid fa-trash-can text-[11px]" aria-hidden="true"></i>
-                                                    <span>Hapus</span>
-                                                </button>
-                                                <template x-if="confirmingDelete">
-                                                    <span class="inline-flex items-center gap-1.5">
-                                                        <button type="submit" class="min-h-11 px-3 py-1.5 rounded-lg bg-ttdk-error-600 text-white text-xs font-semibold hover:bg-ttdk-error-700 inline-flex items-center gap-1.5">
-                                                            <i class="fa-solid fa-check text-[11px]" aria-hidden="true"></i>
-                                                            <span>Ya, Hapus</span>
-                                                        </button>
-                                                        <button type="button" @click="confirmingDelete = false" class="min-h-11 px-2.5 py-1.5 rounded-lg border border-ttdk-neutral-200 bg-white text-xs font-semibold text-ttdk-neutral-700 hover:bg-ttdk-neutral-50 inline-flex items-center">
-                                                            Batal
-                                                        </button>
-                                                    </span>
-                                                </template>
-                                            </form>
-                                        @endif
-                                    </div>
-                                </div>
-                            </template>
-                        </div>
-                    </div>
-
-                    @if (! $isLocked)
-                        <form method="POST" :action="activeBuktiRow.bukti_store_url" enctype="multipart/form-data" class="pt-4 border-t border-ttdk-neutral-100 space-y-4">
-                            @csrf
-                            <input type="hidden" name="tahun" value="{{ $tahun }}">
-                            <input type="hidden" name="bulan" value="{{ $bulan }}">
-                            <input type="hidden" name="bukti_indikator_id" :value="activeBuktiRow.id">
-
-                            <div class="space-y-2">
-                                <label for="bukti_files_input" class="block text-sm font-semibold text-ttdk-neutral-800">
-                                    Pilih Berkas Bukti (Bisa Lebih dari Satu)
-                                </label>
-                                <label for="bukti_files_input" class="block rounded-2xl border-2 border-dashed border-ttdk-stroke-strong bg-ttdk-neutral-50/70 hover:border-ttdk-brand-700 hover:bg-ttdk-brand-subtle/30 p-5 text-center transition-colors">
-                                    <div class="w-11 h-11 rounded-xl bg-white border border-ttdk-neutral-200 text-ttdk-brand-700 flex items-center justify-center mx-auto mb-2">
-                                        <i class="fa-solid fa-cloud-arrow-up text-lg" aria-hidden="true"></i>
-                                    </div>
-                                    <p class="text-sm font-bold text-ttdk-black">Klik di sini untuk memilih foto, PDF, atau Excel</p>
-                                    <p class="text-xs text-ttdk-neutral-600 mt-1">PDF, XLSX, XLS, CSV, JPG, PNG (maks. 5 MB per file, maks. 10 file).</p>
-                                    <input id="bukti_files_input" type="file" name="files[]" multiple required @change="handleFileSelection($event)" accept=".pdf,.xlsx,.xls,.csv,.jpg,.jpeg,.png" class="sr-only">
-                                </label>
-
-                                <template x-if="selectedUploadFiles.length > 0">
-                                    <ul class="rounded-xl border border-ttdk-neutral-200 bg-white divide-y divide-ttdk-neutral-100 text-xs">
-                                        <template x-for="(file, fidx) in selectedUploadFiles" :key="fidx">
-                                            <li class="px-3.5 py-2 flex items-center justify-between gap-2">
-                                                <span class="font-semibold text-ttdk-black truncate" x-text="file.name"></span>
-                                                <span class="shrink-0 font-bold tabular-nums" :class="file.tooLarge ? 'text-ttdk-error-700' : 'text-ttdk-neutral-700'" x-text="file.tooLarge ? file.sizeLabel + ' (Melebihi 5 MB)' : file.sizeLabel"></span>
-                                            </li>
-                                        </template>
-                                    </ul>
-                                </template>
-
-                                @if ($errors->has('files') || $errors->has('files.*'))
-                                    <p role="alert" class="text-xs font-semibold text-ttdk-error-700 flex items-center gap-1">
-                                        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
-                                        <span>{{ $errors->first('files') ?: $errors->first('files.*') }}</span>
-                                    </p>
-                                @endif
-                            </div>
-
-                            <div>
-                                <label for="bukti_keterangan_input" class="block text-sm font-semibold text-ttdk-neutral-800 mb-1.5">Keterangan Berkas (Opsional)</label>
-                                <input id="bukti_keterangan_input" type="text" name="keterangan" value="{{ old('keterangan', '') }}" maxlength="255" placeholder="Contoh: Register Kohort Ibu Hamil {{ $namaBulan }} {{ $tahun }}" class="spm-input">
-                            </div>
-
-                            <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2">
-                                <button type="button" @click="closeBuktiModal()" class="spm-btn-secondary">Tutup</button>
-                                <button type="submit" class="spm-btn-primary">
-                                    <i class="fa-solid fa-cloud-arrow-up text-xs" aria-hidden="true"></i>
-                                    <span>Unggah Bukti</span>
-                                </button>
-                            </div>
-                        </form>
-                    @else
-                        <div class="rounded-xl bg-ttdk-warning-100 border border-ttdk-stroke-warning px-4 py-3 text-xs font-semibold text-ttdk-warning-700">
-                            Periode {{ $namaBulan }} {{ $tahun }} sudah dikunci. Berkas bukti tidak dapat ditambah atau dihapus.
-                        </div>
-                    @endif
+        {{-- =================================================================
+             STEP 4: REVIEW REKAP & KUNCI / BUKA KUNCI PERIODE
+        ================================================================== --}}
+        <section x-show="activeStep === 4" x-cloak class="space-y-5">
+            <div class="space-y-4 rounded-ttdk-lg border border-ttdk-stroke-subtle bg-ttdk-bg-card p-ttdk-md shadow-ttdk-sm sm:p-ttdk-lg">
+                <div>
+                    <h2 class="text-ttdk-18 leading-ttdk-heading font-semibold text-ttdk-text-primary">
+                        4. Rekap Capaian {{ $namaBulanAktif }} {{ $tahun }}
+                    </h2>
+                    <p class="mt-1 text-ttdk-12 text-ttdk-text-secondary">
+                        Pastikan seluruh realisasi dan berkas bukti sudah tersimpan sebelum mengakhiri pelaporan.
+                    </p>
                 </div>
-            </div>
-        </div>
 
-        {{-- Modal Kunci / Buka Kunci Periode --}}
-        @if ($canLockPeriode)
-            <div x-show="periodeModalOpen" x-modal-trap="periodeModalOpen" x-cloak role="dialog" aria-modal="true" aria-labelledby="modal-periode-title" class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-                <div x-show="periodeModalOpen" x-transition.opacity @click="closePeriodeModal()" class="fixed inset-0 bg-ttdk-black/45" aria-hidden="true"></div>
-
-                <div
-                    x-show="periodeModalOpen"
-                    x-transition:enter="transition ease-out duration-150"
-                    x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-                    x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
-                    x-transition:leave="transition ease-in duration-100"
-                    x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
-                    x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-                    class="relative z-10 w-full sm:max-w-lg bg-white border border-ttdk-neutral-200 rounded-t-2xl sm:rounded-2xl shadow-ttdk-lg max-h-[92vh] overflow-y-auto"
-                >
-                    <div class="px-5 py-4 border-b border-ttdk-neutral-100 flex items-center justify-between gap-3 sticky top-0 bg-white">
-                        <div>
-                            <h2 id="modal-periode-title" class="text-base font-bold text-ttdk-black">
-                                {{ $isLocked ? "Buka Kunci Periode {$namaBulan} {$tahun}" : "Kunci Periode {$namaBulan} {$tahun}" }}
-                            </h2>
-                            <p class="text-xs text-ttdk-neutral-600 mt-0.5">
-                                {{ $isLocked ? 'Membuka kunci mengizinkan pembaruan angka capaian dan catatan pada bulan ini.' : 'Setelah dikunci, angka bulan ini bersifat baca saja hingga kunci dibuka kembali.' }}
-                            </p>
-                        </div>
-                        <button type="button" @click="closePeriodeModal()" aria-label="Tutup dialog status periode" class="min-w-11 min-h-11 inline-flex items-center justify-center rounded-xl text-ttdk-neutral-700 hover:bg-ttdk-neutral-50 hover:text-ttdk-black shrink-0">
-                            <i class="fa-solid fa-xmark text-base" aria-hidden="true"></i>
-                        </button>
+                @if ($indikatorList->isEmpty())
+                    <p class="text-ttdk-14 text-ttdk-text-secondary">Tidak ada data indikator.</p>
+                @else
+                    {{-- Tampilan Kartu (Mobile) --}}
+                    <div class="space-y-2.5 md:hidden">
+                        @foreach ($indikatorList as $ind)
+                            @php
+                                $cap = $capaianByIndikator->get($ind->id);
+                                $target = (int) ($targetsByIndikator->get($ind->id) ?? 0);
+                                $ytdPrev = (int) ($ytdSebelumnyaByIndikator->get($ind->id) ?? 0);
+                                $bulanIni = (int) ($cap?->jumlah_dilayani ?? 0);
+                                $ytdTotal = $ytdPrev + $bulanIni;
+                                $persen = $target > 0 ? round(($ytdTotal / $target) * 100, 2) : null;
+                                $jmlBukti = $cap?->bukti?->count() ?? 0;
+                                $tercapai = $persen !== null && $persen >= $targetProporsionalPersen;
+                            @endphp
+                            <div class="space-y-2 rounded-ttdk-md border border-ttdk-stroke-subtle bg-ttdk-bg-card p-3.5">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div>
+                                        <span class="font-mono text-ttdk-12 font-bold text-ttdk-brand-700">{{ $ind->kode }}</span>
+                                        <p class="text-ttdk-14 font-semibold text-ttdk-text-primary">{{ $ind->nama_indikator }}</p>
+                                    </div>
+                                    <span
+                                        class="shrink-0 rounded-ttdk-full border px-2.5 py-0.5 text-ttdk-12 font-semibold tabular-nums {{ $persen === null ? 'border-ttdk-stroke-subtle bg-ttdk-neutral-50 text-ttdk-text-secondary' : ($tercapai ? 'border-ttdk-success-200 bg-ttdk-success-100 text-ttdk-text-success-strong' : 'border-ttdk-warning-200 bg-ttdk-warning-100 text-ttdk-text-warning-strong') }}">
+                                        {{ $persen !== null ? number_format($persen, 1, ',', '.') . '%' : '—' }}
+                                    </span>
+                                </div>
+                                <div class="grid grid-cols-3 gap-2 border-t border-ttdk-stroke-subtle pt-2 text-ttdk-12 text-ttdk-text-secondary tabular-nums">
+                                    <div>Bulan Ini: <strong class="text-ttdk-text-primary">{{ number_format($bulanIni, 0, ',', '.') }}</strong></div>
+                                    <div>YTD/Target: <strong class="text-ttdk-text-primary">{{ number_format($ytdTotal, 0, ',', '.') }}/{{ $target > 0 ? number_format($target, 0, ',', '.') : '—' }}</strong></div>
+                                    <div>Bukti: <strong class="text-ttdk-text-primary">{{ $jmlBukti }} file</strong></div>
+                                </div>
+                            </div>
+                        @endforeach
                     </div>
 
-                    <form method="POST" action="{{ route($isLocked ? "{$routePrefix}.periode.unlock" : "{$routePrefix}.periode.lock") }}" class="p-5 space-y-4">
+                    {{-- Tampilan Tabel Ringkas (Desktop) --}}
+                    <div class="hidden overflow-x-auto md:block">
+                        <table class="min-w-full divide-y divide-ttdk-stroke-subtle text-ttdk-14">
+                            <thead class="bg-ttdk-neutral-50 text-ttdk-12 font-semibold uppercase tracking-wider text-ttdk-text-secondary">
+                                <tr>
+                                    <th class="px-3.5 py-3 text-left">Indikator</th>
+                                    <th class="px-3.5 py-3 text-right">Bulan Ini</th>
+                                    <th class="px-3.5 py-3 text-right">Total YTD</th>
+                                    <th class="px-3.5 py-3 text-right">Target</th>
+                                    <th class="px-3.5 py-3 text-right">Capaian</th>
+                                    <th class="px-3.5 py-3 text-center">Bukti</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-ttdk-stroke-subtle">
+                                @foreach ($indikatorList as $ind)
+                                    @php
+                                        $cap = $capaianByIndikator->get($ind->id);
+                                        $target = (int) ($targetsByIndikator->get($ind->id) ?? 0);
+                                        $ytdPrev = (int) ($ytdSebelumnyaByIndikator->get($ind->id) ?? 0);
+                                        $bulanIni = (int) ($cap?->jumlah_dilayani ?? 0);
+                                        $ytdTotal = $ytdPrev + $bulanIni;
+                                        $persen = $target > 0 ? round(($ytdTotal / $target) * 100, 2) : null;
+                                        $jmlBukti = $cap?->bukti?->count() ?? 0;
+                                        $tercapai = $persen !== null && $persen >= $targetProporsionalPersen;
+                                    @endphp
+                                    <tr class="transition-colors hover:bg-ttdk-brand-subtle/30">
+                                        <td class="px-3.5 py-3">
+                                            <span class="font-mono font-bold text-ttdk-brand-700">{{ $ind->kode }}</span>
+                                            <span class="text-ttdk-text-primary">&mdash; {{ Str::limit($ind->nama_indikator, 55) }}</span>
+                                        </td>
+                                        <td class="px-3.5 py-3 text-right font-medium text-ttdk-text-primary tabular-nums">
+                                            {{ number_format($bulanIni, 0, ',', '.') }}
+                                        </td>
+                                        <td class="px-3.5 py-3 text-right font-bold text-ttdk-text-primary tabular-nums">
+                                            {{ number_format($ytdTotal, 0, ',', '.') }}
+                                        </td>
+                                        <td class="px-3.5 py-3 text-right text-ttdk-text-secondary tabular-nums">
+                                            {{ $target > 0 ? number_format($target, 0, ',', '.') : '—' }}
+                                        </td>
+                                        <td class="px-3.5 py-3 text-right">
+                                            <span
+                                                class="inline-flex rounded-ttdk-full border px-2.5 py-0.5 text-ttdk-12 font-semibold tabular-nums {{ $persen === null ? 'border-ttdk-stroke-subtle bg-ttdk-neutral-50 text-ttdk-text-secondary' : ($tercapai ? 'border-ttdk-success-200 bg-ttdk-success-100 text-ttdk-text-success-strong' : 'border-ttdk-warning-200 bg-ttdk-warning-100 text-ttdk-text-warning-strong') }}">
+                                                {{ $persen !== null ? number_format($persen, 2, ',', '.') . '%' : '—' }}
+                                            </span>
+                                        </td>
+                                        <td class="px-3.5 py-3 text-center text-ttdk-12 font-semibold text-ttdk-text-secondary tabular-nums">
+                                            {{ $jmlBukti }}
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </div>
+
+            {{-- Panel Kunci / Buka Kunci Periode --}}
+            @if ($canLockPeriode)
+                <div class="space-y-4 rounded-ttdk-lg border border-ttdk-stroke-subtle bg-ttdk-bg-card p-ttdk-md shadow-ttdk-sm sm:p-ttdk-lg">
+                    <div>
+                        <h3 class="text-ttdk-18 leading-ttdk-heading font-semibold text-ttdk-text-primary">
+                            {{ $isLocked ? 'Buka Kunci Periode' : 'Kunci Periode Pelaporan' }}
+                        </h3>
+                        <p class="mt-1 text-ttdk-12 text-ttdk-text-secondary">
+                            {{ $isLocked
+                                ? 'Membuka kunci akan mengizinkan kembali pengubahan capaian dan berkas bukti pada periode ini.'
+                                : 'Mengunci periode akan menonaktifkan input capaian serta unggah/hapus bukti oleh seluruh pengguna.' }}
+                        </p>
+                    </div>
+
+                    <form method="POST"
+                        action="{{ route($isLocked ? "{$routePrefix}.periode.unlock" : "{$routePrefix}.periode.lock") }}"
+                        class="space-y-3">
                         @csrf
                         <input type="hidden" name="tahun" value="{{ $tahun }}">
                         <input type="hidden" name="bulan" value="{{ $bulan }}">
 
                         <div>
-                            <label for="catatan_kunci_input" class="block text-sm font-semibold text-ttdk-neutral-800 mb-1.5">
-                                Catatan {{ $isLocked ? 'Pembukaan Kunci' : 'Penguncian' }} (Opsional)
+                            <label for="catatan_kunci" class="form-label mb-1 block">
+                                Catatan {{ $isLocked ? 'Pembukaan' : 'Penguncian' }} (Opsional)
                             </label>
                             <textarea
-                                x-ref="catatanKunciInput"
-                                id="catatan_kunci_input"
+                                id="catatan_kunci"
                                 name="catatan_kunci"
-                                rows="3"
+                                rows="2"
                                 maxlength="1000"
-                                placeholder="{{ $isLocked ? 'Contoh: Dibuka kembali untuk koreksi angka kunjungan' : 'Contoh: Verifikasi akhir bulan selesai dan siap dilaporkan' }}"
-                                class="spm-input min-h-24 {{ $errors->has('catatan_kunci') ? 'border-ttdk-error-600' : '' }}"
-                            >{{ old('catatan_kunci', '') }}</textarea>
+                                placeholder="Tambahkan alasan atau catatan verifikasi..."
+                                class="spm-input min-h-20"
+                            >{{ old('catatan_kunci') }}</textarea>
                             @error('catatan_kunci')
-                                <p role="alert" class="mt-1.5 text-xs font-semibold text-ttdk-error-700 flex items-center gap-1">
-                                    <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
-                                    <span>{{ $message }}</span>
-                                </p>
+                                <p class="mt-1 text-ttdk-12 text-ttdk-text-error">{{ $message }}</p>
                             @enderror
                         </div>
 
-                        <div class="pt-3 border-t border-ttdk-neutral-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
-                            <button type="button" @click="closePeriodeModal()" class="spm-btn-secondary">Batal</button>
-                            <button type="submit" class="spm-btn-primary">
-                                <i class="fa-solid {{ $isLocked ? 'fa-lock-open' : 'fa-lock' }} text-xs shrink-0" aria-hidden="true"></i>
-                                <span>{{ $isLocked ? 'Buka Kunci Periode' : 'Kunci Periode' }}</span>
+                        <div class="flex justify-end">
+                            <button
+                                type="submit"
+                                class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold text-white transition-colors {{ $isLocked ? 'bg-ttdk-success-600 hover:bg-ttdk-success-700' : 'bg-ttdk-warning-700 hover:bg-ttdk-warning-800' }}"
+                            >
+                                <i class="fa-solid {{ $isLocked ? 'fa-lock-open' : 'fa-lock' }} text-xs" aria-hidden="true"></i>
+                                <span>{{ $isLocked ? 'Buka Kunci Periode' : 'Kunci Periode Sekarang' }}</span>
                             </button>
                         </div>
                     </form>
                 </div>
+            @else
+                <div role="status"
+                    class="flex items-start gap-3 rounded-ttdk-lg border border-ttdk-info-200 bg-ttdk-info-100 p-ttdk-md shadow-ttdk-sm">
+                    <i class="fa-solid fa-circle-info mt-0.5 text-base text-ttdk-text-info-strong" aria-hidden="true"></i>
+                    <div class="space-y-1">
+                        <p class="text-ttdk-14 font-bold text-ttdk-text-info-strong">
+                            Tahap Pelaporan Selesai
+                        </p>
+                        <p class="text-ttdk-12 leading-ttdk-body text-ttdk-neutral-800">
+                            Penguncian periode pelaporan hanya dapat dilakukan oleh Kepala Puskesmas, Kepala TU, atau Admin. Pastikan seluruh capaian dan bukti dukung Anda sudah tersimpan.
+                        </p>
+                    </div>
+                </div>
+            @endif
+
+            <div class="flex items-center justify-between gap-2">
+                <button type="button" @click="goToStep(3)" class="spm-btn-secondary">
+                    <i class="fa-solid fa-arrow-left text-xs" aria-hidden="true"></i>
+                    <span>Bukti Dukung</span>
+                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" @click="goToStep(1)" class="spm-btn-secondary">
+                        <i class="fa-solid fa-rotate-left text-xs" aria-hidden="true"></i>
+                        <span>Kembali ke Awal</span>
+                    </button>
+                    @if (! $canLockPeriode)
+                        <a href="{{ route("{$routePrefix}.dashboard", ['tahun' => $tahun, 'bulan' => $bulan]) }}"
+                            class="spm-btn-primary">
+                            <i class="fa-solid fa-check text-xs" aria-hidden="true"></i>
+                            <span>Selesai</span>
+                        </a>
+                    @endif
+                </div>
             </div>
-        @endif
+        </section>
     </div>
 @endsection

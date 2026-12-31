@@ -30,7 +30,7 @@
     @endphp
 
     <div
-        class="px-0 sm:px-2 lg:px-4 py-2 sm:py-4 space-y-5"
+        class="flex flex-col gap-6 px-2 py-4 font-sans text-ttdk-text-primary sm:px-4"
         x-data="{
             rowsMeta: @js($rowsMeta),
             searchQuery: '',
@@ -64,110 +64,104 @@
         }"
     >
         @include('spm.partials.nav', ['routePrefix' => $routePrefix, 'active' => 'rekap'])
-
-        {{-- Header Ringkas --}}
-        <header class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-            <div class="space-y-1">
-                <h1 class="text-xl sm:text-2xl font-bold text-ttdk-black tracking-tight">
-                    Rekap Matriks Tahunan SPM
-                </h1>
-                <p class="text-xs sm:text-sm text-ttdk-neutral-600 tabular-nums">
-                    Matriks layanan Januari sampai Desember <strong class="text-ttdk-black">{{ $tahun }}</strong>.
-                    @if (! empty($rows))
-                        Total seluruh layanan tahun {{ $tahun }}: <strong class="text-ttdk-brand-700">{{ number_format($grandTotalYtd, 0, ',', '.') }}</strong>.
-                    @endif
-                </p>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2">
-                <form method="GET" action="{{ route("{$routePrefix}.rekap.index") }}" class="flex items-center gap-2">
-                    <label for="rekap_tahun" class="sr-only">Tahun</label>
-                    <select id="rekap_tahun" name="tahun" class="spm-select tabular-nums">
-                        @foreach ($yearOptions as $yearOption)
-                            <option value="{{ $yearOption }}" @selected((int) $yearOption === (int) $tahun)>Tahun {{ $yearOption }}</option>
-                        @endforeach
-                    </select>
-                    <button type="submit" class="spm-btn-secondary">Tampilkan</button>
-                </form>
-
-                <div x-data="{ exportOpen: false }" @keydown.escape.window="exportOpen = false" class="relative">
-                    <button
-                        type="button"
-                        @click="exportOpen = !exportOpen"
-                        aria-haspopup="menu"
-                        :aria-expanded="exportOpen.toString()"
-                        class="spm-btn-primary"
-                    >
-                        <i class="fa-solid fa-file-csv text-sm shrink-0" aria-hidden="true"></i>
-                        <span>Unduh CSV</span>
-                        <i class="fa-solid fa-chevron-down text-xs shrink-0 transition-transform" :class="{ 'rotate-180': exportOpen }" aria-hidden="true"></i>
-                    </button>
-
-                    <div
-                        x-show="exportOpen"
-                        x-cloak
-                        @click.outside="exportOpen = false"
-                        role="menu"
-                        aria-label="Pilihan Export CSV SPM"
-                        class="absolute right-0 mt-2 w-64 rounded-2xl bg-white border border-ttdk-neutral-200 shadow-ttdk-lg py-1.5 z-30 text-left"
-                    >
-                        <a
-                            href="{{ route("{$routePrefix}.rekap.export", ['tahun' => $tahun]) }}"
-                            role="menuitem"
-                            @click="exportOpen = false"
-                            class="flex flex-col px-4 py-2.5 text-sm text-ttdk-black hover:bg-ttdk-brand-subtle/40 transition-colors"
-                        >
-                            <span class="font-bold">Semua (Jan–Des)</span>
-                            <span class="text-xs text-ttdk-neutral-600">12 bulan &amp; subtotal TW I–IV</span>
-                        </a>
-
-                        <div class="my-1 border-t border-ttdk-neutral-100" role="separator"></div>
-
-                        @foreach ($triwulanGroups as $quarterNumber => $group)
-                            <a
-                                href="{{ route("{$routePrefix}.rekap.export", ['tahun' => $tahun, 'triwulan' => $quarterNumber]) }}"
-                                role="menuitem"
-                                @click="exportOpen = false"
-                                class="flex items-center justify-between gap-2 px-4 py-2.5 text-sm font-semibold text-ttdk-neutral-800 hover:bg-ttdk-brand-subtle/40 hover:text-ttdk-black transition-colors"
-                            >
-                                <span>{{ $group['full_label'] }} ({{ $group['range_label'] }})</span>
-                                <span class="text-xs font-bold text-ttdk-brand-700">{{ $group['short_label'] }}</span>
-                            </a>
-                        @endforeach
-                    </div>
-                </div>
-            </div>
-        </header>
-
         @include('components.flash-alerts')
 
-        @if (empty($rows))
-            <section class="spm-surface px-6 py-14 text-center">
-                <div class="max-w-lg mx-auto space-y-3">
-                    <div class="w-14 h-14 rounded-2xl bg-ttdk-brand-subtle text-ttdk-brand-700 flex items-center justify-center mx-auto">
-                        <i class="fa-solid fa-table-cells text-xl" aria-hidden="true"></i>
+        {{-- Header & Kontrol Filter (SATUSEHAT Card Surface) --}}
+        <header class="rounded-ttdk-lg border border-ttdk-stroke-subtle bg-ttdk-bg-card p-ttdk-md shadow-ttdk-sm sm:p-ttdk-lg">
+            <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 class="text-ttdk-24 leading-ttdk-heading font-extrabold tracking-tight text-ttdk-text-primary">
+                            Rekap Matriks Tahunan SPM
+                        </h1>
+                        <span
+                            class="inline-flex items-center rounded-ttdk-full border border-ttdk-brand-200 bg-ttdk-brand-subtle px-3 py-1 text-ttdk-12 font-semibold text-ttdk-brand-700 tabular-nums">
+                            {{ $tahun }}
+                        </span>
                     </div>
-                    <h2 class="text-base font-bold text-ttdk-black">Belum ada indikator SPM aktif</h2>
-                    <p class="text-sm text-ttdk-neutral-600">
-                        Aktifkan indikator melalui menu Master Indikator terlebih dahulu untuk menyusun matriks rekap tahun {{ $tahun }}.
+                    <p class="mt-1 text-ttdk-14 leading-ttdk-body text-ttdk-text-secondary tabular-nums">
+                        Matriks layanan Januari sampai Desember <strong class="font-bold text-ttdk-text-primary">{{ $tahun }}</strong>.
+                        @if (! empty($rows))
+                            Total seluruh layanan tahun {{ $tahun }}: <strong class="font-bold text-ttdk-brand-700">{{ number_format($grandTotalYtd, 0, ',', '.') }}</strong>.
+                        @endif
                     </p>
                 </div>
-            </section>
-        @else
-            {{-- Filter Pencarian, Klaster & Fokus Triwulan --}}
-            <section class="spm-surface px-4 sm:px-5 py-4 space-y-3">
-                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+
+                <div class="flex flex-wrap items-end gap-2.5">
+                    <form method="GET" action="{{ route("{$routePrefix}.rekap.index") }}" class="flex items-end gap-2">
+                        <div>
+                            <label for="rekap_tahun" class="sr-only">Tahun</label>
+                            <select id="rekap_tahun" name="tahun" class="spm-select tabular-nums">
+                                @foreach ($yearOptions as $yearOption)
+                                    <option value="{{ $yearOption }}" @selected((int) $yearOption === (int) $tahun)>Tahun {{ $yearOption }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <button type="submit" class="spm-btn-secondary">Tampilkan</button>
+                    </form>
+
+                    <div x-data="{ exportOpen: false }" @keydown.escape.window="exportOpen = false" class="relative">
+                        <button
+                            type="button"
+                            @click="exportOpen = !exportOpen"
+                            aria-haspopup="menu"
+                            :aria-expanded="exportOpen.toString()"
+                            class="spm-btn-primary"
+                        >
+                            <i class="fa-solid fa-file-csv text-sm shrink-0" aria-hidden="true"></i>
+                            <span>Unduh CSV</span>
+                            <i class="fa-solid fa-chevron-down text-xs shrink-0 transition-transform" :class="{ 'rotate-180': exportOpen }" aria-hidden="true"></i>
+                        </button>
+
+                        <div
+                            x-show="exportOpen"
+                            x-cloak
+                            @click.outside="exportOpen = false"
+                            role="menu"
+                            aria-label="Pilihan Export CSV SPM"
+                            class="absolute right-0 mt-2 w-64 rounded-ttdk-lg border border-ttdk-stroke-subtle bg-ttdk-bg-card shadow-ttdk-lg py-1.5 z-30 text-left"
+                        >
+                            <a
+                                href="{{ route("{$routePrefix}.rekap.export", ['tahun' => $tahun]) }}"
+                                role="menuitem"
+                                @click="exportOpen = false"
+                                class="flex flex-col px-4 py-2.5 text-ttdk-14 text-ttdk-text-primary hover:bg-ttdk-brand-subtle/40 transition-colors"
+                            >
+                                <span class="font-bold">Semua (Jan–Des)</span>
+                                <span class="text-ttdk-12 text-ttdk-text-secondary">12 bulan &amp; subtotal TW I–IV</span>
+                            </a>
+
+                            <div class="my-1 border-t border-ttdk-stroke-subtle" role="separator"></div>
+
+                            @foreach ($triwulanGroups as $quarterNumber => $group)
+                                <a
+                                    href="{{ route("{$routePrefix}.rekap.export", ['tahun' => $tahun, 'triwulan' => $quarterNumber]) }}"
+                                    role="menuitem"
+                                    @click="exportOpen = false"
+                                    class="flex items-center justify-between gap-2 px-4 py-2.5 text-ttdk-14 font-semibold text-ttdk-text-secondary hover:bg-ttdk-brand-subtle/40 hover:text-ttdk-text-primary transition-colors"
+                                >
+                                    <span>{{ $group['full_label'] }} ({{ $group['range_label'] }})</span>
+                                    <span class="text-ttdk-12 font-bold text-ttdk-brand-700">{{ $group['short_label'] }}</span>
+                                </a>
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @if (! empty($rows))
+                <div class="mt-5 flex flex-col gap-3 border-t border-ttdk-stroke-subtle pt-4 lg:flex-row lg:items-center lg:justify-between">
                     <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1">
                         <div class="relative flex-1 max-w-sm">
                             <label for="rekap_search_input" class="sr-only">Cari indikator pada rekap matriks</label>
-                            <i class="fa-solid fa-magnifying-glass text-xs text-ttdk-neutral-600 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
-                            <input id="rekap_search_input" type="search" x-model="searchQuery" placeholder="Cari kode atau nama indikator..." class="spm-input pl-9 py-2 text-sm">
+                            <i class="fa-solid fa-magnifying-glass text-xs text-ttdk-text-secondary absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+                            <input id="rekap_search_input" type="search" x-model="searchQuery" placeholder="Cari kode atau nama indikator..." class="spm-input pl-9 py-2 text-ttdk-14">
                         </div>
 
                         @if (count($klasterNames) > 1)
                             <div class="flex items-center gap-2">
                                 <label for="rekap_klaster_filter" class="sr-only">Klaster ILP</label>
-                                <select id="rekap_klaster_filter" x-model="selectedKlaster" class="spm-select text-xs sm:text-sm">
+                                <select id="rekap_klaster_filter" x-model="selectedKlaster" class="spm-select text-ttdk-12 sm:text-ttdk-14">
                                     <option value="all">Semua Klaster ILP</option>
                                     @foreach ($klasterNames as $klasterName)
                                         <option value="{{ $klasterName }}">{{ $klasterName }}</option>
@@ -177,13 +171,13 @@
                         @endif
                     </div>
 
-                    <div class="hidden md:flex flex-wrap items-center gap-1.5" role="group" aria-label="Fokus tampilan triwulan">
+                    <div class="hidden md:flex flex-wrap items-center gap-2" role="group" aria-label="Fokus tampilan triwulan">
                         <button
                             type="button"
                             @click="focusQuarter = 'all'"
                             :aria-pressed="(focusQuarter === 'all').toString()"
-                            :class="focusQuarter === 'all' ? 'bg-ttdk-brand-700 text-white border-ttdk-brand-700' : 'bg-white text-ttdk-neutral-800 border-ttdk-neutral-200 hover:border-ttdk-brand-700'"
-                            class="min-h-11 px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors"
+                            :class="focusQuarter === 'all' ? 'border-ttdk-brand-700 bg-ttdk-brand-700 text-white' : 'border-ttdk-stroke-divider bg-ttdk-bg-card text-ttdk-text-secondary hover:border-ttdk-brand-700 hover:text-ttdk-brand-700'"
+                            class="min-h-11 rounded-ttdk-full border px-4 py-2 text-ttdk-12 font-semibold transition-colors"
                         >
                             Semua 12 Bulan
                         </button>
@@ -192,108 +186,153 @@
                                 type="button"
                                 @click="focusQuarter = @js($quarterNumber)"
                                 :aria-pressed="(focusQuarter === @js($quarterNumber)).toString()"
-                                :class="focusQuarter === @js($quarterNumber) ? 'bg-ttdk-brand-700 text-white border-ttdk-brand-700' : 'bg-white text-ttdk-neutral-800 border-ttdk-neutral-200 hover:border-ttdk-brand-700'"
-                                class="min-h-11 px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors"
+                                :class="focusQuarter === @js($quarterNumber) ? 'border-ttdk-brand-700 bg-ttdk-brand-700 text-white' : 'border-ttdk-stroke-divider bg-ttdk-bg-card text-ttdk-text-secondary hover:border-ttdk-brand-700 hover:text-ttdk-brand-700'"
+                                class="min-h-11 rounded-ttdk-full border px-4 py-2 text-ttdk-12 font-semibold transition-colors"
                             >
                                 {{ $group['short_label'] }}
                             </button>
                         @endforeach
                     </div>
                 </div>
+            @endif
+        </header>
+
+        @if (empty($rows))
+            <section class="rounded-ttdk-lg border border-ttdk-stroke-subtle bg-ttdk-bg-card px-6 py-14 text-center shadow-ttdk-sm">
+                <div class="mx-auto max-w-lg">
+                    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-ttdk-md bg-ttdk-brand-subtle text-ttdk-brand-700">
+                        <i class="fa-solid fa-table-cells text-lg" aria-hidden="true"></i>
+                    </div>
+                    <h2 class="mt-4 text-ttdk-18 leading-ttdk-heading font-semibold text-ttdk-text-primary">
+                        Belum ada indikator SPM aktif
+                    </h2>
+                    <p class="mt-1 text-ttdk-14 leading-ttdk-body text-ttdk-text-secondary">
+                        Aktifkan indikator melalui menu Master Indikator terlebih dahulu untuk menyusun matriks rekap tahun {{ $tahun }}.
+                    </p>
+                </div>
+            </section>
+        @else
+            {{-- Ringkasan Total Layanan per Triwulan (4 Kartu KPI) --}}
+            <section class="grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="Ringkasan Layanan per Triwulan">
+                @foreach ($triwulanGroups as $quarterNumber => $group)
+                    @php
+                        $quarterTotal = (int) ($triwulanTotals[$quarterNumber] ?? 0);
+                        $quarterShare = $grandTotalYtd > 0 ? ($quarterTotal / $grandTotalYtd) * 100 : null;
+                    @endphp
+                    <article class="rounded-ttdk-lg border border-ttdk-stroke-subtle bg-ttdk-bg-card p-ttdk-lg shadow-ttdk-sm">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="text-ttdk-12 font-semibold uppercase tracking-wider text-ttdk-text-secondary">
+                                {{ $group['full_label'] }}
+                            </p>
+                            <span class="inline-flex items-center rounded-ttdk-full border border-ttdk-brand-200 bg-ttdk-brand-subtle px-2.5 py-0.5 text-ttdk-12 font-semibold text-ttdk-brand-700">
+                                {{ $group['short_label'] }}
+                            </span>
+                        </div>
+                        <p class="mt-2 text-ttdk-32 leading-ttdk-heading font-extrabold tabular-nums {{ $quarterTotal > 0 ? 'text-ttdk-text-primary' : 'text-ttdk-text-secondary' }}">
+                            {{ number_format($quarterTotal, 0, ',', '.') }}
+                        </p>
+                        <div class="mt-3 flex items-center justify-between gap-2 text-ttdk-12 text-ttdk-text-secondary tabular-nums">
+                            <span>{{ $group['range_label'] }}</span>
+                            <span class="font-semibold text-ttdk-brand-700">
+                                {{ $quarterShare !== null ? $formatPersen($quarterShare) : '—' }}
+                            </span>
+                        </div>
+                    </article>
+                @endforeach
             </section>
 
             {{-- Empty State Pencarian / Filter --}}
-            <section x-show="visibleCount === 0" x-cloak class="spm-surface px-6 py-12 text-center space-y-3">
-                <p class="text-sm font-bold text-ttdk-black">Tidak ada indikator yang cocok dengan filter Anda</p>
-                <p class="text-xs text-ttdk-neutral-600">Ubah kata kunci pencarian atau pilih Klaster ILP lain.</p>
-                <button type="button" @click="resetFilters()" class="spm-btn-secondary text-xs">
+            <section x-show="visibleCount === 0" x-cloak class="rounded-ttdk-lg border border-ttdk-stroke-subtle bg-ttdk-bg-card px-6 py-12 text-center shadow-ttdk-sm space-y-3">
+                <p class="text-ttdk-14 font-bold text-ttdk-text-primary">Tidak ada indikator yang cocok dengan filter Anda</p>
+                <p class="text-ttdk-12 text-ttdk-text-secondary">Ubah kata kunci pencarian atau pilih Klaster ILP lain.</p>
+                <button type="button" @click="resetFilters()" class="spm-btn-secondary text-ttdk-12">
                     Tampilkan Semua Indikator
                 </button>
             </section>
 
             {{-- Matriks Desktop --}}
-            <section x-show="visibleCount > 0" class="hidden md:block spm-surface overflow-hidden">
-                <div class="px-5 py-4 border-b border-ttdk-neutral-100 bg-ttdk-neutral-50 flex items-center justify-between gap-3">
+            <section x-show="visibleCount > 0" class="hidden md:block rounded-ttdk-lg border border-ttdk-stroke-subtle bg-ttdk-bg-card shadow-ttdk-sm overflow-hidden">
+                <div class="flex items-center justify-between gap-3 border-b border-ttdk-stroke-subtle bg-ttdk-neutral-50/70 px-5 py-4">
                     <div>
-                        <h2 class="text-base font-bold text-ttdk-black">
+                        <h2 class="text-ttdk-18 leading-ttdk-heading font-semibold text-ttdk-text-primary">
                             Matriks Realisasi 12 Indikator &times; 12 Bulan ({{ $tahun }})
                         </h2>
-                        <p class="text-xs text-ttdk-neutral-600 mt-0.5">
+                        <p class="mt-0.5 text-ttdk-12 text-ttdk-text-secondary">
                             Kategori dievaluasi terhadap target penuh 100% sasaran tahunan. Gunakan tombol TW I sampai IV di atas agar kolom tampil ringkas di layar.
                         </p>
                     </div>
-                    <span class="inline-flex items-center rounded-full bg-ttdk-neutral-100 px-3 py-1 text-xs font-bold text-ttdk-neutral-700 tabular-nums shrink-0">
+                    <span class="inline-flex items-center rounded-ttdk-full border border-ttdk-stroke-subtle bg-ttdk-bg-card px-3 py-1 text-ttdk-12 font-semibold text-ttdk-text-secondary tabular-nums shrink-0">
                         {{ count($rows) }} indikator aktif
                     </span>
                 </div>
 
                 <div class="overflow-x-auto">
-                    <table class="w-full text-xs sm:text-sm text-left border-collapse">
+                    <table class="w-full text-ttdk-12 sm:text-ttdk-14 text-left border-collapse">
                         <thead>
-                            <tr class="border-b border-ttdk-neutral-200 bg-ttdk-neutral-50 text-[11px] font-bold text-ttdk-neutral-700 uppercase tracking-wider">
-                                <th scope="col" rowspan="2" class="sticky left-0 bg-ttdk-neutral-50 z-10 px-4 py-3 min-w-72 border-r border-ttdk-neutral-200 align-bottom">Indikator SPM</th>
+                            <tr class="border-b border-ttdk-stroke-subtle bg-ttdk-neutral-50 text-[11px] font-bold text-ttdk-text-secondary uppercase tracking-wider">
+                                <th scope="col" rowspan="2" class="sticky left-0 bg-ttdk-neutral-50 z-10 px-4 py-3 min-w-72 border-r border-ttdk-stroke-subtle align-bottom">Indikator SPM</th>
                                 @foreach ($triwulanGroups as $quarterNumber => $group)
                                     <th
                                         scope="colgroup"
                                         colspan="4"
                                         x-show="isQuarterVisible({{ $quarterNumber }})"
-                                        class="px-3 py-2 text-center whitespace-nowrap bg-ttdk-neutral-100/70 border-r border-ttdk-neutral-200"
+                                        class="px-3 py-2 text-center whitespace-nowrap bg-ttdk-neutral-100/70 border-r border-ttdk-stroke-subtle"
                                     >
                                         {{ $group['full_label'] }}
-                                        <span class="font-medium normal-case text-ttdk-neutral-700">({{ $group['range_label'] }})</span>
+                                        <span class="font-medium normal-case text-ttdk-text-secondary">({{ $group['range_label'] }})</span>
                                     </th>
                                 @endforeach
-                                <th scope="col" rowspan="2" class="px-3.5 py-3 text-right whitespace-nowrap bg-ttdk-brand-subtle/40 text-ttdk-black align-bottom">Total YTD</th>
+                                <th scope="col" rowspan="2" class="px-3.5 py-3 text-right whitespace-nowrap bg-ttdk-brand-subtle/40 text-ttdk-text-primary align-bottom">Total YTD</th>
                                 <th scope="col" rowspan="2" class="px-3.5 py-3 text-right whitespace-nowrap align-bottom">Target</th>
                                 <th scope="col" rowspan="2" class="px-3.5 py-3 text-right whitespace-nowrap align-bottom">% YTD</th>
                                 <th scope="col" rowspan="2" class="px-4 py-3 whitespace-nowrap align-bottom">Kategori</th>
                             </tr>
-                            <tr class="border-b border-ttdk-neutral-200 bg-ttdk-neutral-50 text-xs font-bold text-ttdk-neutral-700 uppercase tracking-wider">
+                            <tr class="border-b border-ttdk-stroke-subtle bg-ttdk-neutral-50 text-ttdk-12 font-bold text-ttdk-text-secondary uppercase tracking-wider">
                                 @foreach ($triwulanGroups as $quarterNumber => $group)
                                     @foreach ($group['months'] as $monthNumber)
                                         <th scope="col" x-show="isQuarterVisible({{ $quarterNumber }})" class="px-2.5 py-2.5 text-right whitespace-nowrap tabular-nums">
                                             {{ $monthAbbreviations[$monthNumber] }}
                                         </th>
                                     @endforeach
-                                    <th scope="col" x-show="isQuarterVisible({{ $quarterNumber }})" class="px-3 py-2.5 text-right whitespace-nowrap tabular-nums bg-ttdk-neutral-100/80 text-ttdk-black border-r border-ttdk-neutral-200">
+                                    <th scope="col" x-show="isQuarterVisible({{ $quarterNumber }})" class="px-3 py-2.5 text-right whitespace-nowrap tabular-nums bg-ttdk-neutral-100/80 text-ttdk-text-primary border-r border-ttdk-stroke-subtle">
                                         {{ $group['short_label'] }}
                                     </th>
                                 @endforeach
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-ttdk-neutral-100">
+                        <tbody class="divide-y divide-ttdk-stroke-subtle">
                             @foreach ($rows as $row)
                                 @php
                                     $kategori = $row['kategori'];
                                     $searchStr = $row['kode'] . ' ' . $row['nama_indikator'] . ' ' . $row['klaster_nama'];
                                 @endphp
-                                <tr x-show="matchesRow(@js($row['klaster_nama']), @js($searchStr))" class="group hover:bg-ttdk-neutral-50 transition-colors align-middle">
-                                    <td class="sticky left-0 bg-white group-hover:bg-ttdk-neutral-50 z-10 px-4 py-3 border-r border-ttdk-neutral-200">
+                                <tr x-show="matchesRow(@js($row['klaster_nama']), @js($searchStr))" class="group hover:bg-ttdk-brand-subtle/30 transition-colors align-middle">
+                                    <td class="sticky left-0 bg-ttdk-bg-card group-hover:bg-ttdk-brand-subtle z-10 px-4 py-3 border-r border-ttdk-stroke-subtle transition-colors">
                                         <div class="flex items-center gap-2 mb-0.5">
-                                            <span class="inline-flex items-center rounded-md bg-ttdk-brand-subtle px-2 py-0.5 font-mono text-[11px] font-bold text-ttdk-brand-800 tabular-nums">{{ $row['kode'] }}</span>
-                                            <span class="text-[11px] text-ttdk-neutral-600 truncate max-w-44">{{ $row['klaster_nama'] }}</span>
+                                            <span class="inline-flex items-center rounded-ttdk-sm border border-ttdk-brand-200 bg-ttdk-brand-subtle px-2 py-0.5 font-mono text-[11px] font-bold text-ttdk-brand-700 tabular-nums">{{ $row['kode'] }}</span>
+                                            <span class="text-ttdk-12 text-ttdk-text-secondary truncate max-w-44">{{ $row['klaster_nama'] }}</span>
                                         </div>
-                                        <p class="font-semibold text-ttdk-black leading-snug">{{ $row['nama_indikator'] }}</p>
+                                        <p class="font-semibold text-ttdk-text-primary leading-snug">{{ $row['nama_indikator'] }}</p>
                                     </td>
 
                                     @foreach ($triwulanGroups as $quarterNumber => $group)
                                         @foreach ($group['months'] as $monthNumber)
                                             @php $monthValue = (int) ($row['bulan_values'][$monthNumber] ?? 0); @endphp
-                                            <td x-show="isQuarterVisible({{ $quarterNumber }})" class="px-2.5 py-3 text-right tabular-nums {{ $monthValue > 0 ? 'text-ttdk-black font-medium' : 'text-ttdk-neutral-600' }}">
+                                            <td x-show="isQuarterVisible({{ $quarterNumber }})" class="px-2.5 py-3 text-right tabular-nums {{ $monthValue > 0 ? 'text-ttdk-text-primary font-medium' : 'text-ttdk-text-secondary' }}">
                                                 {{ number_format($monthValue, 0, ',', '.') }}
                                             </td>
                                         @endforeach
                                         @php $quarterValue = (int) ($row['triwulan_values'][$quarterNumber] ?? 0); @endphp
-                                        <td x-show="isQuarterVisible({{ $quarterNumber }})" class="px-3 py-3 text-right font-bold tabular-nums bg-ttdk-neutral-50 border-r border-ttdk-neutral-200 {{ $quarterValue > 0 ? 'text-ttdk-black' : 'text-ttdk-neutral-600' }}">
+                                        <td x-show="isQuarterVisible({{ $quarterNumber }})" class="px-3 py-3 text-right font-bold tabular-nums bg-ttdk-neutral-50/70 border-r border-ttdk-stroke-subtle {{ $quarterValue > 0 ? 'text-ttdk-text-primary' : 'text-ttdk-text-secondary' }}">
                                             {{ number_format($quarterValue, 0, ',', '.') }}
                                         </td>
                                     @endforeach
 
-                                    <td class="px-3.5 py-3 text-right font-bold text-ttdk-black bg-ttdk-brand-subtle/20 tabular-nums">{{ number_format($row['total_ytd'], 0, ',', '.') }}</td>
-                                    <td class="px-3.5 py-3 text-right font-semibold text-ttdk-neutral-800 tabular-nums">{{ $row['target_tahunan'] > 0 ? number_format($row['target_tahunan'], 0, ',', '.') : '—' }}</td>
+                                    <td class="px-3.5 py-3 text-right font-bold text-ttdk-text-primary bg-ttdk-brand-subtle/20 tabular-nums">{{ number_format($row['total_ytd'], 0, ',', '.') }}</td>
+                                    <td class="px-3.5 py-3 text-right font-semibold text-ttdk-text-primary tabular-nums">{{ $row['target_tahunan'] > 0 ? number_format($row['target_tahunan'], 0, ',', '.') : '—' }}</td>
                                     <td class="px-3.5 py-3 text-right font-bold text-ttdk-brand-700 tabular-nums">{{ $formatPersen($row['persen_ytd']) }}</td>
                                     <td class="px-4 py-3 whitespace-nowrap">
-                                        <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold {{ $kategori->badgeClasses() }}">
+                                        <span class="inline-flex items-center gap-1.5 rounded-ttdk-full px-2.5 py-1 text-ttdk-12 font-semibold {{ $kategori->badgeClasses() }}">
                                             <i class="{{ $kategori->iconClass() }} text-[10px]" aria-hidden="true"></i>
                                             <span>{{ $kategori->label() }}</span>
                                         </span>
@@ -302,18 +341,18 @@
                             @endforeach
                         </tbody>
                         <tfoot x-show="!isFiltered">
-                            <tr class="border-t-2 border-ttdk-neutral-200 bg-ttdk-neutral-50 font-bold text-ttdk-black">
-                                <td class="sticky left-0 bg-ttdk-neutral-50 z-10 px-4 py-3 border-r border-ttdk-neutral-200">Total Layanan per Bulan</td>
+                            <tr class="border-t-2 border-ttdk-stroke-divider bg-ttdk-neutral-50 font-bold text-ttdk-text-primary">
+                                <td class="sticky left-0 bg-ttdk-neutral-50 z-10 px-4 py-3 border-r border-ttdk-stroke-subtle">Total Layanan per Bulan</td>
                                 @foreach ($triwulanGroups as $quarterNumber => $group)
                                     @foreach ($group['months'] as $monthNumber)
                                         <td x-show="isQuarterVisible({{ $quarterNumber }})" class="px-2.5 py-3 text-right tabular-nums">{{ number_format($bulanTotals[$monthNumber] ?? 0, 0, ',', '.') }}</td>
                                     @endforeach
-                                    <td x-show="isQuarterVisible({{ $quarterNumber }})" class="px-3 py-3 text-right tabular-nums bg-ttdk-neutral-100/80 border-r border-ttdk-neutral-200">{{ number_format($triwulanTotals[$quarterNumber] ?? 0, 0, ',', '.') }}</td>
+                                    <td x-show="isQuarterVisible({{ $quarterNumber }})" class="px-3 py-3 text-right tabular-nums bg-ttdk-neutral-100/80 border-r border-ttdk-stroke-subtle">{{ number_format($triwulanTotals[$quarterNumber] ?? 0, 0, ',', '.') }}</td>
                                 @endforeach
                                 <td class="px-3.5 py-3 text-right bg-ttdk-brand-subtle/40 tabular-nums">{{ number_format($grandTotalYtd, 0, ',', '.') }}</td>
-                                <td class="px-3.5 py-3 text-right tabular-nums text-ttdk-neutral-600">—</td>
-                                <td class="px-3.5 py-3 text-right tabular-nums text-ttdk-neutral-600">—</td>
-                                <td class="px-4 py-3 text-ttdk-neutral-700">Agregat</td>
+                                <td class="px-3.5 py-3 text-right tabular-nums text-ttdk-text-secondary">—</td>
+                                <td class="px-3.5 py-3 text-right tabular-nums text-ttdk-text-secondary">—</td>
+                                <td class="px-4 py-3 text-ttdk-text-secondary">Agregat</td>
                             </tr>
                         </tfoot>
                     </table>
@@ -330,34 +369,34 @@
                     <article
                         x-data="{ expanded: false }"
                         x-show="matchesRow(@js($row['klaster_nama']), @js($searchStr))"
-                        class="spm-surface p-4 space-y-3"
+                        class="rounded-ttdk-lg border border-ttdk-stroke-subtle bg-ttdk-bg-card p-ttdk-md shadow-ttdk-sm space-y-3"
                     >
                         <div class="flex items-start justify-between gap-2">
                             <div class="space-y-1">
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <span class="inline-flex items-center rounded-lg bg-ttdk-brand-subtle px-2 py-0.5 font-mono text-xs font-bold text-ttdk-brand-800 tabular-nums">{{ $row['kode'] }}</span>
-                                    <span class="text-xs text-ttdk-neutral-600">{{ $row['klaster_nama'] }}</span>
+                                    <span class="inline-flex items-center rounded-ttdk-sm border border-ttdk-brand-200 bg-ttdk-brand-subtle px-2 py-0.5 font-mono text-ttdk-12 font-bold text-ttdk-brand-700 tabular-nums">{{ $row['kode'] }}</span>
+                                    <span class="text-ttdk-12 text-ttdk-text-secondary">{{ $row['klaster_nama'] }}</span>
                                 </div>
-                                <h2 class="text-sm font-bold text-ttdk-black leading-snug">{{ $row['nama_indikator'] }}</h2>
+                                <h2 class="text-ttdk-14 font-bold text-ttdk-text-primary leading-snug">{{ $row['nama_indikator'] }}</h2>
                             </div>
-                            <span class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold shrink-0 {{ $kategori->badgeClasses() }}">
+                            <span class="inline-flex items-center gap-1 rounded-ttdk-full px-2.5 py-1 text-[11px] font-semibold shrink-0 {{ $kategori->badgeClasses() }}">
                                 <i class="{{ $kategori->iconClass() }} text-[10px]" aria-hidden="true"></i>
                                 <span>{{ $kategori->label() }}</span>
                             </span>
                         </div>
 
-                        <div class="grid grid-cols-3 gap-2 rounded-xl bg-ttdk-neutral-50 border border-ttdk-neutral-200 p-2.5 text-center tabular-nums">
+                        <div class="grid grid-cols-3 gap-2 rounded-ttdk-md border border-ttdk-stroke-subtle bg-ttdk-neutral-50/70 p-2.5 text-center tabular-nums">
                             <div>
-                                <p class="text-[11px] font-semibold text-ttdk-neutral-600">Total YTD</p>
-                                <p class="text-sm font-bold text-ttdk-black mt-0.5">{{ number_format($row['total_ytd'], 0, ',', '.') }}</p>
+                                <p class="text-[11px] font-semibold text-ttdk-text-secondary">Total YTD</p>
+                                <p class="text-ttdk-14 font-bold text-ttdk-text-primary mt-0.5">{{ number_format($row['total_ytd'], 0, ',', '.') }}</p>
                             </div>
                             <div>
-                                <p class="text-[11px] font-semibold text-ttdk-neutral-600">Target</p>
-                                <p class="text-sm font-bold text-ttdk-black mt-0.5">{{ $row['target_tahunan'] > 0 ? number_format($row['target_tahunan'], 0, ',', '.') : '—' }}</p>
+                                <p class="text-[11px] font-semibold text-ttdk-text-secondary">Target</p>
+                                <p class="text-ttdk-14 font-bold text-ttdk-text-primary mt-0.5">{{ $row['target_tahunan'] > 0 ? number_format($row['target_tahunan'], 0, ',', '.') : '—' }}</p>
                             </div>
                             <div>
-                                <p class="text-[11px] font-semibold text-ttdk-neutral-600">% YTD</p>
-                                <p class="text-sm font-bold text-ttdk-brand-700 mt-0.5">{{ $formatPersen($row['persen_ytd']) }}</p>
+                                <p class="text-[11px] font-semibold text-ttdk-text-secondary">% YTD</p>
+                                <p class="text-ttdk-14 font-bold text-ttdk-brand-700 mt-0.5">{{ $formatPersen($row['persen_ytd']) }}</p>
                             </div>
                         </div>
 
@@ -365,26 +404,26 @@
                             type="button"
                             @click="expanded = !expanded"
                             :aria-expanded="expanded.toString()"
-                            class="w-full min-h-11 px-3 py-2 rounded-xl border border-ttdk-neutral-200 bg-white hover:border-ttdk-brand-700 text-xs font-bold text-ttdk-neutral-800 inline-flex items-center justify-between gap-2 transition-colors"
+                            class="w-full min-h-11 rounded-ttdk-md border border-ttdk-stroke-divider bg-ttdk-bg-card px-3 py-2 text-ttdk-12 font-semibold text-ttdk-text-primary hover:border-ttdk-brand-700 hover:text-ttdk-brand-700 inline-flex items-center justify-between gap-2 transition-colors"
                         >
                             <span x-text="expanded ? 'Sembunyikan Rincian Triwulan' : 'Lihat Rincian per Bulan (TW I - IV)'">Lihat Rincian per Bulan (TW I - IV)</span>
                             <i class="fa-solid fa-chevron-down text-[10px] transition-transform" :class="expanded ? 'rotate-180' : ''" aria-hidden="true"></i>
                         </button>
 
-                        <div x-show="expanded" x-cloak class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs tabular-nums pt-1">
+                        <div x-show="expanded" x-cloak class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-ttdk-12 tabular-nums pt-1">
                             @foreach ($triwulanGroups as $quarterNumber => $group)
                                 @php $quarterValue = (int) ($row['triwulan_values'][$quarterNumber] ?? 0); @endphp
-                                <div class="rounded-xl border border-ttdk-neutral-200 bg-ttdk-neutral-50/70 p-2.5 space-y-2">
-                                    <div class="flex items-center justify-between gap-2 border-b border-ttdk-neutral-200 pb-1.5">
-                                        <span class="font-bold text-ttdk-black">{{ $group['full_label'] }} <span class="font-medium text-ttdk-neutral-600">({{ $group['short_label'] }})</span></span>
-                                        <span class="font-bold {{ $quarterValue > 0 ? 'text-ttdk-brand-700' : 'text-ttdk-neutral-600' }}">{{ number_format($quarterValue, 0, ',', '.') }}</span>
+                                <div class="rounded-ttdk-md border border-ttdk-stroke-subtle bg-ttdk-neutral-50/70 p-2.5 space-y-2">
+                                    <div class="flex items-center justify-between gap-2 border-b border-ttdk-stroke-subtle pb-1.5">
+                                        <span class="font-bold text-ttdk-text-primary">{{ $group['full_label'] }} <span class="font-medium text-ttdk-text-secondary">({{ $group['short_label'] }})</span></span>
+                                        <span class="font-bold {{ $quarterValue > 0 ? 'text-ttdk-brand-700' : 'text-ttdk-text-secondary' }}">{{ number_format($quarterValue, 0, ',', '.') }}</span>
                                     </div>
                                     <div class="grid grid-cols-3 gap-1.5">
                                         @foreach ($group['months'] as $monthNumber)
                                             @php $monthValue = (int) ($row['bulan_values'][$monthNumber] ?? 0); @endphp
-                                            <div class="rounded-lg bg-white border border-ttdk-neutral-200 px-2 py-1 flex items-center justify-between gap-1">
-                                                <span class="text-ttdk-neutral-600 font-medium">{{ $monthAbbreviations[$monthNumber] }}</span>
-                                                <span class="font-bold {{ $monthValue > 0 ? 'text-ttdk-black' : 'text-ttdk-neutral-600' }}">{{ number_format($monthValue, 0, ',', '.') }}</span>
+                                            <div class="rounded-ttdk-sm border border-ttdk-stroke-subtle bg-ttdk-bg-card px-2 py-1 flex items-center justify-between gap-1">
+                                                <span class="text-ttdk-text-secondary font-medium">{{ $monthAbbreviations[$monthNumber] }}</span>
+                                                <span class="font-bold {{ $monthValue > 0 ? 'text-ttdk-text-primary' : 'text-ttdk-text-secondary' }}">{{ number_format($monthValue, 0, ',', '.') }}</span>
                                             </div>
                                         @endforeach
                                     </div>

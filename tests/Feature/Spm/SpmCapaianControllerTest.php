@@ -431,4 +431,44 @@ class SpmCapaianControllerTest extends TestCase
         $kepalaTuResponse->assertViewHas('hasExplicitPeriod', true);
         $kepalaTuResponse->assertViewHas('requestedStep', 3);
     }
+
+    public function test_programmer_can_review_capaian_and_bukti_but_cannot_lock_or_unlock_periode(): void
+    {
+        $this->seed(UnitSeeders::class);
+        $this->seed(SpmSeeder::class);
+
+        $programmer = $this->createUserWithRole('programmer');
+        $spm01 = SpmIndikator::query()->where('kode', 'SPM-01')->firstOrFail();
+        $spm01->update(['pj_user_id' => $programmer->id]);
+
+        $response = $this->actingAs($programmer)->get(route('programmer.spm.capaian.index', [
+            'tahun' => 2026,
+            'bulan' => 6,
+            'step' => 4,
+        ]));
+
+        $response->assertOk();
+        $response->assertViewHas('canLockPeriode', false);
+        $response->assertSeeText('Tahap Pelaporan Selesai');
+        $response->assertDontSeeText('Kunci Periode Pelaporan');
+        $response->assertDontSeeText('Kunci Periode Sekarang');
+        $response->assertDontSee(route('programmer.spm.periode.lock'), false);
+        $response->assertDontSee(route('programmer.spm.periode.unlock'), false);
+
+        foreach (['programmer.spm', 'spm'] as $prefix) {
+            $this->actingAs($programmer)
+                ->post(route("{$prefix}.periode.lock"), [
+                    'tahun' => 2026,
+                    'bulan' => 6,
+                ])
+                ->assertForbidden();
+
+            $this->actingAs($programmer)
+                ->post(route("{$prefix}.periode.unlock"), [
+                    'tahun' => 2026,
+                    'bulan' => 6,
+                ])
+                ->assertForbidden();
+        }
+    }
 }
