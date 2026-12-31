@@ -53,6 +53,12 @@ class SidebarNavigationTest extends TestCase
         $response->assertSeeText('Visualisasi Data');
         $response->assertSeeText('Rekap Matriks');
         $response->assertSeeText('Master Indikator');
+        $response->assertSeeText('Pengadministrasian');
+        $response->assertSeeText('Surat Sehat & Sakit');
+        $response->assertSeeText('Bagan Organisasi');
+        $response->assertSeeText('Administrator');
+        $response->assertSeeText('Audit Log Aktivitas');
+        $response->assertSeeText('Backup Sistem');
         $response->assertSeeText('dr. Siti Rahma');
         $response->assertSeeText('siti.rahma@pkm-merdeka.test');
     }
@@ -73,6 +79,12 @@ class SidebarNavigationTest extends TestCase
         $response->assertDontSeeText('Input Capaian');
         $response->assertDontSeeText('Target Tahunan');
         $response->assertDontSeeText('Master Indikator');
+        $response->assertDontSeeText('Pengadministrasian');
+        $response->assertDontSeeText('Surat Sehat & Sakit');
+        $response->assertDontSeeText('Bagan Organisasi');
+        $response->assertDontSeeText('Administrator');
+        $response->assertDontSeeText('Audit Log Aktivitas');
+        $response->assertDontSeeText('Backup Sistem');
     }
 
     public function test_pj_pegawai_sees_input_capaian_in_sidebar(): void
@@ -113,6 +125,12 @@ class SidebarNavigationTest extends TestCase
             $response->assertSee($expectedSpmDashboardUrl, false);
             $response->assertSeeText('Master Indikator');
             $response->assertSeeText('Audit Log');
+            $response->assertSeeText('Pengadministrasian');
+            $response->assertSeeText('Surat Sehat & Sakit');
+            $response->assertSeeText('Bagan Organisasi');
+            $response->assertSeeText('Administrator');
+            $response->assertSeeText('Audit Log Aktivitas');
+            $response->assertDontSeeText('Backup Sistem');
             $response->assertDontSeeText('Data Role');
         }
     }
@@ -139,6 +157,12 @@ class SidebarNavigationTest extends TestCase
         $response->assertDontSeeText('Data Role');
         $response->assertDontSeeText('Pengaturan Jam');
         $response->assertDontSeeText('Audit & Anomali');
+        $response->assertDontSeeText('Pengadministrasian');
+        $response->assertDontSeeText('Surat Sehat & Sakit');
+        $response->assertDontSeeText('Bagan Organisasi');
+        $response->assertDontSeeText('Administrator');
+        $response->assertDontSeeText('Audit Log Aktivitas');
+        $response->assertDontSeeText('Backup Sistem');
     }
 
     public function test_hides_module_section_when_corresponding_gate_denies_access(): void
