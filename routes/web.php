@@ -7,6 +7,7 @@ use App\Http\Controllers\Absensi\AbsensiHariLiburController;
 use App\Http\Controllers\Absensi\AbsensiNotifikasiController;
 use App\Http\Controllers\Absensi\AbsensiPengajuanController;
 use App\Http\Controllers\Absensi\AbsensiShiftController;
+use App\Http\Controllers\Administrasi\SuratMedisController;
 use App\Http\Controllers\AppDownloadController;
 use App\Http\Controllers\Audit\ActivityAuditController;
 use App\Http\Controllers\Auth\LoginController;
@@ -221,8 +222,29 @@ $registerOrgChartRoutes = static function (): void {
         });
 };
 
+$registerAdministrasiRoutes = static function (): void {
+    Route::middleware('role:admin,kapus,kepala_tu')
+        ->prefix('administrasi/surat-medis')
+        ->name('administrasi.surat-medis.')
+        ->group(function (): void {
+            Route::get('/', [SuratMedisController::class, 'index'])->name('index');
+            Route::get('/buat', [SuratMedisController::class, 'create'])->name('create');
+            Route::post('/', [SuratMedisController::class, 'store'])
+                ->middleware('throttle:administrasi-write')
+                ->name('store');
+            Route::get('/{suratMedis}/ubah', [SuratMedisController::class, 'edit'])->name('edit');
+            Route::put('/{suratMedis}', [SuratMedisController::class, 'update'])
+                ->middleware('throttle:administrasi-write')
+                ->name('update');
+            Route::get('/{suratMedis}/cetak', [SuratMedisController::class, 'print'])->name('print');
+            Route::delete('/{suratMedis}', [SuratMedisController::class, 'destroy'])
+                ->middleware('throttle:administrasi-write')
+                ->name('destroy');
+        });
+};
+
 // Protected Role-Based Routes
-Route::middleware(['auth'])->group(function () use ($registerAbsensiRoutes, $registerAuditRoutes, $registerOrgChartRoutes, $registerPegawaiRoutes, $registerSpmRoutes) {
+Route::middleware(['auth'])->group(function () use ($registerAbsensiRoutes, $registerAdministrasiRoutes, $registerAuditRoutes, $registerOrgChartRoutes, $registerPegawaiRoutes, $registerSpmRoutes) {
     Route::get('/dashboard', function (Request $request) {
         $user = $request->user()->loadMissing('role');
 
@@ -233,16 +255,17 @@ Route::middleware(['auth'])->group(function () use ($registerAbsensiRoutes, $reg
         return view('master.dashboard');
     })->name('dashboard');
 
-    // Shared Absensi, SPM, Org Chart, & Audit Routes (accessible by authorized roles)
+    // Shared Absensi, SPM, Org Chart, Administrasi, & Audit Routes (accessible by authorized roles)
     $registerAbsensiRoutes();
     $registerSpmRoutes();
     $registerOrgChartRoutes();
+    $registerAdministrasiRoutes();
     $registerAuditRoutes();
 
     Route::prefix('admin')
         ->name('admin.')
         ->middleware('role:admin')
-        ->group(function () use ($registerAbsensiRoutes, $registerAuditRoutes, $registerOrgChartRoutes, $registerPegawaiRoutes, $registerSpmRoutes) {
+        ->group(function () use ($registerAbsensiRoutes, $registerAdministrasiRoutes, $registerAuditRoutes, $registerOrgChartRoutes, $registerPegawaiRoutes, $registerSpmRoutes) {
             Route::get('/', [RoleDashboardController::class, 'admin'])->name('dashboard');
             $registerPegawaiRoutes();
             Route::resource('unit', UnitController::class);
@@ -252,6 +275,7 @@ Route::middleware(['auth'])->group(function () use ($registerAbsensiRoutes, $reg
             $registerAbsensiRoutes();
             $registerSpmRoutes();
             $registerOrgChartRoutes();
+            $registerAdministrasiRoutes();
             $registerAuditRoutes();
 
             Route::prefix('backup')->name('backup.')->group(function (): void {
@@ -283,24 +307,26 @@ Route::middleware(['auth'])->group(function () use ($registerAbsensiRoutes, $reg
     Route::prefix('kepala-puskesmas')
         ->name('kepala-puskesmas.')
         ->middleware('role:kapus')
-        ->group(function () use ($registerAbsensiRoutes, $registerAuditRoutes, $registerOrgChartRoutes, $registerPegawaiRoutes, $registerSpmRoutes) {
+        ->group(function () use ($registerAbsensiRoutes, $registerAdministrasiRoutes, $registerAuditRoutes, $registerOrgChartRoutes, $registerPegawaiRoutes, $registerSpmRoutes) {
             Route::get('/', [RoleDashboardController::class, 'kapus'])->name('dashboard');
             $registerPegawaiRoutes();
             $registerAbsensiRoutes();
             $registerSpmRoutes();
             $registerOrgChartRoutes();
+            $registerAdministrasiRoutes();
             $registerAuditRoutes();
         });
 
     Route::prefix('kepala-tu')
         ->name('kepala-tu.')
         ->middleware('role:kepala_tu')
-        ->group(function () use ($registerAbsensiRoutes, $registerAuditRoutes, $registerOrgChartRoutes, $registerPegawaiRoutes, $registerSpmRoutes) {
+        ->group(function () use ($registerAbsensiRoutes, $registerAdministrasiRoutes, $registerAuditRoutes, $registerOrgChartRoutes, $registerPegawaiRoutes, $registerSpmRoutes) {
             Route::get('/', [RoleDashboardController::class, 'kepalaTu'])->name('dashboard');
             $registerPegawaiRoutes();
             $registerAbsensiRoutes();
             $registerSpmRoutes();
             $registerOrgChartRoutes();
+            $registerAdministrasiRoutes();
             $registerAuditRoutes();
         });
 

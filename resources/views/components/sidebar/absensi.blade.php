@@ -112,11 +112,17 @@
                     Absensi
                 </span>
             </span>
-            <i
-                class="fa-solid fa-chevron-down text-xs transition-transform duration-200 shrink-0 {{ $initialSidebarOpen ? '' : 'hidden' }} {{ $isAbsensiActive ? 'rotate-180 text-ttdk-brand-600' : 'text-ttdk-neutral-400' }}"
-                :class="{ 'rotate-180 text-ttdk-brand-600': open, 'text-ttdk-neutral-400': !open, 'hidden': !sidebarOpen }"
+            <span
+                x-show="sidebarOpen"
+                class="shrink-0 items-center {{ $initialSidebarOpen ? 'inline-flex' : 'hidden' }}"
+                :class="{ 'inline-flex': sidebarOpen, 'hidden': !sidebarOpen }"
                 aria-hidden="true"
-            ></i>
+            >
+                <i
+                    class="fa-solid fa-chevron-down text-xs transition-transform duration-200 {{ $isAbsensiActive ? 'rotate-180 text-ttdk-brand-600' : 'text-ttdk-neutral-400' }}"
+                    :class="{ 'rotate-180 text-ttdk-brand-600': open, 'text-ttdk-neutral-400': !open }"
+                ></i>
+            </span>
         </button>
 
         <div
