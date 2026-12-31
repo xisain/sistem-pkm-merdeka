@@ -192,7 +192,7 @@ class SpmCapaianControllerTest extends TestCase
 
         $viewResponse->assertOk();
         $viewResponse->assertSeeText('115');
-        $viewResponse->assertSeeText('Melebihi Target');
+        $viewResponse->assertSeeText('115,00%');
     }
 
     public function test_locking_period_displays_jakarta_timestamp_and_blocks_direct_put_requests_until_unlocked(): void
@@ -415,11 +415,12 @@ class SpmCapaianControllerTest extends TestCase
         $programmerResponse->assertOk();
         $programmerResponse->assertViewHas('defaultViewMode', 'guided');
         $programmerResponse->assertViewHas('hasExplicitPeriod', false);
-        $programmerResponse->assertSeeText('Pilih Periode');
-        $programmerResponse->assertSeeText('Isi Capaian');
-        $programmerResponse->assertSeeText('Bukti Dukung');
-        $programmerResponse->assertSeeText('Formulir Terpandu');
-        $programmerResponse->assertSeeText('Tabel Cepat');
+        $programmerResponse->assertSeeText('Periode');
+        $programmerResponse->assertSeeText('Capaian');
+        $programmerResponse->assertSeeText('Bukti');
+        $programmerResponse->assertSeeText('Review');
+        $programmerResponse->assertSeeText('Mode Fokus (1/1)');
+        $programmerResponse->assertSeeText('Tampilkan Semua');
 
         $kepalaTuResponse = $this->actingAs($kepalaTu)->get(route('kepala-tu.spm.capaian.index', [
             'tahun' => 2026,

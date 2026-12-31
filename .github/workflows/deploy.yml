@@ -1,14 +1,9 @@
-
-name: CI & Auto Deploy
+name: Merge & Deploy (Staging)
 
 on:
   push:
     branches:
-      - main
-      - master
       - lanjut-spm
-
-  pull_request:
 
   workflow_dispatch:
 
@@ -17,15 +12,15 @@ permissions:
 
 # Jangan membatalkan deployment yang sedang berjalan.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: deploy-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   # ==========================================
-  # 1. TESTING
+  # 1. FULL TESTING & BUILD
   # ==========================================
   tests:
-    name: Test & Lint
+    name: Full Test & Lint
     runs-on: ubuntu-latest
 
     env:

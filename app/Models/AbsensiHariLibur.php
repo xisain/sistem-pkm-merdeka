@@ -88,10 +88,9 @@ class AbsensiHariLibur extends Model
      */
     public function scopeForYear(Builder $query, int $year): Builder
     {
-        return $query->whereBetween('tanggal', [
-            sprintf('%04d-01-01', $year),
-            sprintf('%04d-12-31', $year),
-        ]);
+        return $query
+            ->where('tanggal', '>=', sprintf('%04d-01-01', $year))
+            ->where('tanggal', '<', sprintf('%04d-01-01', $year + 1));
     }
 
     public static function cacheKeyForYear(int $year): string
