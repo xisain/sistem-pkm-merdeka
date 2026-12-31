@@ -46,9 +46,9 @@ class SidebarNavigationTest extends TestCase
         $response->assertSeeText('Data Role');
         $response->assertSeeText('Absensi');
         $response->assertSeeText('SPM Kesehatan');
-        $response->assertSeeText('Dashboard SPM');
+        $response->assertSeeText('Dashboard');
         $response->assertSeeText('Input Capaian');
-        $response->assertSeeText('Target Sasaran');
+        $response->assertSeeText('Target Tahunan');
         $response->assertSeeText('Laporan Bulanan');
         $response->assertSeeText('Visualisasi Data');
         $response->assertSeeText('Rekap Matriks');
@@ -65,13 +65,13 @@ class SidebarNavigationTest extends TestCase
 
         $response->assertOk();
         $response->assertSeeText('SPM Kesehatan');
-        $response->assertSeeText('Dashboard SPM');
+        $response->assertSeeText('Dashboard');
         $response->assertSeeText('Laporan Bulanan');
         $response->assertSeeText('Visualisasi Data');
         $response->assertSeeText('Rekap Matriks');
         $response->assertSee(route('pegawai.spm.dashboard'), false);
         $response->assertDontSeeText('Input Capaian');
-        $response->assertDontSeeText('Target Sasaran');
+        $response->assertDontSeeText('Target Tahunan');
         $response->assertDontSeeText('Master Indikator');
     }
 
@@ -89,7 +89,7 @@ class SidebarNavigationTest extends TestCase
         $response->assertOk();
         $response->assertSeeText('Input Capaian');
         $response->assertSee(route('pegawai.spm.capaian.index'), false);
-        $response->assertDontSeeText('Target Sasaran');
+        $response->assertDontSeeText('Target Tahunan');
         $response->assertDontSeeText('Master Indikator');
     }
 
@@ -106,13 +106,13 @@ class SidebarNavigationTest extends TestCase
 
             $response->assertOk();
             $response->assertSeeText('SPM Kesehatan');
-            $response->assertSeeText('Dashboard SPM');
+            $response->assertSeeText('Dashboard');
             $response->assertSeeText('Input Capaian');
-            $response->assertSeeText('Target Sasaran');
+            $response->assertSeeText('Target Tahunan');
             $response->assertSeeText('Rekap Matriks');
             $response->assertSee($expectedSpmDashboardUrl, false);
             $response->assertSeeText('Master Indikator');
-            $response->assertSeeText('Audit Log SPM');
+            $response->assertSeeText('Audit Log');
             $response->assertDontSeeText('Data Role');
         }
     }
@@ -125,9 +125,9 @@ class SidebarNavigationTest extends TestCase
 
         $response->assertOk();
         $response->assertSeeText('SPM Kesehatan');
-        $response->assertSeeText('Dashboard SPM');
+        $response->assertSeeText('Dashboard');
         $response->assertSeeText('Input Capaian');
-        $response->assertSeeText('Target Sasaran');
+        $response->assertSeeText('Target Tahunan');
         $response->assertSeeText('Laporan Bulanan');
         $response->assertSeeText('Visualisasi Data');
         $response->assertSeeText('Rekap Matriks');
@@ -162,7 +162,7 @@ class SidebarNavigationTest extends TestCase
 
         $response->assertOk();
         $response->assertDontSeeText('SPM Kesehatan');
-        $response->assertDontSeeText('Dashboard SPM');
+        $response->assertDontSeeText('Target Tahunan');
         $response->assertDontSeeText('Master Indikator');
     }
 

@@ -324,12 +324,21 @@
         <section x-show="activeStep === 2" x-cloak class="space-y-4">
             @if ($indikatorList->isEmpty())
                 <div class="rounded-ttdk-lg border border-ttdk-stroke-subtle bg-ttdk-bg-card p-8 text-center shadow-ttdk-sm">
-                    <p class="text-ttdk-14 font-semibold text-ttdk-text-primary">
-                        Belum ada indikator SPM yang ditugaskan kepada akun Anda.
-                    </p>
-                    <p class="mt-1 text-ttdk-12 text-ttdk-text-secondary">
-                        Hubungi admin jika Anda seharusnya memiliki akses pengisian indikator.
-                    </p>
+                    @if ($canFillAllIndikators)
+                        <p class="text-ttdk-14 font-semibold text-ttdk-text-primary">
+                            Belum ada indikator SPM aktif
+                        </p>
+                        <p class="mt-1 text-ttdk-12 text-ttdk-text-secondary">
+                            Aktifkan atau tambahkan indikator melalui menu Master Indikator terlebih dahulu.
+                        </p>
+                    @else
+                        <p class="text-ttdk-14 font-semibold text-ttdk-text-primary">
+                            Belum ada indikator SPM yang ditugaskan kepada Anda
+                        </p>
+                        <p class="mt-1 text-ttdk-12 text-ttdk-text-secondary">
+                            Hubungi admin jika Anda seharusnya memiliki akses pengisian indikator.
+                        </p>
+                    @endif
                 </div>
             @else
                 {{-- Toolbar Step 2 --}}

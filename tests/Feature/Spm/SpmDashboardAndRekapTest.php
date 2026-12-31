@@ -185,23 +185,30 @@ class SpmDashboardAndRekapTest extends TestCase
         ]));
 
         $kapusResponse->assertOk();
-        $kapusResponse->assertSeeText('Capaian Rata-rata SPM YTD');
-        $kapusResponse->assertSeeText('Sesuai Target');
-        $kapusResponse->assertSeeText('Status Periode Aktif');
+        $kapusResponse->assertSeeText('Rata-rata Capaian YTD');
+        $kapusResponse->assertSeeText('Indikator Tercapai');
+        $kapusResponse->assertSeeText('Status Capaian');
         $kapusResponse->assertSeeText('Perlu Perhatian');
         $kapusResponse->assertSeeText('Periode Terkunci');
         $kapusResponse->assertSeeText('Klaster 2 - Ibu dan Anak');
         $kapusResponse->assertSeeText('Klaster 3 - Usia Dewasa dan Lansia');
         $kapusResponse->assertSeeText('Klaster 4 - Penanggulangan Penyakit Menular');
-        $kapusResponse->assertSeeText('50,0%');
-        $kapusResponse->assertSeeText('Ringkasan Klaster ILP');
-        $kapusResponse->assertSeeText('Top-3 Gap Indikator & Tindak Lanjut');
-        $kapusResponse->assertSeeText('Jadwal posbindu desa bergeser akibat hujan');
-        $kapusResponse->assertSeeText('Tambah jadwal posbindu sore bersama kader');
-        $kapusResponse->assertSeeText('Stok pot dahak di poli paru sempat menipis');
-        $kapusResponse->assertSeeText('Ajukan distribusi cepat pot dahak ke gudang farmasi');
-        $kapusResponse->assertSeeText('115%');
-        $kapusResponse->assertSee(route('kepala-puskesmas.spm.capaian.index', ['tahun' => 2026, 'bulan' => 6]));
+        $kapusResponse->assertSeeText('50,00%');
+        $kapusResponse->assertSeeText('Perbandingan Performa per Klaster ILP');
+        $kapusResponse->assertSeeText('Daftar & Prioritas Intervensi Indikator SPM');
+        $kapusResponse->assertSee('Jadwal posbindu desa bergeser akibat hujan', false);
+        $kapusResponse->assertSee('Tambah jadwal posbindu sore bersama kader', false);
+        $kapusResponse->assertSee('Stok pot dahak di poli paru sempat menipis', false);
+        $kapusResponse->assertSee('Ajukan distribusi cepat pot dahak ke gudang farmasi', false);
+        $kapusResponse->assertSeeText('1 indikator melebihi target');
+        $kapusResponse->assertViewHas('groupedIndikators', function ($grouped): bool {
+            $spm02Row = collect($grouped)
+                ->flatten(1)
+                ->first(fn ($row): bool => data_get($row, 'indikator.kode') === 'SPM-02');
+
+            return (float) data_get($spm02Row, 'persen_ytd') === 115.0;
+        });
+        $kapusResponse->assertSee(route('kepala-puskesmas.spm.capaian.index'), false);
 
         // Pegawai is read-only and must not see operational edit links to capaian.index
         $pegawaiResponse = $this->actingAs($pegawai)->get(route('pegawai.spm.dashboard', [
